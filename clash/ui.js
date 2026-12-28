@@ -8,7 +8,7 @@
   const pips = [], manual = () => { if (auto) { auto = false; ui(); } }, say = (n, o) => SOUND.play(n, o), pan = x => cl(x / 12, -1, 1), tell = s => { const h = $('.cl-hint'); if (h.innerHTML !== s) h.innerHTML = s; h.hidden = !s; }, act = (ok, ...a) => { ok ? a[0] && say(...a) : say('no'); ui(); };
   const UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 10h-5v8H8v-8H3z" fill="#5fdc6a" stroke="#1a2140" stroke-width="2.6" stroke-linejoin="round"/></svg>';
 
-  const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="#1a2140" stroke-width="3"/><rect x="4" y="10.5" width="16" height="11" rx="3" fill="#ffc42e" stroke="#1a2140" stroke-width="2.4"/></svg>', short = s => s.replace('뚝딱! ', '');
+  const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="#1a2140" stroke-width="3"/><rect x="4" y="10.5" width="16" height="11" rx="3" fill="#ffc42e" stroke="#1a2140" stroke-width="2.4"/></svg>', short = s => s.replace(/^[^ ]+! /, '');
 
   function build() {
     const row = $('.cl-cards'), hr = $('.cl-gens'); row.textContent = hr.textContent = ''; cards = {}; gens = {}; pips.length = 0; $('.cl-pips').textContent = ''; tree = null; $('.cl-tree').hidden = true;
@@ -46,7 +46,7 @@
   // ---------- 가위바위보: 장수끼리 만나면 시간이 멈춘다. 고르는 시간에는 끝이 없고, 비기면 다시 고른다
   const HANDS = ['가위', '바위', '보']; $('.cl-rps').querySelectorAll('button').forEach((b, i) => { b.onclick = () => throwHand(i); });
   function duel(e) {
-    closeTree(); const u = e.u, b = e.e; rps = { phase: 'pick', b: V.T, a: { phase: 'pick', hero: u.id, form: u.lv, boss: b.id, imgL: snap(bossPic(b), false, {}, '큰', 960), imgR: face(u.id, u.lv), nameL: b.d.name, nameR: u.hero.name, calm } }; V.event = { F: FXR, d: 1e9, a: rps.a, b: V.T, hold: true }; say('rps_in'); SOUND.duck(1.2); after.push([V.T + 0.6, () => rps?.phase === 'pick' && say('rps_beat')]);
+    closeTree(); const u = e.u, b = e.e; rps = { phase: 'pick', b: V.T, a: { phase: 'pick', hero: u.id, form: u.lv, boss: b.id, lvL: b.lv, imgL: snap(bossPic(b), false, {}, '큰', 960), imgR: face(u.id, u.lv), nameL: b.d.name, nameR: u.hero.name, calm } }; V.event = { F: FXR, d: 1e9, a: rps.a, b: V.T, hold: true }; say('rps_in'); SOUND.duck(1.2); after.push([V.T + 0.6, () => rps?.phase === 'pick' && say('rps_beat')]);
   }
   const bossPic = b => size1(b.id + b.lv) ? b.id + b.lv : b.id, pads = () => $('.cl-rps');
   function throwHand(me) {
@@ -85,7 +85,7 @@
     for (const h in gens) { const s = g.hs[h], { b, up } = gens[h], u = s.u, ok = g.canHero(h), t = b.querySelector('small'); b.classList.toggle('off', !u && !ok); b.classList.toggle('hot', ok); b.classList.toggle('in', !!u); txt(t, u ? '' : s.cool > 0 ? `${Math.ceil(s.cool)}초 뒤` : ok ? '부르기' : '군량 모으기'); b.style.setProperty('--hp', u ? cl(u.hp / u.max).toFixed(3) : 0); b.querySelectorAll('.cl-sk').forEach((e, i) => { const shut = !g.heroLv(h)[i + 1], k = u && !shut ? cl(1 - u.sk[i] / u.hero.sk[i].cool) : 0; e.style.setProperty('--k', k.toFixed(3)); e.classList.toggle('full', k >= 1); e.classList.toggle('shut', shut); }); const next = [1, 2].find(i => !g.heroLv(h)[i]); upBtn(up, next ? g.nodeCost(h, next) : Math.min(...[0, 1, 2].map(i => g.nodeCost(h, i) || 99)) % 99 || undefined, next ? '해방' : '강화'); }
     const fb = $('.cl-fort'), f = g.own.fort, fc = g.fortCost; if (fortLv !== f && V) { fortLv = f; fb.querySelector('img').src = keepPic(f); } txt(fb.querySelector('b'), `우리 성 ${f}단계`); txt(fb.querySelector('small'), fc ? ['화포가 생겨요', '신기전이 생겨요'][f - 1] : '가장 튼튼해요'); upBtn(fb, fc, `${f + 1}단계`);
     const dr = $('.cl-drum'); dr.style.setProperty('--k', g.gun); dr.classList.toggle('full', g.gun >= 1); txt(dr.querySelector('span'), g.gun >= 1 ? '둥둥 쾅!' : '북'); $D('.cl-auto').classList.toggle('on', auto); $D('.cl-self').classList.toggle('on', !auto);
-    const b = g.boss, near = b && !(b.pre > 0) && !(b.fail > 0) && b.sk < 5, wide = near && !!C.boss2[b.skill], name = best && C.units[best.id].name, free = Object.keys(gens).filter(h => g.hs[h].u).map(h => [h, [1, 2].find(i => !g.heroLv(h)[i])]).find(([h, i]) => i && g.nodeCost(h, i) <= g.food);
+    const b = g.boss, near = b && !(b.pre > 0) && !(b.fail > 0) && b.sk < 5, wide = near && !!C.boss2[b.skill] && !C.boss2[b.skill].stop, name = best && C.units[best.id].name, free = Object.keys(gens).filter(h => g.hs[h].u).map(h => [h, [1, 2].find(i => !g.heroLv(h)[i])]).find(([h, i]) => i && g.nodeCost(h, i) <= g.food);
     tell(g.over || rps || tree || pick || V?.event ? '' : wide && !g.men.some(m => m.hero) ? '일본 장수가 넓게 공격하려고 해요. <b>장수</b>를 불러요!' : g.rally[-1] > C.tide.rally.time - 4 ? '기세가 올랐어요. 지금 <b>병사</b>를 몰아 보내요!' : g.rally[1] > C.tide.rally.time - 4 ? '적이 몰려와요. <b>앞을 막을 병사</b>를 내보내요!' : g.rout && g.t % 9 < 4 ? '일본 장수를 모두 물리쳤어요. <b>총공격</b>이에요!' : free ? `${C.heroes[free[0]].name}의 <b>${short(C.heroes[free[0]].sk[free[1] - 1].name)}</b>, 지금 해방할 수 있어요!` : best ? `추천 <b>${name}${best.why === 'boss' ? [' 하나', ' 두 개', ' 세 개'][Math.max(1, ...g.bosses.filter(q => q.d.need[0] === best.id).map(q => q.d.need[1])) - 1] : ''}</b> ${WHY[best.why]}` : '');
   }
   function finish() {
@@ -95,15 +95,15 @@
   }
 
   // ---------- 소리: 무슨 일이 어디서 일어났나
-  const hear = e => {
+  const cry = {}, hear = e => {   // cry: 일본 장수가 내고 있는 스킬 소리. 막히면 멈춘다
     const u = e.e, x = pan(e.x ?? u?.x ?? 0), lv = u?.lv || 1; switch (e.k) {
       case 'shot': { const t = u.d.type; return say(t === 'arrow' ? e.sp ? 'firearrow' : 'archer' : t === 'heavy' ? 'cannon' : t === 'cannon' || u.d.shot ? 'panok' : u.side < 0 ? 'foot' : u.id === 'runner' || u.id === 'kobaya' ? 'sword' : 'spear', { x, lv, v: u.side < 0 ? 1 : 0.7 }); }
       case 'swing': return say(u.id + '_hit', { x, n: e.n, lv: e.lv }); case 'lob': return say('bomb', { x, lv }); case 'boom': return say('boom', { x }); case 'volley': return say('teppo', { x, lv }); case 'shell': return say('ozutsu', { x, lv }); case 'pot': return say('horoku', { x, lv }); case 'blast': say('blast', { x }); if (e.kind === 'pot') say('fire', { x }); return;
-      case 'poof': case 'ting': case 'cut': case 'bossin': case 'bossdown': return say(e.k, { x }); case 'base': return say(e.side > 0 ? 'leak' : 'base', { x: e.side > 0 ? 0.9 : -0.9 }); case 'combo': return say('combo', { n: e.n }); case 'hero': return say('open', { x: 0.8 });
+      case 'cut': SOUND.stop(cry[u.uid]); return say('cut', { x }); case 'poof': case 'ting': case 'bossin': case 'bossdown': return say(e.k, { x }); case 'base': return say(e.side > 0 ? 'leak' : 'base', { x: e.side > 0 ? 0.9 : -0.9 }); case 'combo': return say('combo', { n: e.n }); case 'hero': return say('open', { x: 0.8 });
       case 'rout': say('rps_beat'); return say('open', { x: -0.8 });
       case 'stand': say('rps_beat'); return say(e.side < 0 ? 'open' : 'warn', { x: e.side < 0 ? 0.8 : -0.8 });
-      case 'fort': return say('fort_' + e.id, { x: e.side < 0 ? 0.9 : -0.9, lv: e.lv }); case 'fortup': return say(e.side < 0 ? 'fort_up' : 'foe_fort_up', { lv: e.lv }); case 'unitup': return say('unit_up', { lv: e.lv }); case 'learn': return say(e.open ? 'unit_up' : 'learn', { lv: e.open ? 3 : e.lv }); case 'mend': return say('na_hit', { x, lv: e.lv }); case 'foeup': return say('foe_up', { lv: e.lv }); case 'grain': return say('grain', { x, n: e.n, lv: e.n > 9 ? 3 : e.n > 2 ? 2 : 1 });
-      case 'alarm': say('alarm', { x, v: C.boss2[e.skill] ? 0.6 : 1 }); if (C.boss2[e.skill]) say(e.skill, { x }); return; case 'boss': if (e.skill) say(e.skill, { x }); return; case 'plate': return say('plate', { x });
+      case 'fort': return say('fort_' + e.id, { x: e.side < 0 ? 0.9 : -0.9, lv: e.lv }); case 'fortup': return say(e.side < 0 ? 'fort_up' : 'foe_fort_up', { lv: e.lv }); case 'unitup': return say('unit_up', { lv: e.lv }); case 'learn': return say(e.open ? 'unit_up' : 'learn', { lv: e.open ? 3 : e.lv }); case 'mend': return say(e.e.id + '_hit', { x, lv: e.lv }); case 'foeup': return say('foe_up', { lv: e.lv }); case 'grain': return say('grain', { x, n: e.n, lv: e.n > 9 ? 3 : e.n > 2 ? 2 : 1 });
+      case 'alarm': say('alarm', { x, v: C.boss2[e.skill] ? 0.6 : 1 }); if (C.boss2[e.skill]) cry[u.uid] = say(e.skill === 'drum' ? 'uki_drum' : e.skill, { x }); return; case 'boss': if (e.skill) say(e.skill, { x }); return; case 'plate': return say('plate', { x });
     }
   };
   // ---------- 스킬 이벤트: 필살기는 장수마다 한 판에 처음 한 번만 시간을 멈추고 크게 보여 준다
@@ -111,9 +111,9 @@
   // 일본군 대장도 스킬 이름을 크게 외친다. 그 스킬이 한 판에 처음 나올 때는 시간을 멈춘다
   function foeCut(e) {
     if (typeof FXJ === 'undefined') return; const u = e.e, k = 'foe_' + e.skill, first = !shown[k], s = C.boss2[e.skill] || CFG.bossSkill[e.skill]; shown[k] = 1; V.band = null;
-    scene(FXJ.cutin, first ? FXJ.cutin.ult : FXJ.cutin.dur, { id: u.id, skill: e.skill, who: u.d.name, name: s.name, img: snap(bossPic(u), false, {}, '큰', 960), ult: first }, first); if (first) say('ult');
+    scene(FXJ.cutin, first ? FXJ.cutin.ult : FXJ.cutin.dur, { id: bossPic(u), skill: e.skill, who: u.d.name, name: s.name, img: snap(bossPic(u), false, {}, '큰', 960), ult: first }, first); if (first) say('ult');
   }
-  const TWO = { waki: '뱃길 돌격과 불화살 비', todo: '찰떡 세례와 토끼 뜀', kuki: '쇠배 변신과 갈고리 낚시', kuroda: '물소 뿔 돌진과 땅 가르기', kato: '호랑이 부르기와 가지창 찌르기', hide: '황금 부채와 황금 나막신' };
+  const TWO = { waki: '뱃길 돌격과 불화살 비', todo: '찰떡 세례와 토끼 뜀', kuki: '쇠배 변신과 갈고리 낚시', kuroda: '물소 뿔 돌진과 땅 가르기', kato: '호랑이 부르기와 가지창 찌르기', hide: '황금 부채와 황금 나막신', kuru: '문어 먹물과 소용돌이', shima: '털실 공과 고양이 일곱 마리', kame: '등딱지 뱅글과 물기둥 퐁퐁', koni: '졸음 가루와 왕주판 쓸기', uki: '대장 북과 왕팽이', tachi: '귤 굴리기와 번개 여섯 갈래' };
   function show(e) {
     if (e.k === 'bossin') V.band = { id: bossPic(e.e), jp: true, b: V.T, name: e.e.d.name, skill: TWO[e.e.id] };
     else if (e.k === 'learn' && e.open) V.band = { id: `${e.id}${g.form(e.id) > 1 ? g.form(e.id) : 'A'}`, jp: false, b: V.T, name: short(C.heroes[e.id].sk[e.i - 1].name), skill: e.i > 1 ? '필살기 해방!' : '스킬 해방!' };

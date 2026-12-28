@@ -1,4 +1,4 @@
-// 도감: 양쪽 병사, 장수, 대장, 성의 1·2·3단계 모습을 돌려 본다. 강화는 싸움 중에 한다. UNIT과 TREE의 글은 싸움 화면의 강화 창에서도 쓴다.
+// 도감: 장수마다 게임 속 모습과 진짜 자료 사진을 나란히 보여 주고 어떤 사람이었는지 알려 준다. 장수의 사진과 글은 clash/people.js, 유물은 game/relics.js에 있다. 병사와 성은 1·2·3단계 모습을 본다. UNIT과 TREE의 글은 싸움 화면의 강화 창에서도 쓴다.
 const CAMP = (() => {
   const { snap } = STAGE3D, C = CLASH.C, W = 'concept/web/', calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const UNIT = { boat: ['불화살을 더 자주 쏴요', '맞은 배에 불이 붙어요'], panok: ['더 튼튼해지고 포탄이 넓게 터져요', '포탄이 가장 넓게 터져요'], gunboat: ['포탄이 배 한 척을 더 꿰뚫어요', '모두 다섯 척을 꿰뚫어요'], bombboat: ['비격진천뢰가 더 넓게 터져요', '한 번에 세 개를 던져요'], foot: ['방패가 커져서 더 오래 버텨요', '가장 단단한 방패를 들어요'], archer: ['불화살을 더 자주 쏴요', '맞은 적에게 불이 붙어요'], cannon: ['포탄이 한 명을 더 꿰뚫어요', '모두 다섯 명을 꿰뚫어요'], bomb: ['비격진천뢰가 더 넓게 터져요', '한 번에 세 개를 던져요'] };
@@ -14,41 +14,64 @@ const CAMP = (() => {
     jeonggeol: [['화살 다발 던지기', '화살 다발을 던지면 우수수 쏟아져요', '더 많이 던져요', '가장 많이 던져요'], ['화살 배달', '우리 배가 모두 빨리 쏴요', '더 오래 빨리 쏴요', '가장 오래 빨리 쏴요'], ['판옥선 부르기', '판옥선 두 척이 도우러 와요', '세 척이 와요', '네 척이 와요']],
     simin: [['뜨거운 물 끼얹기', '바가지로 물을 끼얹어 적을 느리게 해요', '더 멀리 끼얹어요', '세 번째가 가장 크게 퍼져요'], ['끓는 물 붓기', '가마솥을 엎어 앞의 적을 멈칫하게 해요', '더 넓게 부어요', '가장 넓게 부어요'], ['진주성 지키기', '성을 고치고 잠깐 다치지 않게 해요', '더 많이 고쳐요', '가장 많이 고치고 오래 지켜요']],
     deok: [['철퇴 내려치기', '쇠뭉치로 둘레의 적을 쿵 내려쳐요', '더 넓게 울려요', '세 번째가 가장 크게 울려요'], ['철퇴 쿵', '뛰어올라 내려쳐 적을 어질어질하게 해요', '더 넓게 울려요', '가장 넓게 울려요'], ['쌍철퇴 회오리', '팽이처럼 돌며 앞으로 나아가요', '회오리가 커져요', '회오리가 가장 커져요']],
-    munbu: [['깃발 창 찌르기', '긴 창으로 멀리 찔러요', '더 멀리 찔러요', '세 번째에 크게 휘둘러요'], ['비석 쿵', '북관대첩비가 떨어져 길을 막아요', '비석이 더 단단해요', '비석이 가장 단단해요'], ['의병 모여라', '의병 다섯 명이 달려와요', '여섯 명이 달려와요', '일곱 명이 달려와요']]
+    munbu: [['깃발 창 찌르기', '긴 창으로 멀리 찔러요', '더 멀리 찔러요', '세 번째에 크게 휘둘러요'], ['비석 쿵', '북관대첩비가 떨어져 길을 막아요', '비석이 더 단단해요', '비석이 가장 단단해요'], ['의병 모여라', '의병 다섯 명이 달려와요', '여섯 명이 달려와요', '일곱 명이 달려와요']],
+    heojun: [['탕약 던지기', '뒤에 서서 가장 다친 병사를 한 명씩 고쳐요', '한 번에 더 많이 고쳐요', '한 번에 가장 많이 고쳐요'], ['침 놓기', '앞에 선 적 셋을 따끔하게 해 멈춰 세워요', '네 명을 멈춰 세워요', '다섯 명을 멈춰 세워요'], ['동의보감 펼치기', '모두 고치고 쓰러진 병사 셋을 일으켜요', '네 명을 일으켜요', '다섯 명을 일으켜요']]
   };
-  const FOE = { kobaya: '빠르게 몰려와 뱃머리로 들이받아요', seki: '가까이 와서 포를 쏴요', atake: '가장 크고 튼튼한 배예요', teppo: '겨눈 뒤 줄지어 선 배를 꿰뚫어요', horoku: '불단지를 던져 넓게 태워요', spear: '긴 창을 들고 떼 지어 와요', runner: '가장 빨라요', jochong: '셋이 함께 쏴 여럿을 꿰뚫어요', ozutsu: '큰 포탄이 넓게 터져요', armor: '갑옷이 두꺼워 화살이 튕겨요', waki: '뱃길 돌격과 불화살 비를 써요', todo: '찰떡 세례와 토끼 뜀을 써요', kuki: '쇠배 변신과 갈고리 낚시를 써요', kuroda: '물소 뿔 돌진과 땅 가르기를 써요', kato: '호랑이 부르기와 가지창 찌르기를 써요', hide: '황금 부채와 황금 나막신을 써요' };
+  const FOE = { kobaya: '빠르게 몰려와 뱃머리로 들이받아요', seki: '가까이 와서 포를 쏴요', atake: '가장 크고 튼튼한 배예요', teppo: '겨눈 뒤 줄지어 선 배를 꿰뚫어요', horoku: '불단지를 던져 넓게 태워요', spear: '긴 창을 들고 떼 지어 와요', runner: '가장 빨라요', jochong: '셋이 함께 쏴 여럿을 꿰뚫어요', ozutsu: '큰 포탄이 넓게 터져요', armor: '갑옷이 두꺼워 화살이 튕겨요' };
   const FORT = { keep: ['우리 성', '성벽 궁수가 가까운 적을 쏴요', '성 화포가 넓게 쾅 터져요', '신기전 일곱 발이 한꺼번에 날아가요'], fort: ['일본 바다 진영', '조총 망루가 가까운 배를 쏴요', '큰 통 대포가 넓게 터져요', '불화살이 네 곳에 떨어져요'], camp: ['일본 육지 진영', '조총 망루가 가까운 병사를 쏴요', '큰 통 대포가 넓게 터져요', '불화살이 네 곳에 떨어져요'] };
   const root = document.querySelector('#camp'), el = (tag, cls, html, parent) => { const e = document.createElement(tag); if (tag === 'button') e.type = 'button'; if (cls) e.className = cls; if (html) e.innerHTML = html; parent && parent.append(e); return e; };
   const has = m => [M3_UNITS, M3_HEROES, M3_FOES, M3_BOSSES].some(l => l.size[m]), our = id => !!(C.heroes[id] || C.units[id]) || id === 'keep', name = (id, lv) => { const m = C.heroes[id] ? lv > 1 ? id + lv : id + 'A' : FORT[id] ? id + lv : lv > 1 ? id + lv : id; return has(m) ? m : has(id) ? id : 'foot'; }, shot = (id, lv, ...a) => FORT[id] ? snap('@' + name(id, lv), false, ...a) : snap(name(id, lv), our(id), ...a), big = (id, lv) => shot(id, lv, {}, '큰', 960);
-  const S1 = C.stages.sea1, S2 = C.stages.land1, uniq = S => [...new Set([...S.waves.map(w => w[1]), ...S.loop[2].flat().map(w => w[0])])], ROWS = [['바다 장수', S1.heroes], ['육지 장수', S2.heroes], ['조선 병사', [...S1.cards, ...S2.cards]], ['일본군', [...uniq(S1), ...uniq(S2)]], ['일본 장수', [...S1.gens, ...S2.gens]], ['성과 진영', ['keep', 'fort', 'camp']]], label = id => (C.heroes[id] || C.units[id] || C.foes[id])?.name || FORT[id][0], shorten = id => label(id).replace('비격진천뢰', '진천뢰').replace('일본 ', '');
-  let id = 'keep', lv = 1, cv, c, raf = 0, fx = null, now = 0, last = 0, img = null, built = false;
+  const JSK = { waki: [['뱃길 돌격', '배들이 한꺼번에 돌진해요', '판옥선 둘'], ['불화살 비', '배가 많이 모인 세 곳에 불이 떨어져요']], todo: [['찰떡 세례', '떡이 붙은 배는 못 움직여요', '궁수 배 셋'], ['토끼 뜀', '폴짝 뛰어 우리 배 한가운데에 내려앉아요']], kuki: [['쇠배 변신', '쇠판 세 장을 둘러요', '화포 배 둘'], ['갈고리 낚시', '뒤쪽 배 세 척을 앞으로 끌어가요']], kuru: [['문어 먹물', '먹물을 뒤집어쓴 배는 느리게 쏴요', '진천뢰 배 둘'], ['소용돌이', '배를 가운데로 빨아들였다가 튕겨 내요']], shima: [['털실 공 굴리기', '털실에 감긴 배는 못 움직여요', '궁수 배 셋'], ['고양이 일곱 마리', '고양이들이 배 일곱 척을 덮쳐요']], kame: [['등딱지 뱅글뱅글', '등딱지에 숨어 빙글빙글 부딪혀요', '판옥선 둘'], ['물기둥 퐁퐁', '물기둥 네 개가 배를 띄워요']], kuroda: [['물소 뿔 돌진', '뿔로 밀고 들어와요', '보병 둘'], ['땅 가르기', '갈라진 땅 위의 병사가 다쳐요']], kato: [['호랑이 부르기', '호랑이가 성문까지 달려요', '궁수 셋'], ['가지창 찌르기', '한 줄로 길게 세 번 찔러요']], hide: [['황금 부채', '병사 다섯을 더 불러요', '화포 둘'], ['황금 나막신', '커다란 나막신이 세 곳을 쿵쿵 밟아요']], koni: [['졸음 가루', '모여 있는 병사가 쿨쿨 자요', '비격진천뢰 둘'], ['왕주판 쓸기', '병사를 튕겨 내고 군량도 조금 가져가요']], uki: [['대장 북 둥둥둥', '일본군이 힘을 얻어 빨리 때려요', '화포 둘'], ['왕팽이', '커다란 팽이가 다섯 곳을 통통 튀어요']], tachi: [['귤 굴리기', '귤을 밟은 병사가 넘어져요', '궁수 셋'], ['번개 여섯 갈래', '가까운 병사부터 여섯 명에게 옮겨 붙어요']] };
+  const S1 = C.stages.sea1, S2 = C.stages.land1, uniq = S => [...new Set([...S.waves.map(w => w[1]), ...S.loop[2].flat().map(w => w[0])])], label = id => (C.heroes[id] || C.units[id] || C.foes[id])?.name || FORT[id][0], shorten = id => label(id).replace('비격진천뢰', '진천뢰').replace('일본 ', '');
+  const TABS = [['조선 장수', [['바다 장수', S1.heroes], ['육지 장수', S2.heroes]]], ['일본 장수', [['바다 장수', S1.gens], ['육지 장수', S2.gens]]], ['병사와 성', [['조선군', [...S1.cards, ...S2.cards]], ['일본군', [...uniq(S1), ...uniq(S2)]], ['성과 진영', ['keep', 'fort', 'camp']]]], ['유물 카드', [['바다 1', 'sea1'], ['육지 1', 'land1']]]];
+  const last4 = ['yi', 'waki', 'panok', ['sea1', 1]], tabOf = u => TABS.findIndex(t => t[1].some(g => g[1].includes(u))), $ = q => root.querySelector(q);
+  let id = 'yi', lv = 1, tab = -1, tale = true, cv, c, raf = 0, fx = null, now = 0, last = 0, img = null, built = false;
 
   function build() {
-    built = true; root.innerHTML = `<div class="cp-pick">${ROWS.map(r => `<div><h3>${r[0]}</h3><div class="cp-row"></div></div>`).join('')}</div><div class="cp-main"><div class="cp-show"><canvas width="720" height="600" aria-hidden="true"></canvas><div class="cp-forms"></div></div><div class="cp-tree"></div></div><div class="cp-rel" hidden></div>`;
-    const P = el('div', '', '<h3>유물 카드</h3><div class="cp-row" data-rel></div>'); root.querySelector('.cp-pick').prepend(P);
-    const R = root.querySelectorAll('.cp-row:not([data-rel])'); ROWS.forEach((r, i) => r[1].forEach(u => { const b = el('button', 'cp-one' + (our(u) ? '' : ' jp'), `<img src="${C.heroes[u] || C.foes[u]?.boss ? `${W}face_${u}.webp` : shot(u, 1).toDataURL()}" alt=""><span>${shorten(u)}</span>`, R[i]); b.dataset.u = u; b.onclick = () => { SOUND.play('pick'); pick(u); }; }));
-    cv = root.querySelector('canvas'); c = cv.getContext('2d');
+    built = true; root.innerHTML = `<div class="cp-tabs" role="group" aria-label="도감 갈래">${TABS.map((t, i) => `<button type="button" data-t="${i}">${t[0]}</button>`).join('')}</div><div class="cp-pick"></div>
+      <div class="cp-main"><div class="cp-head"></div><div class="cp-show"><canvas width="720" height="600" aria-hidden="true"></canvas><div class="cp-forms"></div></div><figure class="cp-real"></figure><div class="cp-info"></div></div><div class="cp-rel" hidden></div>`;
+    for (const b of root.querySelectorAll('[data-t]')) b.onclick = () => { SOUND.play('pick'); turn(+b.dataset.t); }; cv = $('canvas'); c = cv.getContext('2d');
   }
+  // 갈래를 바꾸면 왼쪽 목록을 다시 채우고, 그 갈래에서 마지막으로 보던 것을 연다
+  function turn(n, u) {
+    tab = n; for (const b of root.querySelectorAll('[data-t]')) b.setAttribute('aria-pressed', +b.dataset.t === n); const box = $('.cp-pick'); box.textContent = ''; box.scrollTop = 0;
+    for (const [t, l] of TABS[n][1]) {
+      const row = el('div', 'cp-row', '', el('div', '', `<h3>${t}</h3>`, box));
+      if (n === 3) for (const k of [1, 2, 3]) { const r = GROWTH.relic(l, k), d = RELICS[r.key], b = el('button', `cp-one rel mt${r.grade}${r.grade ? '' : ' shut'}`, `${r.grade ? `<img src="${W}${d.img}.webp" alt="">` : REWARD.CHEST}<span>${d.name.replace(' 옛 그림', '').replace(' 화차', '')}</span>`, row); b.dataset.u = l + k; b.onclick = () => { SOUND.play('pick'); relic(l, k); }; }
+      else for (const q of l) { const face = PEOPLE[q], b = el('button', `cp-one${our(q) ? '' : ' jp'}${face ? ' face' : ''}`, `<img src="${face ? `${W}face_${q}.webp` : shot(q, 1).toDataURL()}" alt=""><span>${shorten(q)}</span>`, row); b.dataset.u = q; b.onclick = () => { SOUND.play('pick'); pick(q); }; }
+    }
+    n === 3 ? relic(...last4[3]) : pick(u || last4[n]);
+  }
+  const mark = u => { for (const b of root.querySelectorAll('.cp-one')) { const on = b.dataset.u === u; b.setAttribute('aria-pressed', on); if (on) { const p = $('.cp-pick'), y = b.offsetTop - p.offsetTop; if (p.scrollHeight > p.clientHeight + 4 && (y < p.scrollTop || y + b.offsetHeight > p.scrollTop + p.clientHeight)) p.scrollTop = y - 40; } } };
+  const only = rel => { $('.cp-main').hidden = rel; $('.cp-rel').hidden = !rel; };
   // 유물 카드: 받은 것은 사진과 이야기, 못 받은 것은 상자와 받는 방법
-  function relics() {
-    const row = root.querySelector('[data-rel]'); row.textContent = ''; for (const s of ['sea1', 'land1']) for (const k of [1, 2, 3]) { const r = GROWTH.relic(s, k), d = RELICS[r.key], b = el('button', `cp-one rel mt${r.grade}${r.grade ? '' : ' shut'}`, `${r.grade ? `<img src="${W}${d.img}.webp" alt="">` : REWARD.CHEST}<span>${d.name.replace(' 옛 그림', '').replace(' 화차', '')}</span>`, row); b.dataset.r = s + k; b.onclick = () => { SOUND.play('pick'); relic(s, k); }; }
-  }
   function relic(s, k) {
-    const r = GROWTH.relic(s, k), d = RELICS[r.key], box = root.querySelector('.cp-rel'), at = `${REWARD.place(s)} ${REWARD.HARD[k - 1]}`; root.querySelector('.cp-main').hidden = true; box.hidden = false; for (const b of root.querySelectorAll('.cp-one')) b.setAttribute('aria-pressed', b.dataset.r === s + k);
+    last4[3] = [s, k]; const r = GROWTH.relic(s, k), d = RELICS[r.key], box = $('.cp-rel'), at = `${REWARD.place(s)} ${REWARD.HARD[k - 1]}`; only(true); mark(s + k); box.scrollTop = 0;
     const st = `<p role="img" aria-label="별 ${r.grade}개">${[1, 2, 3].map(i => REWARD.star(i <= r.grade)).join('')}</p>`;
     box.innerHTML = r.grade ? `${REWARD.card(r)}<div><h2>${d.name}</h2>${st}<h3>진짜는 언제 만들었을까요?</h3><p>${d.when}</p><h3>지금은 어디에 있을까요?</h3><p>${d.where}</p>${r.grade < 3 ? `<h3>금테두리로 바꾸려면</h3><p>${at}에서 별 세 개로 이겨요.</p>` : ''}</div>` : `<div class="cp-back">${REWARD.CHEST}</div><div><h2>${d.name}</h2>${st}<p>${at}에서 이기면 받아요. 별이 많을수록 테두리가 동, 은, 금으로 바뀌어요.</p></div>`;
   }
-  function pick(u) { root.querySelector('.cp-main').hidden = false; root.querySelector('.cp-rel').hidden = true; id = u; lv = 1; img = big(id, 1); fx = null; draw(); }
+  function pick(u) { id = last4[tab] = u; lv = 1; img = big(id, 1); fx = null; only(false); mark(u); draw(); $('.cp-main').scrollTop = 0; }
   function grade(n) { if (n === lv) return; const up = n > lv; lv = n; SOUND.play(up ? 'evolve' : 'pick', { lv }); if (up) fx = { b: now, lv: n, img: big(id, n) }; else { fx = null; img = big(id, n); } draw(); }
+  const link = (u, t) => u ? `<a href="${u}" target="_blank" rel="noopener">${t}</a>` : t, steps = l => `<ol>${l.map((s, k) => `<li class="${k < lv ? 'on' : ''}"><i>${k + 1}</i><span>${s}</span></li>`).join('')}</ol>`;
+  // 사진 밑에는 만든 사람, 소장처, 이용 조건을 늘 함께 적는다
+  const credit = p => [link(p.page, p.title), p.author, p.holder && `${p.holder} 소장`, link(p.licenseUrl, p.license), /commons\.wikimedia/.test(p.page) && '위키미디어 공용', /^CC BY/.test(p.license) && (p.crop ? '크기를 줄이고 일부를 잘랐음' : '크기를 줄였음')].filter(Boolean).join(', ');
   function draw() {
-    for (const b of root.querySelectorAll('.cp-one')) b.setAttribute('aria-pressed', b.dataset.u === id);
-    const F = root.querySelector('.cp-forms'); F.textContent = ''; [1, 2, 3].forEach(i => { const b = el('button', '', `<img src="${shot(id, i).toDataURL()}" alt=""><b>${i}단계</b>`, F); b.setAttribute('aria-pressed', i === lv); b.onclick = () => grade(i); });
-    const box = root.querySelector('.cp-tree'), h = C.heroes[id], u = C.units[id], f = C.foes[id], steps = l => `<ol>${l.map((s, k) => `<li class="${k < lv ? 'on' : ''}"><i>${k + 1}</i><span>${s}</span></li>`).join('')}</ol>`; box.innerHTML = `<h2>${label(id)}</h2>`;
-    if (h) { el('p', '', '싸움 중에 군량으로 스킬과 필살기를 차례로 해방하고 3단계까지 강화해요. 해방과 강화를 두 번 하면 2단계, 다섯 번 하면 3단계 모습이 돼요.', box); TREE[id].forEach((n, i) => el('div', `cp-branch b${i}`, `<div class="cp-kind">${['기본 공격', '스킬', '필살기'][i]}</div><h3>${n[0]}</h3>${steps(n.slice(1))}`, box)); return; }
-    if (FORT[id]) { el('p', '', '단계가 오르면 체력과 공격력이 오르고 무기가 하나씩 늘어요.', box); el('div', 'cp-branch', steps(FORT[id].slice(1)), box); return; }
-    if (u) { const G = C.grow.unit; el('p', '', u.job, box); el('div', 'cp-branch', steps(['기본 모습이에요', ...UNIT[id]]) + `<dl><dt>체력</dt><dd>${G.map(k => Math.round(u.hp * k)).join(' → ')}</dd><dt>공격</dt><dd>${G.map(k => Math.round(u.dmg * k)).join(' → ')}</dd></dl>`, box); return; }
-    const K = C.foe; el('p', '', FOE[id], box); el('div', 'cp-branch', `<dl><dt>물리치면</dt><dd>군량 ${K.food.map(k => Math.round(f.food * k)).join(' → ')}</dd><dt>체력</dt><dd>${K.unit.map(k => Math.round(f.hp * k)).join(' → ')}</dd><dt>공격</dt><dd>${K.unit.map(k => Math.round(f.dmg * k)).join(' → ')}</dd>${f.best ? `<dt>잘 통하는 병사</dt><dd><em>${C.units[f.best].name}</em></dd>` : ''}</dl>`, box);
+    const P = PEOPLE[id], h = C.heroes[id], u = C.units[id], f = C.foes[id], M = $('.cp-main'); M.classList.toggle('who', !!P);
+    $('.cp-head').innerHTML = P ? `<h2>${P.full}</h2><p class="cp-life"><b>${P.hanja}</b><span>${P.life}</span><span class="${h ? 'jo' : 'jp'}">${h ? '조선' : '일본'} 사람</span></p><p>${P.one}</p>` : `<h2>${label(id)}</h2><p>${u ? u.job : FORT[id] ? '단계가 오르면 체력과 공격력이 오르고 무기가 하나씩 늘어요.' : FOE[id]}</p>`;
+    const F = $('.cp-forms'); F.textContent = ''; [1, 2, 3].forEach(i => { const b = el('button', '', `<img src="${shot(id, i).toDataURL()}" alt=""><b>${i}단계</b>`, F); b.setAttribute('aria-pressed', i === lv); b.onclick = () => grade(i); });
+    const R = $('.cp-real'); if (R.dataset.u !== id) { R.dataset.u = id; R.innerHTML = P ? `<button type="button" aria-label="사진 크게 보기"><img src="${W}real_${id}.webp" alt="${P.pic.alt}"></button><figcaption><span>${P.pic.cap}</span><small>${credit(P.pic)}</small></figcaption>` : ''; R.classList.remove('big'); const b = R.querySelector('button'); if (b) b.onclick = () => { b.ariaLabel = R.classList.toggle('big') ? '사진 작게 보기' : '사진 크게 보기'; R.scrollIntoView({ block: 'nearest' }); }; } R.hidden = !P;
+    const box = $('.cp-info'); box.innerHTML = '';
+    if (P) {
+      const v = el('div', 'cp-view', '', box); [['진짜 이야기', true], ['게임 속 스킬', false]].forEach(([t, k]) => { const b = el('button', '', t, v); b.setAttribute('aria-pressed', tale === k); b.onclick = () => { if (tale === k) return; tale = k; SOUND.play('pick'); draw(); }; });
+      if (tale) { const T = el('div', 'cp-tale', [['어떤 사람이었을까요?', P.who], ['임진왜란 때 무엇을 했을까요?', P.war], ['게임에서는 왜 이렇게 생겼을까요?', P.look], ['지금은 어디에서 볼 수 있을까요?', P.see]].map(([q, a]) => `<div><h3>${q}</h3><p>${a}</p></div>`).join(''), box); el('p', 'cp-src', `<b>더 읽어 보기</b> ${P.src.map(([t, a]) => link(a, t)).join(' · ')}`, T); return; }
+      if (h) { const S = el('div', 'cp-skill', '', box); TREE[id].forEach((n, i) => el('div', `cp-branch b${i}`, `<div class="cp-kind">${['기본 공격', '스킬', '필살기'][i]}</div><h3>${n[0]}</h3>${steps(n.slice(1))}`, S)); el('p', 'cp-src', '싸움 중에 군량으로 스킬과 필살기를 차례로 해방하고 3단계까지 강화해요. 해방과 강화를 두 번 하면 2단계, 다섯 번 하면 3단계 모습이 돼요.', box); return; }
+      const S = el('div', 'cp-skill', '', box); JSK[id].forEach((n, i) => el('div', `cp-branch b${i + 1}`, `<div class="cp-kind">${i ? '두 번째 스킬' : '첫 번째 스킬'}</div><h3>${n[0]}</h3><p>${n[1]}.</p>${n[2] ? `<p>막는 방법: <em>${n[2]}</em></p>` : ''}`, S)); stats(f, S); return;
+    }
+    if (FORT[id]) { el('div', 'cp-branch', steps(FORT[id].slice(1)), box); return; }
+    if (u) { const G = C.grow.unit; el('div', 'cp-branch', steps(['기본 모습이에요', ...UNIT[id]]) + `<dl><dt>체력</dt><dd>${G.map(k => Math.round(u.hp * k)).join(' → ')}</dd><dt>공격</dt><dd>${G.map(k => Math.round(u.dmg * k)).join(' → ')}</dd></dl>`, box); return; }
+    stats(f, box);
   }
+  function stats(f, box) { const K = C.foe; el('div', 'cp-branch', `<dl><dt>물리치면</dt><dd>군량 ${K.food.map(k => Math.round(f.food * k)).join(' → ')}</dd><dt>체력</dt><dd>${K.unit.map(k => Math.round(f.hp * k)).join(' → ')}</dd><dt>공격</dt><dd>${K.unit.map(k => Math.round(f.dmg * k)).join(' → ')}</dd>${f.best ? `<dt>잘 통하는 병사</dt><dd><em>${C.units[f.best].name}</em></dd>` : ''}</dl>`, box); }
   function loop(t) {
     raf = requestAnimationFrame(loop); const dt = last ? Math.min(0.1, (t - last) / 1000) : 0; last = t; now += dt; paint();
   }
@@ -58,5 +81,5 @@ const CAMP = (() => {
     const q = fx ? now - fx.b : 9; if (fx && q > 0.55 && img !== fx.img) img = fx.img; if (!img) return; const s = Math.min(430 / img.height, 560 / img.width), k = q > 0.55 && q < 0.8 ? 1 + 0.12 * Math.sin((q - 0.55) / 0.25 * Math.PI) : 1, bob = calm ? 0 : Math.sin(now * 2) * 4, iw = img.width * s * k, ih = img.height * s * k; c.imageSmoothingQuality = 'high'; c.drawImage(img, 360 - iw / 2, 528 - ih + bob, iw, ih);
     if (fx) { if (q > FXH.evolve.dur) fx = null; else { c.save(); FXH.evolve.draw(c, q, { x: 360, y: 524, w: 210, h: Math.min(330, ih * 0.8), lv: fx.lv, calm }); c.restore(); } }
   }
-  return { UNIT, TREE, big, open(u) { root.hidden = false; if (!built) build(); relics(); pick(u || id); last = 0; if (!raf) raf = requestAnimationFrame(loop); }, close() { root.hidden = true; cancelAnimationFrame(raf); raf = 0; }, step(d) { now += d; paint(); }, grade, get id() { return id; } };
+  return { UNIT, TREE, big, open(u) { root.hidden = false; if (!built) build(); u = u || id; turn(tab === 3 ? 3 : tabOf(u), u); last = 0; if (!raf) raf = requestAnimationFrame(loop); }, close() { root.hidden = true; cancelAnimationFrame(raf); raf = 0; }, step(d) { now += d; paint(); }, grade, get id() { return id; } };
 })();

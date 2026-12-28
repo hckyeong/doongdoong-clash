@@ -412,5 +412,5 @@ const SOUND = (() => {
     });
   }
   const kit={note,roll,drum,wood,ring,wind,burst,bass,string,flame};
-  return {kit,add,get on(){return on;},set,play,loop,mood,duck,list,waves};
+  return {kit,add,get on(){return on;},set,play,stop,loop,mood,duck,list,waves};
 })();

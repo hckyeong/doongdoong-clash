@@ -4,7 +4,7 @@ const GROWTH = (() => {
   if (/\bnew\b/.test(GO)) try { localStorage.removeItem(KEY); } catch { }   // 시연용. 주소 끝에 #new를 붙이면 열 때마다 처음부터 시작한다
   try { const v = JSON.parse(localStorage.getItem(KEY)); if (v?.best) { s = { ...base(), ...v }; if (!v.pull) { s.team = {}; for (const k in v.best) s.pull[k.startsWith('sea') ? 'sea' : 'land']++; } } } catch { }   // 뽑기가 없던 때의 기록은 이긴 판마다 한 번씩 뽑게 해 준다
   // 맨 앞 장수는 처음부터 있고 나머지는 뽑아야 온다. 이기면 한 번, 별 셋이면 두 번 뽑는다. 아직 없는 장수만 똑같은 확률로 나오므로 꽝도 겹침도 없다
-  const ALL = { sea: ['yi', 'eo', 'na', 'jeongun', 'gwonjun', 'jeonggeol'], land: ['gwak', 'gwon', 'samyeong', 'simin', 'deok', 'munbu'] }, MAX = 3;
+  const ALL = { sea: ['yi', 'eo', 'na', 'jeongun', 'gwonjun', 'jeonggeol'], land: ['gwak', 'gwon', 'samyeong', 'simin', 'deok', 'munbu', 'heojun'] }, MAX = 3;
   const every = /\ball\b/.test(GO);   // 시연용. 주소 끝에 #all을 붙이면 장수가 모두 열려 있다. 저장은 바꾸지 않는다
   const side = id => id.startsWith('sea') ? 'sea' : 'land', best = k => s.best[k] || 0, stars = id => Object.keys(s.best).filter(k => side(k) === side(id)).reduce((a, k) => a + s.best[k], 0);
   const roster = id => ALL[side(id)].map((h, i) => ({ h, open: every || !i || s.got[side(id)].includes(h) })), shut = id => roster(id).filter(r => !r.open).map(r => r.h), pulls = id => Math.min(s.pull[side(id)], shut(id).length), save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { } }, all = Object.keys(CLASH.C.stages).length * 9;

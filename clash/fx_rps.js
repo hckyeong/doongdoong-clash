@@ -84,7 +84,8 @@ const FXR = (() => {
     jeonggeol: { eye: [0.415, 0.45], eyes: [[0.415, 0.45], [0.435, 0.475], [0.415, 0.63]], h: 390, y: 216, c: ['#E0A63A', '#A56F1C', '#F6CB6E', '#FFF3E6'], sl: '#E0A63A', cf: CREAM, as: 'gwon' },
     simin: { eye: [0.325, 0.465], eyes: [[0.325, 0.465], [0.305, 0.5], [0.285, 0.63]], h: 410, y: 214, c: ['#1FA77A', '#116B50', '#58CFA6', GOLD], sl: '#1FA77A', cf: CREAM },
     deok: { eye: [0.52, 0.31], eyes: [[0.52, 0.31], [0.56, 0.355], [0.535, 0.36]], h: 390, y: 214, c: ['#F08A2C', '#B4561A', '#FFB262', '#FFF3E6'], sl: '#F2B98A', cf: '#7E4A25', as: 'gwak' },
-    munbu: { eye: [0.5, 0.47], eyes: [[0.5, 0.47], [0.55, 0.52], [0.53, 0.59]], h: 400, y: 214, c: ['#2F6FE0', '#1D479C', '#6C9FF5', '#FFF3E6'], sl: '#FFFFFF', cf: WHITE, as: 'gwak' }
+    munbu: { eye: [0.5, 0.47], eyes: [[0.5, 0.47], [0.55, 0.52], [0.53, 0.59]], h: 400, y: 214, c: ['#2F6FE0', '#1D479C', '#6C9FF5', '#FFF3E6'], sl: '#FFFFFF', cf: WHITE, as: 'gwak' },
+    heojun: { eye: [0.41, 0.475], eyes: [[0.41, 0.475], [0.385, 0.54], [0.405, 0.58]], h: 400, y: 214, c: ['#8CC63F', '#5C9129', '#C3EC7A', GOLD], sl: '#8CC63F', cf: WHITE, as: 'gwon' }
   };
   const BOSS = {
     waki: { eye: [.7, .39], h: 540, y: 212, c: ['#D8352F', '#A31F29', '#F2604C', GOLD], sl: '#EE4A40', cf: GOLD },
@@ -92,9 +93,16 @@ const FXR = (() => {
     todo: { eye: [.71, .375], h: 540, y: 208, c: ['#E2607F', '#B23C62', '#F78FA4', '#FFF3E6'], sl: '#2F4090', cf: FLAG },
     kuki: { eye: [.67, .4], h: 540, y: 212, c: ['#8157AB', '#593982', '#A67FCC', '#D9DCE6'], sl: '#565B70', cf: IRON2 },
     kato: { eye: [.62, .477], h: 350, y: 220, c: ['#EFA42B', '#C47615', '#FFC65A', '#FFF3E6'], sl: '#2F62D9', cf: GOLD },
-    hide: { eye: [.45, .47], h: 350, y: 220, c: ['#9A2458', '#6B143F', '#C4447C', GOLD], sl: '#F0B92F', cf: FLAG }
+    hide: { eye: [.45, .47], h: 350, y: 220, c: ['#9A2458', '#6B143F', '#C4447C', GOLD], sl: '#F0B92F', cf: FLAG },
+    // 새 여섯 명. eyes: 단계마다 그림 속 눈 자리가 다르다
+    kuru: { eye: [.655, .375], eyes: [[.655, .375], [.65, .41], [.63, .465]], h: 400, y: 212, c: ['#EF6A3C', '#B23F22', '#FF9A6B', '#FFF3E6'], sl: '#2C3566', cf: '#E0B070' },
+    shima: { eye: [.6, .385], eyes: [[.6, .385], [.595, .39], [.5, .485]], h: 400, y: 214, c: ['#D98A3A', '#9A5A20', '#F6C27A', '#FFF3E0'], sl: '#3A3646', cf: '#FFF3E0' },
+    kame: { eye: [.575, .255], eyes: [[.575, .255], [.6, .265], [.55, .31]], h: 480, y: 205, c: ['#6B45A8', '#432A72', '#9A76D6', GOLD], sl: '#3A4032', cf: GOLD },
+    koni: { eye: [.525, .48], eyes: [[.525, .48], [.51, .555], [.51, .6]], h: 330, y: 226, c: ['#7A3F9A', '#4F2468', '#A872C8', GOLD], sl: '#5A2C78', cf: GOLD },
+    uki: { eye: [.617, .475], eyes: [[.617, .475], [.613, .575], [.63, .615]], h: 340, y: 228, c: ['#E0344E', '#9E1C38', '#FF7384', GOLD], sl: '#C22743', cf: '#FFF8EE' },
+    tachi: { eye: [.565, .57], eyes: [[.565, .57], [.545, .6], [.58, .625]], h: 310, y: 238, c: ['#F5941E', '#B9600F', '#FFC064', '#FFF3E6'], sl: '#2B2F52', cf: '#F5941E' }
   };
-  const heroOf = (id, lv) => { const l = HERO[id] || HERO.yi, e = l.eyes?.[(lv || 1) - 1]; return e ? { ...l, eye: e } : l; }, bossOf = id => BOSS[id] || BOSS.waki;
+  const heroOf = (id, lv) => { const l = HERO[id] || HERO.yi, e = l.eyes?.[(lv || 1) - 1]; return e ? { ...l, eye: e } : l; }, bossOf = (id, lv) => { const l = BOSS[id] || BOSS.waki, e = l.eyes?.[(lv || 1) - 1]; return e ? { ...l, eye: e } : l; };
 
   // 우리 장수 판의 무늬: 도안의 옷과 소품에서 따왔다
   function weaveH(c, id, C, x0, y0, x1, y1, mv) {
@@ -115,6 +123,12 @@ const FXR = (() => {
     else if (id === 'kuki') for (let j = 0; j < 5; j++) { const P = [], y = y0 + h * (j + .5) / 5; for (let i = 0; i <= 22; i++) { const x = x0 + w * i / 22; P.push([x, y + 15 * sin((x - mv) * .024 + j * 1.7)]); } c.beginPath(); line(c, P); ink(c, 13, C[1]); c.beginPath(); for (let x = x0 - 20 + md(mv, 20); x < x1; x += 20) { const Y = y + 15 * sin((x - mv) * .024 + j * 1.7); c.moveTo(x - 4, Y + 5); c.lineTo(x + 4, Y - 5); } ink(c, 3.5, C[2]); }
     else if (id === 'kato') { for (let i = 0; i < w / 62 + 3; i++) { const x = x0 + md(i * 62 + mv, w + 124) - 62, l = h * (.2 + .24 * R(i)), k = i % 2 ? 16 : -16; A.push([[x - 15, y0 - 4], [x + 15, y0 - 4], [x + 6 + k, y0 + l * .6], [x + k * .4, y0 + l]], [[x + 17, y1 + 4], [x + 45, y1 + 4], [x + 34 - k, y1 - l * .6], [x + 30 - k * .4, y1 - l]]); } batch(c, A, C[1], 0); }
     else if (id === 'hide') { put(N, (x, y, i) => { const q = spin(x, y, [[0, -28], [10, -8], [9, 10], [0, 26], [-9, 10], [-10, -8]], R(i) * 2.4 - 1.2 + mv * .004, .8 + .5 * R(i + 4)); (i % 3 ? A : B).push(q); }); batch(c, A, C[1], 0); batch(c, B, AMBER, 0); }
+    else if (id === 'kuru') { put(N, (x, y, i) => { const P = []; for (let j = 0; j <= 30; j++) { const v = j / 30, a = R(i) * TAU + mv * .012 + v * 13; P.push([x + cos(a) * 31 * v, y + sin(a) * 31 * v]); } (i % 3 ? A : B).push(P); }); for (const [L, col] of [[A, C[1]], [B, C[2]]]) { c.beginPath(); for (const P of L) line(c, P); ink(c, 7, col); } } // 소용돌이
+    else if (id === 'shima') { const G = (x, y, rx, ry) => Array.from({ length: 14 }, (_, j) => [x + cos(j / 14 * TAU) * rx, y + sin(j / 14 * TAU) * ry]); put(N, (x, y, i) => { const a = .5 + R(i) * .7, L = i % 3 ? A : B; for (const p of [G(0, 8, 20, 15), G(-23, -9, 7, 9), G(-9, -21, 7, 10), G(9, -21, 7, 10), G(23, -9, 7, 9)]) L.push(spin(x, y, p, a)); }); batch(c, A, C[1], 0); batch(c, B, C[2], 0); } // 고양이 발바닥
+    else if (id === 'kame') { const r = 36, u = r * 1.732, o = md(mv, u); for (let j = 0; j * r * 1.5 < h + r * 2; j++) for (let x = x0 - u * 2 + o + (j % 2 ? u / 2 : 0), i = floor(-mv / u); x < x1 + u; x += u, i++) (md(i * 2 + j, 5) ? A : B).push(Array.from({ length: 6 }, (_, q) => [x + sin(q * PI / 3) * r * .84, y0 + j * r * 1.5 + cos(q * PI / 3) * r * .84])); batch(c, A, C[1], 0); batch(c, B, C[2], 0); } // 등딱지의 육각 무늬
+    else if (id === 'koni') { for (const s of [0, 1]) { c.beginPath(); put(N, (x, y, i) => { if ((i % 3 ? 0 : 1) !== s) return; c.moveTo(x + 27, y); c.arc(x, y, 27, 0, TAU); const q = spin(x, y, [[-9, -9], [9, -9], [9, 9], [-9, 9]], R(i) * 1.5 + mv * .006); poly(c, q); }); c.fillStyle = s ? AMBER : C[1]; c.fill('evenodd'); } } // 네모 구멍 엽전
+    else if (id === 'uki') { put(N, (x, y, i) => { const a = .3 * sin(mv * .05 + i * 2); for (const p of [[[-3, -36], [3, -36], [3, -22], [-3, -22]], [[-24, -20], [24, -20], [29, -11], [25, -3], [-25, -3], [-29, -11]], [[-21, 3], [21, 3], [4, 24], [0, 33], [-4, 24]]]) (i % 3 ? A : B).push(spin(x, y, p, a)); }); batch(c, A, C[1], 0); batch(c, B, C[2], 0); } // 팽이
+    else if (id === 'tachi') { const D = [], E = [], F = [], f = d => [[0, -20], [d * 7, -31], [d * 20, -36], [d * 32, -30], [d * 22, -21], [d * 9, -17]]; put(N, (x, y, i) => { const a = R(i) * 1.6 - .8 + mv * .008; (i % 3 ? D : E).push([x, y, 21]); F.push(spin(x, y, f(1), a), spin(x, y, f(-1).reverse(), a)); }); dots(c, D, C[1], 0); dots(c, E, C[2], 0); batch(c, F, '#5E8A2C', 0); } // 통귤과 잎
     else { put(N, (x, y, i) => { const P = [[x, y + 24]]; for (let j = 0; j <= 8; j++) { const a = -PI / 2 + (j / 8 - .5) * 2, r = j % 2 ? 40 : 44; P.push([x + cos(a) * r, y + 24 + sin(a) * r]); } (i % 3 ? A : B).push(P); }); batch(c, A, C[1], 0); batch(c, B, C[2], 0); }
   }
 
@@ -137,7 +151,7 @@ const FXR = (() => {
   // ───────────────────────── 고르는 동안
   const BEAT = .42, TITLE = '가위바위보!';
   function pick(c, t, a) {
-    const HL = heroOf(a.hero, a.form), BL = bossOf(a.boss), inn = seg(t, 0, .35) ** 2.2, off = (1 - inn) * 660, hit = t - .35, calm = a.calm, bnc = hit > 0 ? 30 * sin(PI * seg(hit, 0, .13)) : 0, T = calm ? 0 : t;
+    const HL = heroOf(a.hero, a.form), BL = bossOf(a.boss, a.lvL), inn = seg(t, 0, .35) ** 2.2, off = (1 - inn) * 660, hit = t - .35, calm = a.calm, bnc = hit > 0 ? 30 * sin(PI * seg(hit, 0, .13)) : 0, T = calm ? 0 : t;
     veil(c, .5 + .5 * seg(t, 0, .12)); const j = calm || hit < 0 || hit > .3 ? 0 : sin(hit * 90) * 12 * (1 - hit / .3); c.translate(j, j * .5);
     const q = max(0, hit - .1) / BEAT, n = floor(q) % 4, u = q % 1, land = u * BEAT, up = n === 3 ? .25 * sin(PI * u) : sin(PI * u), sq = .16 * exp(-land * 16) * (q > 0 && n < 4 ? 1 : 0), amp = calm ? 26 : 52; // 네 박자: 가위, 바위, 보, 쉼
     clipTop(c, () => {
@@ -168,12 +182,12 @@ const FXR = (() => {
     } return P;
   }
   function hands(c, P, a, o = {}) {
-    const HL = heroOf(a.hero, a.form), BL = bossOf(a.boss), wd = a.result === 'lose' ? -1 : 1, L = d => d > 0 ? HL : BL, w = P[wd], l = P[-wd];
+    const HL = heroOf(a.hero, a.form), BL = bossOf(a.boss, a.lvL), wd = a.result === 'lose' ? -1 : 1, L = d => d > 0 ? HL : BL, w = P[wd], l = P[-wd];
     if (w.wrap) { put(c, wd, L(wd), w, { open: .5, ...o }); put(c, -wd, L(-wd), l); put(c, wd, L(wd), w, { part: 'front' }); } else { put(c, -wd, L(-wd), l); put(c, wd, L(wd), w, o); }
   }
   const NAMES = ['가위', '바위', '보'], ACTS = ['싹둑!', '콩!', '포옥!'];
   function show(c, t, a) {
-    const HL = heroOf(a.hero, a.form), BL = bossOf(a.boss), calm = a.calm, T = calm ? 0 : t, P = poses(t, a), draw = a.result === 'draw' || !a.result, wd = a.result === 'lose' ? -1 : 1, at = draw ? ACT + .11 : ACT + [.27, .26, .2][P[wd].kind], m = t - at, pull = io(seg(t, 0, .2)) * (1 - inC(seg(t, .22, HIT)));
+    const HL = heroOf(a.hero, a.form), BL = bossOf(a.boss, a.lvL), calm = a.calm, T = calm ? 0 : t, P = poses(t, a), draw = a.result === 'draw' || !a.result, wd = a.result === 'lose' ? -1 : 1, at = draw ? ACT + .11 : ACT + [.27, .26, .2][P[wd].kind], m = t - at, pull = io(seg(t, 0, .2)) * (1 - inC(seg(t, .22, HIT)));
     veil(c, 1); const j = calm ? 0 : (t > HIT && t < HIT + .22 ? sin(t * 95) * 11 * (1 - (t - HIT) / .22) : m > 0 && m < .2 ? sin(m * 95) * 9 * (1 - m / .2) : 0); c.translate(j, j * .6);
     clipTop(c, () => {
       for (const d of [1, -1]) { const L = d > 0 ? HL : BL, lost = !draw && d !== wd && m > 0, won = !draw && d === wd && m > 0, k = lost ? boing(m, 30, 6) : 0; panel(c, d, 480 + (draw || m < 0 ? 0 : -wd * 26 * outC(seg(m, 0, .16))), PT, PB, L, d > 0 ? a.hero : a.boss, T * 1.6, figure(d, L, d > 0 ? a.imgR : a.imgL, { x: (d < 0 ? 172 : 788) + d * (24 * pull - 12 * seg(t, .22, HIT)) + (lost ? d * 12 : 0), rot: d * (.09 * pull - .05 * seg(t, .22, HIT)) + d * .08 * k + (lost ? d * .06 : 0), sx: 1 + .08 * k, sy: 1 - .12 * k + (won && !calm ? .05 * abs(sin(m * 14)) : 0) })); }
@@ -202,7 +216,7 @@ const FXR = (() => {
   const mixP = (p, q, k) => { const o = { ...p }; for (const n of ['x', 'y', 's', 'lean', 'open', 'limp', 'sx', 'sy']) o[n] = mix(p[n], q[n] === undefined ? p[n] : q[n], k); return o; };
   function confetti(c, t, n = 34) { const Q = [[], [], [], []], C = [GOLD, SKY, WHITE, '#FF7E98']; for (let i = 0; i < n; i++) { const y = -60 + ((R(i) * 640 + t * (330 + 260 * R(i + 4))) % 640), x = R(i + 8) * W + 26 * sin(t * 6 + i), s = 1 + .8 * R(i + 2), f = cos(t * 8 + i * 2); Q[i % 4].push(spin(x, y, [[-9, -6 * f], [9, -6 * f], [9, 6 * f], [-9, 6 * f]], i + t * 3, s)); } Q.forEach((q, i) => batch(c, q, C[i], 3)); }
   function end(c, t, a) {
-    const HL = heroOf(a.hero, a.form), BL = bossOf(a.boss), calm = a.calm, T = calm ? 0 : t + 1, P = poses(1.3, a), res = a.result, tt = 1.3 + t, out = 1 - inC(seg(t, 1.12, 1.3));
+    const HL = heroOf(a.hero, a.form), BL = bossOf(a.boss, a.lvL), calm = a.calm, T = calm ? 0 : t + 1, P = poses(1.3, a), res = a.result, tt = 1.3 + t, out = 1 - inC(seg(t, 1.12, 1.3));
     const jt = calm ? 0 : t > .08 && t < .3 ? sin(t * 95) * 11 * (.3 - t) / .22 : 0;
     if (res === 'win' || res === 'lose') {
       veil(c, out); c.translate(jt, jt * .6); if (out < 1) { c.translate(0, 270); c.scale(1, max(.001, out)); c.translate(0, -270); }

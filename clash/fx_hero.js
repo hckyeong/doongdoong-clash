@@ -269,7 +269,8 @@ const FXH = (() => {
     jeonggeol: { eye: [0.415, 0.45], eyes: [[0.415, 0.45], [0.435, 0.475], [0.415, 0.63]], c: ['#E0A63A', '#A56F1C', '#F6CB6E', '#FFF3E6'], bg: '#241808', ray: ['#8A5C18', '#FFE6A8'], tx: '#FFE6A8', as: 'gwon', dr: 'yi' },
     simin: { eye: [0.325, 0.465], eyes: [[0.325, 0.465], [0.305, 0.5], [0.285, 0.63]], c: ['#1FA77A', '#116B50', '#58CFA6', GOLD], bg: '#08251D', ray: ['#13684E', '#BFF5E0'], tx: '#BFF5E0', as: 'yi', dr: 'yi' },
     deok: { eye: [0.52, 0.31], eyes: [[0.52, 0.31], [0.56, 0.355], [0.535, 0.36]], c: ['#F08A2C', '#B4561A', '#FFB262', INK], bg: '#26120A', ray: ['#8E3F14', '#FFD9A8'], tx: '#FFD9A8', as: 'gwak', dr: 'na' },
-    munbu: { eye: [0.5, 0.47], eyes: [[0.5, 0.47], [0.55, 0.52], [0.53, 0.59]], c: ['#2F6FE0', '#1D479C', '#6C9FF5', '#FFF3E6'], bg: '#0C1734', ray: ['#24509E', '#D6E6FF'], tx: '#D6E6FF', as: 'gwak', dr: 'yi' }
+    munbu: { eye: [0.5, 0.47], eyes: [[0.5, 0.47], [0.55, 0.52], [0.53, 0.59]], c: ['#2F6FE0', '#1D479C', '#6C9FF5', '#FFF3E6'], bg: '#0C1734', ray: ['#24509E', '#D6E6FF'], tx: '#D6E6FF', as: 'gwak', dr: 'yi' },
+    heojun: { eye: [0.41, 0.475], eyes: [[0.41, 0.475], [0.385, 0.54], [0.405, 0.58]], c: ['#8CC63F', '#5C9129', '#C3EC7A', GOLD], bg: '#16260C', ray: ['#4A7A1E', '#E6F8C4'], tx: '#E6F8C4', as: 'gwon', dr: 'yi' }
   };
   const lookOf = (id, lv) => { const l = LOOK[id] || LOOK.yi, e = l.eyes?.[(lv || 1) - 1]; return e ? { ...l, eye: e } : l; };   // eyes: 단계마다 그림 속 눈 자리가 다른 장수
   const arrow = (c, x, y, s, a) => { const S = p => spin(x, y, p, a, s); shape(c, S([[-6, -2], [58, -2], [58, 2], [-6, 2]]), WOOD, 2.6); shape(c, S([[46, 0], [54, -9], [68, -9], [60, 0], [68, 9], [54, 9]]), FLAG, 2.6); shape(c, S([[-26, 0], [-4, -8], [-4, 8]]), IRON2, 2.8); shape(c, S([[8, -6], [30, -6], [30, 6], [8, 6]]), RED, 2.6); }; // 신기전
