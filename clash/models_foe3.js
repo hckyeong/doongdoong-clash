@@ -187,16 +187,16 @@
     return root;
   }
 
-  // 부챗살과 붉은 주름을 손잡이에서부터 방사형으로 편다.
+  // 붉은 한 색 종이에 안쪽만 짙은 띠를 두른 부채. 색이 번갈아 퍼지는 무늬(욱일 무늬처럼 보인다)는 쓰지 않는다.
   function fan(top) {
     const r=top?1.94:1.42,g=grp(),trim=top?gold:silver;
     // 부채의 안쪽과 바깥쪽 호에 놓인 점을 구한다.
     const point=(a,k)=>[Math.sin(a)*r*k,Math.cos(a)*r*k];
     for(let i=-6;i<=6;i++) {
       const a=i*.18,b=a+.18;
-      if(i<6) g.add(m(G.ext([point(a,.31),point(a,1),point(b,1),point(b,.31)],.096),
-        i%2?red:wine,undefined,undefined,1,flat));
-      const l=top?.98:.45;
+      if(i<6) for(const [k0,k1,c] of [[.31,.52,wine],[.52,1,red]])
+        g.add(m(G.ext([point(a,k0),point(a,k1),point(b,k1),point(b,k0)],.096),c,undefined,undefined,1,flat));
+      const l=.45;
       g.add(box(trim,...point(a,l/2),0,top?.048:.042,r*l,.12,flat,-a));
     }
     for(const k of [.32,1]) g.add(m(G.torus(k*r,top?.063:.046,18,5,2.16),trim,[0,0,0],[0,0,half-1.08]));

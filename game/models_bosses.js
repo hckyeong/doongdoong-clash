@@ -28,8 +28,10 @@ const M3_BOSSES = (() => {
       const u=-a+i*a/6,v=u+a/6;
       // 부채 테두리와 안쪽 호의 점을 구한다.
       const point=(t,k)=>[r*k*Math.sin(t),r*k*Math.cos(t)];
-      pieces.push(m(G.ext([point(u,.42),point(u,1),point(v,1),point(v,.42)],.09),
-        big?(i%2?light:gold):(i%2?red:wine),undefined,undefined,1,flat));
+      if(big) pieces.push(m(G.ext([point(u,.42),point(u,1),point(v,1),point(v,.42)],.09),
+        i%2?light:gold,undefined,undefined,1,flat));
+      else for(const [k0,k1,c] of [[.42,.6,wine],[.6,1,red]])
+        pieces.push(m(G.ext([point(u,k0),point(u,k1),point(v,k1),point(v,k0)],.09),c,undefined,undefined,1,flat));
       pieces.push(box(gold,...point(u,.23),0,.035,r*.46,.06,flat,-u));
     }
     return grp(pieces,box(gold,...[r*.23*Math.sin(a),r*.23*Math.cos(a)],0,.035,r*.46,.06,flat,-a),

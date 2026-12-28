@@ -118,7 +118,7 @@ const FX_JAPAN = (() => {
   const speed = (c, x, y, h, t, k = 1) => { if (k <= 0) return; const q = cl(h / 90, .75, 1.6), X = x - h * .5;
     for (let i = 0; i < 3; i++) { const p = (t * 2.2 + i * .37) % 1, L = (34 + 26 * sin(p * PI)) * q * k, Y = y - h * (.12 + i * .2); swoosh(c, pts(6, u => [X - 6 * p * q - L * (1 - u), Y - 5 * q * sin(u * PI + p * 2)]), (i === 1 ? 9 : 12) * q * k, i === 1 ? LGOLD : RED, i === 1 ? GOLD : DRED, 2.4); }
     for (let i = 0; i < 2; i++) { const p = (t * 2.6 + i / 2) % 1, Z = X + 8 * q - 26 * p * q, H = 15 * sin(p * PI) * q * k; poly(c, [[Z - 9 * q, y + 4], [Z - 11 * q, y - H], [Z + 8 * q, y + 4]], i ? SKY : FOAM, 2.4); } };
-  const RFAN = { a: '#EC4A3C', b: '#BE2D36' };
+  const RFAN = { a: '#EC4A3C', b: '#E24035' };
   const NOHAND = [[.785, .27], [1, .27], [1, .6], [.93, .59], [.895, .52], [.875, .44], [.83, .405], [.79, .35]];   // 손에 든 부채를 도려낼 자리
   const waki = {
     id: 'waki', name: '뱃길 돌격', owner: '와키자카 야스하루', pre: 1.4, dur: 3.0,

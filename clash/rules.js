@@ -4,12 +4,19 @@
 const CLASH = (() => {
   const XL = -12.6, XR = 11.6, Z0 = 0.8, ZA = -5, ZB = 6.4, { abs, min, max, hypot, sign, floor, round } = Math;
   const C = {
-    food: { start: 7, cap: [14, 18, 24], low: 5, slow: 0.63 },                                              // 군량은 적을 물리쳐야 생긴다. 바닥나면 카드 한 장 값(low)까지만 천천히 찬다
-    gun: { every: 18, push: 3, dmg: [50, 85, 130] },                                                      // 큰북이 가득 차면 성의 대포가 쾅. 모든 적을 민다
-    boss: { first: 5.5, every: 9, mult: 2, fail: 3, guard: 0.35, duel: 11 }, army: 12,                    // duel: 가위바위보가 다시 벌어지기까지 걸리는 시간
+    food: { start: 7, cap: [14, 18, 24], low: 5, slow: 0.66 },                                              // 군량은 적을 물리쳐야 생긴다. 바닥나면 카드 한 장 값(low)까지만 천천히 찬다
+    gun: { every: 16, push: 3, dmg: [50, 85, 130] },                                                      // 큰북이 가득 차면 성의 대포가 쾅. 모든 적을 민다
+    boss: { first: 5.5, every: 11.8, mult: 2, fail: 3, guard: 0.35, duel: 11, gap: 3.4, busy: [1, 1.3, 1.6], z: [0.8, -2.9, 4.5] },                    // duel: 가위바위보가 다시 벌어지기까지 걸리는 시간
     // 싸우는 도중에 군량으로 강화한다. 병사, 장수 스킬(가지 셋), 성. 일본군도 모은 군량으로 plan 차례대로 강화한다
-    grow: { unit: [1, 1.4, 1.95], hit: [1, 1.3, 1.7], skill: [1, 1.35, 1.8], cool: [1, 0.9, 0.8], unitCost: [8, 14], nodeCost: [6, 10], fortCost: [10, 18], fort: [1, 1.5, 2.2], shot: [1, 1.35, 1.8], hard: [0.84, 0.95, 1.06] },
-    foe: { unit: [1, 1.25, 1.53], food: [1, 1.5, 2], unitCost: [6, 11], fortCost: [8, 14], bossCost: [9, 15], fort: [1, 1.1, 1.22], income: 0.46, loot: 0.42, hard: [0.75, 1, 1.3] },
+    // open: 장수의 스킬과 필살기는 잠긴 채 시작한다. 이만큼 군량을 써서 차례로 해방한다
+    grow: { unit: [1, 1.33, 1.78], hit: [1, 1.3, 1.7], skill: [1, 1.35, 1.8], cool: [1, 0.9, 0.8], unitCost: [8, 14], nodeCost: [6, 10], open: [0, 2, 9], fortCost: [10, 18], fort: [1, 1.5, 2.2], shot: [1, 1.35, 1.8], hard: [0.91, 1.05, 1.18] },
+    foe: { unit: [1, 1.28, 1.58], food: [1, 1.5, 2], unitCost: [6, 11], fortCost: [8, 14], bossCost: [9, 15], fort: [1, 1.1, 1.22], income: 0.145, loot: 0.35, hard: [0.75, 1, 1.3] },
+    // 팽팽하게: 전세 front는 -1(적 진영 앞)에서 1(우리 성 앞). 밀리는 쪽이 제 성 앞에서 힘을 낸다
+    // grit: 성이 더 많이 다친 쪽이 이를 악물고 세진다(양쪽 똑같이)
+    // siege: [이 시각부터, 이만큼 지날 때마다 한 배씩] 성이 더 아프게 맞아 끝이 난다
+    // home: 제 성 앞에서 세지는 정도[우리, 적], fade: 이 시각부터 서서히 풀려 끝이 난다, food·low: 밀릴 때 군량이 빨리, 많이 찬다, calm: 밀린 일본군이 더 빨리 강해진다, rush: 밀린 일본군이 더 자주 온다
+    // stand: 성이 이만큼 남을 때마다 한 번씩 성문을 열고 되받아친다. push: 밀어내는 거리, safe: 성이 안 다치는 시간, gift: 우리 성이 내주는 군량, aid: 적의 지원군, rally: 되받아치는 쪽의 기세(몇 초, 더 아프게, 더 빠르게)
+    tide: { grit: 0.47, gritMax: 0.44, siege: [55, 22], home: [0.12, 0.34], rally: { time: 5.2, dmg: 0.7, speed: 1.65 }, fade: [105, 60], food: 2.1, low: 4, calm: 0.13, rush: 0.04, stand: { '-1': [0.67, 0.34], 1: [0.7, 0.35] }, push: 6.2, safe: 1.6, gift: 4, aid: 4 },
     // 성의 공격. a는 1단계, b는 2단계, c는 3단계부터. hit: 쏜 뒤 맞기까지, gap: 여러 자리에 차례로 떨어지는 간격
     fort: {
       '-1': { a: { id: 'arrow', name: '성벽 궁수', every: 3.2, range: 8.5, n: 1, r: 1.2, dmg: 26, hit: 0.45, type: 'fort' }, b: { id: 'cannon', name: '성 화포', every: 8, range: 15, n: 1, r: 2.4, dmg: 78, hit: 0.55, type: 'fort', push: 0.8 }, c: { id: 'rocket', name: '신기전', every: 13, range: 26, n: 7, r: 1.7, dmg: 44, hit: 0.8, gap: 0.09, need: 3, type: 'fort' } },
@@ -30,31 +37,41 @@ const CLASH = (() => {
     heroes: {
       yi: { name: '이순신', cost: 10, hp: 900, dmg: 62, every: 1.1, range: 3, speed: 1.5, type: 'slash', reach: 4.4, half: 1.7, back: 22, w: 1, sk: [{ id: 'yi1', name: '학익진', cool: 13, first: 3, need: 2, pre: 0.7, dur: 2.6, dmg: 72, r: 1.9 }, { id: 'yi', name: '거북선 돌격', cool: 26, first: 9, need: 3, pre: 0.55, dur: 2.8, dmg: 210, half: 2.4 }] },
       eo: { name: '어영담', cost: 8, hp: 720, dmg: 46, every: 1.05, range: 3, speed: 1.6, type: 'slash', reach: 4.2, half: 2, push: 0.5, back: 20, w: 1, sk: [{ id: 'eo1', name: '밀물', cool: 13, first: 3, need: 3, pre: 0.45, dur: 1.9, dmg: 40, reach: 10 }, { id: 'eo', name: '물길 소용돌이', cool: 25, first: 9, need: 4, pre: 0.5, dur: 3.9, dmg: 46, r: 4, time: 2.7 }] },
-      na: { name: '나대용', cost: 8, hp: 860, dmg: 74, every: 1.45, range: 1.7, speed: 1.5, type: 'slam', r: 2.3, back: 20, w: 1, sk: [{ id: 'na1', name: '뚝딱 수리', cool: 13, first: 5, need: 0, pre: 0.5, dur: 1.8, heal: 0.34, shield: 4 }, { id: 'na', name: '뚝딱! 거북선 변신', cool: 26, first: 8, need: 2, pre: 0.6, dur: 2.4, time: 8, mult: 2.2 }] },
+      na: { name: '나대용', cost: 8, hp: 700, dmg: 0, heal: 62, every: 1.4, range: 9.5, speed: 1.6, type: 'mend', stay: 5.2, back: 20, w: 1, sk: [{ id: 'na1', name: '뚝딱 수리', cool: 13, first: 5, need: 0, pre: 0.5, dur: 1.8, heal: 0.34, shield: 4 }, { id: 'na', name: '뚝딱! 거북선 변신', cool: 26, first: 8, need: 2, pre: 0.6, dur: 2.4, time: 8, mult: 2.2 }] },
       gwak: { name: '곽재우', cost: 9, hp: 820, dmg: 54, every: 0.9, range: 1.9, speed: 2.3, type: 'slash', reach: 3.4, half: 1.8, back: 20, w: 1, sk: [{ id: 'gwak1', name: '붉은 돌진', cool: 11, first: 2.5, need: 2, pre: 0.25, dur: 1.5, dmg: 95, reach: 9.5, half: 1.8 }, { id: 'gwak', name: '붉은 옷 분신', cool: 25, first: 9, need: 4, pre: 0.6, dur: 5.2, dmg: 150, r: 3.2, n: 3, from: 1.3, to: 4.6 }] },
       gwon: { name: '권율', cost: 9, hp: 640, dmg: 40, every: 1.5, range: 7.6, speed: 1.35, type: 'rocket', r: 1.3, back: 22, w: 1, sk: [{ id: 'gwon1', name: '목책 세우기', cool: 15, first: 3, need: 2, pre: 0.5, dur: 1.5, time: 9 }, { id: 'gwon', name: '신기전 소나기', cool: 26, first: 9, need: 4, pre: 1.3, dur: 3, dmg: 52, n: 3, gap: 0.45 }] },
       samyeong: { name: '사명대사', cost: 9, hp: 780, dmg: 50, every: 1.2, range: 2.6, speed: 1.45, type: 'slash', reach: 3.8, half: 2.1, chill: 1.6, back: 22, w: 1, sk: [{ id: 'samyeong1', name: '염주 굴리기', cool: 13, first: 3, need: 3, pre: 0.4, dur: 2.2, dmg: 58, reach: 10.5 }, { id: 'samyeong', name: '얼음 글씨', cool: 27, first: 9, need: 4, pre: 0.7, dur: 4.9, time: 3.4, dmg: 125 }] }
     },
+    // 나대용(mend)은 싸우지 않는다. 맨 앞에서 stay만큼 뒤에 서서 range 안의 가장 다친 배를 한 척씩 heal만큼 고친다
     // res: 무기마다 통하는 정도. best: 가장 잘 통하는 카드(다음 적 미리 보기에 뜬다)
     foes: {
-      kobaya: { name: '작은 배', hp: 150, dmg: 17, every: 0.9, range: 0.9, speed: 2.3, kb: 2, w: 0.8, food: 1, best: 'boat', res: { arrow: 3.2, cannon: 0.12, heavy: 0.087, blast: 0.21 } },
-      seki: { name: '싸움배', hp: 390, dmg: 29, every: 1.3, range: 3, speed: 1.6, kb: 2, w: 1, food: 3, shot: 1, best: 'panok', res: { arrow: 0.14, cannon: 3.6, heavy: 0.24, blast: 0.21 } },
-      atake: { name: '큰 배', hp: 1350, dmg: 70, every: 2.1, range: 3.6, speed: 0.95, kb: 2, w: 1.6, food: 8, shot: 1, splash: 1.7, best: 'gunboat', res: { arrow: 0.035, heavy: 3.9, cannon: 0.07, blast: 0.1 } },
-      teppo: { name: '조총 배', hp: 330, dmg: 34, every: 3.1, range: 6.4, speed: 1.3, kb: 2, w: 1, food: 3, type: 'volley', aim: 0.6, best: 'bombboat', res: { arrow: 0.16, cannon: 0.12, heavy: 0.21, blast: 4.1 } },
-      horoku: { name: '불단지 배', hp: 260, dmg: 50, every: 4.2, range: 6.8, speed: 1.35, kb: 2, w: 0.9, food: 3, type: 'pot', fly: 0.9, splash: 2.4, best: 'boat', res: { arrow: 3.3, cannon: 0.16, heavy: 0.24, blast: 0.19 } },
-      spear: { name: '창병', hp: 240, dmg: 19, every: 0.9, range: 1.1, speed: 1.6, kb: 2, food: 1, best: 'archer', res: { arrow: 2.5, melee: 0.48, heavy: 0.32, blast: 1.4 } },
-      runner: { name: '칼잡이', hp: 170, dmg: 25, every: 0.7, range: 0.7, speed: 3, kb: 1, food: 1, best: 'foot', res: { arrow: 0.32, melee: 3.8, heavy: 0.2, blast: 0.36 } },
-      jochong: { name: '조총병', hp: 280, dmg: 32, every: 3.1, range: 6, speed: 1.35, kb: 2, food: 3, type: 'volley', aim: 0.6, fig: [[0.35, -1, 'jochong'], [0.75, 0, 'jochongK'], [0.35, 1, 'jochong']], best: 'bomb', res: { arrow: 0.36, melee: 0.48, heavy: 0.48, blast: 3.9 } },
-      ozutsu: { name: '대통병', hp: 330, dmg: 62, every: 4.4, range: 7.4, speed: 1.15, kb: 2, food: 4, type: 'shell', fly: 0.7, splash: 2.3, best: 'archer', res: { arrow: 2.6, melee: 1.4, heavy: 1.7, blast: 0.36 } },
-      armor: { name: '갑옷 무사', hp: 1000, dmg: 44, every: 1.4, range: 1, speed: 1.05, kb: 2, food: 8, best: 'cannon', res: { arrow: 0.08, melee: 0.24, heavy: 3.9, blast: 0.24 } },
-      waki: { name: '와키자카', boss: 1, hp: 5200, dmg: 66, every: 1.7, range: 3.2, speed: 1.1, kb: 3, w: 1.7, food: 16, shot: 1, splash: 1.6, res: { arrow: 0.5, blast: 0.6 }, skills: ['dash', 'rain'], need: ['panok', 2], say: '판옥선 두 척이 막았다!' },
-      kuroda: { name: '구로다', boss: 1, hp: 4600, dmg: 64, every: 1.5, range: 1.4, speed: 1.15, kb: 3, w: 1, food: 16, splash: 1.5, res: { arrow: 0.5, melee: 0.6, blast: 0.6 }, skills: ['horn', 'quake'], need: ['foot', 2], say: '보병 두 겹에 막혔다!' }
+      kobaya: { name: '작은 배', hp: 150, dmg: 17, every: 0.9, range: 0.9, speed: 2.3, kb: 2, w: 0.8, food: 1, best: 'boat', res: { arrow: 3.52, cannon: 0.06, heavy: 0.043, blast: 0.105 } },
+      seki: { name: '싸움배', hp: 390, dmg: 29, every: 1.3, range: 3, speed: 1.6, kb: 2, w: 1, food: 3, shot: 1, best: 'panok', res: { arrow: 0.07, cannon: 3.96, heavy: 0.12, blast: 0.105 } },
+      atake: { name: '큰 배', hp: 1350, dmg: 70, every: 2.1, range: 3.6, speed: 0.95, kb: 2, w: 1.6, food: 8, shot: 1, splash: 1.7, best: 'gunboat', res: { arrow: 0.018, heavy: 4.29, cannon: 0.035, blast: 0.05 } },
+      teppo: { name: '조총 배', hp: 330, dmg: 34, every: 3.1, range: 6.4, speed: 1.3, kb: 2, w: 1, food: 3, type: 'volley', aim: 0.6, best: 'bombboat', res: { arrow: 0.08, cannon: 0.06, heavy: 0.105, blast: 4.51 } },
+      horoku: { name: '불단지 배', hp: 260, dmg: 50, every: 4.2, range: 6.8, speed: 1.35, kb: 2, w: 0.9, food: 3, type: 'pot', fly: 0.9, splash: 2.4, best: 'boat', res: { arrow: 3.63, cannon: 0.08, heavy: 0.12, blast: 0.095 } },
+      spear: { name: '창병', hp: 240, dmg: 19, every: 0.9, range: 1.1, speed: 1.6, kb: 2, food: 1, best: 'archer', res: { arrow: 2.75, melee: 0.24, heavy: 0.16, blast: 1.54 } },
+      runner: { name: '칼잡이', hp: 170, dmg: 25, every: 0.7, range: 0.7, speed: 3, kb: 1, food: 1, best: 'foot', res: { arrow: 0.16, melee: 4.18, heavy: 0.1, blast: 0.18 } },
+      jochong: { name: '조총병', hp: 280, dmg: 32, every: 3.1, range: 6, speed: 1.35, kb: 2, food: 3, type: 'volley', aim: 0.6, fig: [[0.35, -1, 'jochong'], [0.75, 0, 'jochongK'], [0.35, 1, 'jochong']], best: 'bomb', res: { arrow: 0.18, melee: 0.24, heavy: 0.24, blast: 4.29 } },
+      ozutsu: { name: '대통병', hp: 330, dmg: 62, every: 4.4, range: 7.4, speed: 1.15, kb: 2, food: 4, type: 'shell', fly: 0.7, splash: 2.3, best: 'archer', res: { arrow: 2.86, melee: 1.54, heavy: 1.87, blast: 0.18 } },
+      armor: { name: '갑옷 무사', hp: 1000, dmg: 44, every: 1.4, range: 1, speed: 1.05, kb: 2, food: 8, best: 'cannon', res: { arrow: 0.04, melee: 0.12, heavy: 4.29, blast: 0.12 } },
+      // 일본군 장수는 한 판에 셋. skills: 첫 번째는 need의 병사가 모여 있으면 막힌다. 두 번째는 넓은 스킬이라 장수의 필살기로 끊는다
+      waki: { name: '와키자카', boss: 1, hp: 3500, dmg: 63, every: 1.7, range: 3.2, speed: 1.1, kb: 3, w: 1.7, food: 12, shot: 1, splash: 1.6, res: { arrow: 0.5, blast: 0.6 }, skills: ['dash', 'rain'], need: ['panok', 2], say: '판옥선 두 척이 막았다!' },
+      todo: { name: '도도', boss: 1, hp: 3500, dmg: 69, every: 2, range: 3, speed: 1.05, kb: 3, w: 1.7, food: 12, shot: 1, splash: 1.7, res: { cannon: 0.5, heavy: 0.6 }, skills: ['mochi', 'hop'], need: ['boat', 3], say: '궁수 배가 찰떡을 다 맞혔다!' },
+      kuki: { name: '구키', boss: 1, hp: 3500, dmg: 78, every: 2.1, range: 2.8, speed: 0.95, kb: 3, w: 1.7, food: 12, shot: 1, splash: 1.6, res: { arrow: 0.4, cannon: 0.6 }, skills: ['iron', 'hook'], need: ['gunboat', 2], say: '화포 배가 쇠판을 날려 버렸다!' },
+      kuroda: { name: '구로다', boss: 1, hp: 2900, dmg: 62, every: 1.5, range: 1.4, speed: 1.15, kb: 3, w: 1, food: 12, splash: 1.5, res: { arrow: 0.5, melee: 0.6, blast: 0.6 }, skills: ['horn', 'quake'], need: ['foot', 2], say: '보병 두 겹에 막혔다!' },
+      kato: { name: '가토', boss: 1, hp: 2900, dmg: 58, every: 1.4, range: 2.3, speed: 1.15, kb: 3, w: 1, food: 12, splash: 1.5, res: { melee: 0.5, heavy: 0.6 }, skills: ['tiger', 'stab'], need: ['archer', 3], say: '궁수들이 호랑이를 쫓았다!' },
+      hide: { name: '히데요시', boss: 1, hp: 2700, dmg: 52, every: 1.5, range: 2.4, speed: 1.05, kb: 3, w: 1, food: 12, splash: 1.5, res: { blast: 0.5, arrow: 0.6 }, skills: ['fan', 'clog'], need: ['cannon', 2], say: '화포가 황금 부채를 날렸다!' }
     },
-    boss2: { rain: { name: '불화살 비', pre: 1.6, dur: 3.4, gap: 0.35, n: 3, r: 2.6, dmg: 92 }, quake: { name: '땅 가르기', pre: 1.3, dur: 2.6, run: 0.45, len: 12, half: 2.9, dmg: 105 } },
-    // waves: [시각, 적, 몇 명]. loop: 그 뒤로 되풀이
+    boss2: { rain: { name: '불화살 비', pre: 1.6, dur: 3.4, gap: 0.35, n: 3, r: 2.6, dmg: 92 }, quake: { name: '땅 가르기', pre: 1.3, dur: 2.6, run: 0.45, len: 12, half: 2.9, dmg: 105 },
+      hop: { name: '토끼 뜀', pre: 1.4, dur: 2.6, up: 0.75, reach: 7, r: 3.3, dmg: 105 }, hook: { name: '갈고리 낚시', pre: 1.4, dur: 2.8, n: 3, reach: 16, hit: 1.7, end: 2.3, dmg: 60 },
+      stab: { name: '가지창 찌르기', pre: 1.3, dur: 2.6, n: 3, gap: 0.28, len: 8.5, half: 1.9, dmg: 50 }, clog: { name: '황금 나막신', pre: 1.5, dur: 3.4, n: 3, gap: 0.4, r: 2.4, dmg: 88 } },
+    // 첫 번째 스킬에서 맞붙기에만 쓰는 값. land: 떡이 붙는 때, plate: 쇠판이 있을 때 다치는 정도, spots: 부채로 부른 병사의 자리
+    boss1: { mochi: { n: 3, reach: 13, stun: 3, dmg: 26, land: [0.4, 0.5, 0.6] }, iron: { dur: 4.5, plate: 0.3, plates: 3 }, tiger: { pre: 0.32, dur: 1.75, run: 1.23, dmg: 46, stun: 1.1 }, fan: { shield: 5, at: [0, 0.5, 1, 1.5, 2], spots: [[2.5, 1.7], [-2.5, 1.9], [3.9, -1.8], [-3.9, -1.6], [5.3, 0.2]] } },
+    // waves: [시각, 적, 몇 명]. loop: 그 뒤로 되풀이. 두 번 잇달아 몰려온 뒤 한숨 돌린다
     stages: {
-      sea1: { name: '해 뜨는 포구', cards: ['boat', 'panok', 'gunboat', 'bombboat'], heroes: ['yi', 'eo', 'na'], boss: 'waki', keep: 'keep', camp: 'fort', plan: ['kobaya', 'teppo', 'fort', 'seki', 'boss', 'horoku', 'atake', 'teppo', 'kobaya', 'fort', 'seki', 'boss', 'horoku', 'atake'], base: 3400, castle: 1000, bossAt: 0.7, bossT: 46, waves: [[2, 'kobaya', 4], [9, 'seki', 2], [15, 'kobaya', 6], [21, 'teppo', 2], [27, 'atake', 1], [33, 'horoku', 2], [36, 'kobaya', 5], [42, 'seki', 3]], loop: [49, 7.5, [[['atake', 1], ['kobaya', 3]], [['teppo', 3], ['seki', 1]], [['kobaya', 6], ['horoku', 2]], [['seki', 3], ['teppo', 1]]]] },
-      land1: { name: '대나무 고개', cards: ['foot', 'archer', 'cannon', 'bomb'], heroes: ['gwak', 'gwon', 'samyeong'], boss: 'kuroda', keep: 'keep', camp: 'camp', plan: ['spear', 'jochong', 'fort', 'runner', 'boss', 'ozutsu', 'armor', 'jochong', 'spear', 'fort', 'runner', 'boss', 'ozutsu', 'armor'], base: 3150, castle: 1000, bossAt: 0.7, bossT: 46, waves: [[2, 'spear', 4], [9, 'runner', 5], [15, 'spear', 6], [21, 'jochong', 2], [27, 'armor', 1], [33, 'ozutsu', 2], [36, 'runner', 6], [42, 'spear', 6]], loop: [49, 7.5, [[['armor', 1], ['spear', 3]], [['jochong', 3], ['runner', 2]], [['runner', 6], ['ozutsu', 2]], [['spear', 6], ['jochong', 1]]]] }
+      sea1: { name: '해 뜨는 포구', cards: ['boat', 'panok', 'gunboat', 'bombboat'], heroes: ['yi', 'eo', 'na'], gens: ['waki', 'todo', 'kuki'], keep: 'keep', camp: 'fort', plan: ['kobaya', 'teppo', 'fort', 'seki', 'boss', 'horoku', 'atake', 'teppo', 'kobaya', 'fort', 'seki', 'boss', 'horoku', 'atake'], base: 720, castle: 520, bossAt: [0.7, 0.52, 0.35], bossT: [41, 60, 81], waves: [[2, 'kobaya', 4], [9, 'seki', 2], [15, 'kobaya', 6], [21, 'teppo', 2], [27, 'atake', 1], [33, 'horoku', 2], [36, 'kobaya', 5], [42, 'seki', 3]], loop: [49, [5, 14], [[['atake', 1], ['kobaya', 3]], [['teppo', 3], ['seki', 1]], [['kobaya', 6], ['horoku', 2]], [['seki', 3], ['teppo', 1]]]] },
+      land1: { name: '대나무 고개', cards: ['foot', 'archer', 'cannon', 'bomb'], heroes: ['gwak', 'gwon', 'samyeong'], gens: ['kuroda', 'kato', 'hide'], keep: 'keep', camp: 'camp', plan: ['spear', 'jochong', 'fort', 'runner', 'boss', 'ozutsu', 'armor', 'jochong', 'spear', 'fort', 'runner', 'boss', 'ozutsu', 'armor'], base: 990, castle: 520, bossAt: [0.7, 0.52, 0.35], bossT: [41, 60, 81], waves: [[2, 'spear', 4], [9, 'runner', 5], [15, 'spear', 6], [21, 'jochong', 2], [27, 'armor', 1], [33, 'ozutsu', 2], [36, 'runner', 6], [42, 'spear', 6]], loop: [49, [5, 14], [[['armor', 1], ['spear', 3]], [['jochong', 3], ['runner', 2]], [['runner', 6], ['ozutsu', 2]], [['spear', 6], ['jochong', 1]]]] }
     }
   };
   const SK = {}; for (const h in C.heroes) C.heroes[h].sk.forEach((s, i) => { SK[s.id] = { ...s, h, i }; });
@@ -65,35 +82,38 @@ const CLASH = (() => {
     constructor(id, seed = 1, own) {
       own = { ...fresh(own), unit: { ...own?.unit }, hero: { ...own?.hero }, foe: { ...own?.foe } }; const hard = (own.hard || 2) - 1;
       this.id = id; this.own = own; this.S = { ...C.stages[id], plan: [...C.stages[id].plan], spawns: [] }; this.c = CFG; this.K = C; this.R = rng(seed * 7919); this.t = 0; this.n = 0; this.fx = []; this.slots = []; this.men = []; this.en = []; this.bombs = []; this.casts = []; this.later = []; this.fires = []; this.haste = -9;
-      this.food = C.food.start; this.gun = 0.3; this.cool = {}; this.baseMax = this.base = this.S.base * C.foe.fort[own.foeFort - 1]; this.castleMax = this.castle = this.S.castle * C.grow.fort[own.fort - 1]; this.q = this.S.waves.map(w => [...w]); this.next = this.S.loop[0]; this.round = 0; this.boss = null; this.over = null; this.row = [0, 0]; this.combo = 0; this.lastCast = -99; this.gap = 0; this.power = C.grow.hard[hard] * (1 - 0.05 * min(2, own.help || 0));
-      this.foeFood = 0; this.income = C.foe.hard[hard]; this.plan = 0; this.duel = null; this.lastDuel = -99; this.forts = { '-1': { a: 1, b: 2, c: 3 }, 1: { a: 1, b: 2, c: 3 } };
+      this.food = C.food.start; this.gun = 0.3; this.cool = {}; this.baseMax = this.base = this.S.base * C.foe.fort[own.foeFort - 1]; this.castleMax = this.castle = this.S.castle * C.grow.fort[own.fort - 1]; this.q = this.S.waves.map(w => [...w]); this.next = this.S.loop[0]; this.round = 0; this.gens = this.S.gens.map(id => ({ id, e: null, s: 0 })); this.came = 0; this.foeGap = 0; this.over = null; this.row = [0, 0]; this.combo = 0; this.lastCast = -99; this.gap = 0; this.power = C.grow.hard[hard] * (1 - 0.05 * min(2, own.help || 0));
+      this.front = 0; this.stood = { '-1': 0, 1: 0 }; this.hold = { '-1': 0, 1: 0 }; this.rally = { '-1': 0, 1: 0 }; this.edge = { '-1': 1, 1: 1 }; this.foeFood = 0; this.income = C.foe.hard[hard]; this.plan = 0; this.duel = null; this.lastDuel = -99; this.forts = { '-1': { a: 1, b: 2, c: 3 }, 1: { a: 1, b: 2, c: 3 } };
       this.hs = {}; for (const h of this.S.heroes) this.hs[h] = { u: null, cool: 0 }; this.log = { cut: 0, skill: 0, clash: 0, won: 0, up: 0, foeUp: 0, got: 0, sent: {}, cast: {} };
     }
+    // 나와 있는 일본군 장수들. boss는 그 가운데 스킬이 가장 먼저 나갈 장수
+    get bosses() { return this.gens.filter(q => q.s === 1).map(q => q.e); } get boss() { return this.bosses.sort((a, b) => a.sk - b.sk)[0] || null; }
     get cap() { return C.food.cap[this.own.fort - 1]; } get army() { return this.men.reduce((n, u) => n + (C.units[u.id] ? 1 : 0), 0); }
-    unitLv(id) { return this.own.unit[id] || 1; } heroLv(h) { return this.own.hero[h] || [1, 1, 1]; }
-    form(h) { const n = this.heroLv(h).reduce((a, b) => a + b - 1, 0); return n >= 5 ? 3 : n >= 2 ? 2 : 1; }   // 배운 칸이 늘면 장수의 모습도 바뀐다
+    unitLv(id) { return this.own.unit[id] || 1; } heroLv(h) { return this.own.hero[h] || [1, 0, 0]; }
+    steps(h) { return this.heroLv(h).reduce((a, b) => a + b, -1); } form(h) { const n = this.steps(h); return n >= 5 ? 3 : n >= 2 ? 2 : 1; }   // 해방하고 강화한 횟수(모두 8번)가 늘면 장수의 모습도 바뀐다
     add(side, id, x, z) {
       const hero = C.heroes[id], d = side < 0 ? C.units[id] || hero || C.fence : C.foes[id], i = side < 0 ? 0 : 1, lv = side < 0 ? hero ? this.form(id) : C.units[id] ? this.unitLv(id) : 1 : this.own.foe[id] || 1, k = side < 0 ? hero ? 1 + (lv - 1) * 0.35 : C.grow.unit[lv - 1] : this.power * C.foe.unit[lv - 1];
-      if (z === undefined) z = d.boss ? Z0 : ROW[this.row[i]++ % ROW.length] + (this.R() - 0.5) * 0.7;
-      const u = { uid: ++this.n, side, id, d, x, z, lane: 0, d0: x - XL, hp: d.hp * k, max: d.hp * k, k, cd: 0.15 + this.R() * 0.3, left: d.kb || 1, lv, down: 0, stun: 0, turtle: 0, kb: 0, born: this.t, shot: -9, hits: 0, flash: 0, slow: 0, shield: 0, ice: 0, aim: 0 };
+      if (z === undefined) z = ROW[this.row[i]++ % ROW.length] + (this.R() - 0.5) * 0.7;
+      const u = { uid: ++this.n, side, id, d, x, z, home: z, lane: 0, d0: x - XL, hp: d.hp * k, max: d.hp * k, k, cd: 0.15 + this.R() * 0.3, left: d.kb || 1, lv, down: 0, stun: 0, turtle: 0, kb: 0, born: this.t, shot: -9, hits: 0, flash: 0, slow: 0, shield: 0, ice: 0, aim: 0 };
       if (d.boss) { u.sk = u.sk0 = C.boss.first; u.pre = 0; u.fail = 0; u.turn = 0; u.skill = d.skills[0]; } if (hero) { u.hero = hero; u.hl = this.heroLv(id); u.sk = hero.sk.map(s => s.first); } (side < 0 ? this.men : this.en).push(u); return u;
     }
     // ---------- 손님이 하는 일: 병사 내보내기, 강화하기, 북, 장수 부르기. 장수 스킬은 알아서 나간다
-    can(id) { return !this.over && this.food >= C.units[id].cost && !(this.cool[id] > 0) && this.army < C.army; }
+    can(id) { return !this.over && this.food >= C.units[id].cost && !(this.cool[id] > 0); }
     send(id) { if (!this.can(id)) return false; this.food -= C.units[id].cost; this.cool[id] = C.units[id].cool; const e = this.add(-1, id, XR); this.log.sent[id] = (this.log.sent[id] || 0) + 1; this.fx.push({ k: 'send', e }); return true; }
     // 강화: 이미 나가 있는 병사도 그 자리에서 바뀐다
     evolve(u, lv, k) { const f = k / u.k; u.lv0 = u.lv; u.lvAt = this.t + 0.4; u.lv = lv; u.k = k; u.hp = min(u.max * f, u.hp * f + u.max * f * 0.25); u.max *= f; this.fx.push({ k: 'evolve', e: u, lv }); }
-    unitCost(id) { return C.grow.unitCost[this.unitLv(id) - 1]; } nodeCost(h, i) { return C.grow.nodeCost[this.heroLv(h)[i] - 1]; } get fortCost() { return C.grow.fortCost[this.own.fort - 1]; }
+    unitCost(id) { return C.grow.unitCost[this.unitLv(id) - 1]; } nodeCost(h, i) { const l = this.heroLv(h); return l[i] ? C.grow.nodeCost[l[i] - 1] : C.grow.open[i]; } locked(h, i) { return i === 2 && !this.heroLv(h)[1]; }   // 필살기는 스킬을 해방한 다음에
+    get fortCost() { return C.grow.fortCost[this.own.fort - 1]; }
     pay(c) { if (this.over || c === undefined || this.food < c) return false; this.food -= c; this.log.up++; return true; }
     growUnit(id) { if (!this.pay(this.unitCost(id))) return false; const lv = this.own.unit[id] = this.unitLv(id) + 1; this.fx.push({ k: 'unitup', id, lv }); for (const m of this.men) if (m.id === id && !m.dead) this.evolve(m, lv, C.grow.unit[lv - 1]); return true; }
-    learn(h, i) { if (!this.pay(this.nodeCost(h, i))) return false; const l = [...this.heroLv(h)]; l[i]++; this.own.hero[h] = l; const u = this.hs[h].u, f = this.form(h); this.fx.push({ k: 'learn', id: h, i, lv: l[i] }); if (u) { u.hl = l; if (f !== u.lv) this.evolve(u, f, 1 + (f - 1) * 0.35); } return true; }
+    learn(h, i) { if (this.locked(h, i) || !this.pay(this.nodeCost(h, i))) return false; const l = [...this.heroLv(h)], open = !l[i]; l[i]++; this.own.hero[h] = l; const u = this.hs[h].u, f = this.form(h); this.fx.push({ k: 'learn', id: h, i, lv: l[i], open }); if (u) { u.hl = l; if (open) u.sk[i - 1] = min(u.sk[i - 1], 0.6); if (f !== u.lv) this.evolve(u, f, 1 + (f - 1) * 0.35); } return true; }
     growFort() { if (!this.pay(this.fortCost)) return false; const a = this.castleMax, lv = ++this.own.fort; this.castleMax = this.S.castle * C.grow.fort[lv - 1]; this.castle = min(this.castleMax, this.castle + this.castleMax - a + this.castleMax * 0.2); this.forts[-1][lv > 2 ? 'c' : 'b'] = 1.5; this.fx.push({ k: 'fortup', side: -1, lv }); return true; }
     // 일본군도 모은 군량으로 차례대로 강화한다. 우리 병사가 쓰러질수록 더 빨리 강해진다
     foeGrow(dt) {
-      this.foeFood += C.foe.income * this.income * dt; const P = this.S.plan; if (this.plan >= P.length) return; let id = P[this.plan]; if (id === 'boss') { if (!this.boss) { const j = P.findIndex((q, i) => i > this.plan && q !== 'boss'); if (this.came) { this.plan++; return; } if (j < 0) return; [P[this.plan], P[j]] = [P[j], P[this.plan]]; id = P[this.plan]; } }
-      const F = this.own.foe, fort = id === 'fort', real = id === 'boss' ? this.S.boss : id, lv = fort ? this.own.foeFort : F[real] || 1, cost = (fort ? C.foe.fortCost : id === 'boss' ? C.foe.bossCost : C.foe.unitCost)[lv - 1]; if (cost === undefined) { this.plan++; return; } if (this.foeFood < cost) return;
+      this.foeFood += C.foe.income * this.income * (1 - C.tide.calm * this.front) * dt; const P = this.S.plan; if (this.plan >= P.length) return; let id = P[this.plan]; if (id === 'boss') { if (!this.bosses.length) { const j = P.findIndex((q, i) => i > this.plan && q !== 'boss'); if (this.gens.every(q => q.s === 2)) { this.plan++; return; } if (j < 0) return; [P[this.plan], P[j]] = [P[j], P[this.plan]]; id = P[this.plan]; } }
+      const F = this.own.foe, fort = id === 'fort', all = id === 'boss' ? this.S.gens : [id], real = id === 'boss' ? (this.boss?.id || all[0]) : id, lv = fort ? this.own.foeFort : F[real] || 1, cost = (fort ? C.foe.fortCost : id === 'boss' ? C.foe.bossCost : C.foe.unitCost)[lv - 1]; if (cost === undefined) { this.plan++; return; } if (this.foeFood < cost) return;
       this.foeFood -= cost; this.plan++; this.log.foeUp++; if (fort) { const a = this.baseMax; this.own.foeFort++; this.baseMax = this.S.base * C.foe.fort[lv]; this.base += this.baseMax - a; this.forts[1][lv > 1 ? 'c' : 'b'] = 2.5; this.fx.push({ k: 'fortup', side: 1, lv: lv + 1 }); return; }
-      F[real] = lv + 1; this.fx.push({ k: 'foeup', id: real, lv: lv + 1 }); for (const e of this.en) if (e.id === real && !e.dead) this.evolve(e, lv + 1, this.power * C.foe.unit[lv]);
+      for (const q of all) F[q] = lv + 1; this.fx.push({ k: 'foeup', id: real, lv: lv + 1, gen: all.length > 1 }); for (const e of this.en) if (all.includes(e.id) && !e.dead) this.evolve(e, lv + 1, this.power * C.foe.unit[lv]);
     }
     fire() { if (this.over || this.gun < 1) return false; const lv = this.own.fort; this.gun = 0; this.fx.push({ k: 'gun', lv }); for (const e of this.en) { this.hurt(e, C.gun.dmg[lv - 1], 'gun'); if (e.dead) continue; this.knock(e, C.gun.push * (0.7 + 0.5 * (e.x - XL) / (XR - XL)), 0.6); if (lv > 1 && !e.d.boss) e.stun = max(e.stun, 0.8); if (lv > 2) e.burn = { t: 2, dps: 30 }; } return true; }
     canHero(h) { const s = this.hs[h]; return !this.over && !!s && !s.u && !(s.cool > 0) && this.food >= C.heroes[h].cost; }
@@ -101,14 +121,33 @@ const CLASH = (() => {
     // 다음에 오는 적: 화면 위에 미리 보여 준다
     get ahead() { const w = this.q[0]; if (w) return { t: w[0] - this.t, id: w[1], n: w[2] }; const L = this.S.loop, r = L[2][this.round % L[2].length]; return { t: this.next - this.t, id: r[0][0], n: r[0][1] }; }
 
+    // ---------- 전세: 양쪽 맨 앞의 가운데가 어디쯤인가
+    sway(dt) {
+      let a = XR, e = XL; for (const u of this.men) if (!u.dead && u.id !== 'fence' && u.x < a) a = u.x; for (const u of this.en) if (!u.dead && u.x > e) e = u.x;
+      this.front += (cl(((a + e) / 2 - (XL + XR) / 2) / ((XR - XL) / 2), -1, 1) - this.front) * min(1, dt * 1.2); const T = C.tide, h = T.home[this.front > 0 ? 0 : 1] * cl(1 - (this.t - T.fade[0]) / T.fade[1], 0.25, 1) * this.front, lead = cl(T.grit * (this.castle / this.castleMax - this.base / this.baseMax), -T.gritMax, T.gritMax); for (const s of [-1, 1]) { this.hold[s] -= dt; this.rally[s] -= dt; this.edge[s] = 1 - s * h + s * lead + (this.rally[s] > 0 ? T.rally.dmg : 0); }
+    }
+    // 성이 크게 다치면 성문을 열고 되받아친다. 몰려온 쪽을 밀어내고, 성은 잠깐 다치지 않는다
+    stand(side) {
+      const T = C.tide, n = ++this.stood[side]; this.hold[side] = T.safe; this.rally[side] = T.rally.time; this.rally[-side] = 0; this.fx.push({ k: 'stand', side, n });
+      for (const u of side < 0 ? this.en : this.men) { const a = side < 0 ? XR - u.x : u.x - XL; if (u.dead || a > 14) continue; if (u.d.boss && (u.pre > 0 || u.horn > 0)) continue; this.knock(u, T.push * (1 - a / 28), 0.7); if (!u.d.boss) u.stun = max(u.stun, 0.9); }
+      if (side < 0) { this.food = min(this.cap, this.food + T.gift); this.gun = 1; } else { const w = this.S.loop[2][n % this.S.loop[2].length]; let m = T.aid; for (const [id, k] of w) for (let i = 0; i < k && m > 0; i++, m--) this.line(id, 0.5 + i * 0.35); }
+    }
+
     // ---------- 맞고 밀리기
     hurt(f, dmg, type) {
-      if (f.dead || f.safe > 0) return; const k = f.d.res?.[type] ?? 1; f.hp -= dmg * k * (f.fail > 0 ? C.boss.mult : 1) * (f.ice > 0 ? 1.4 : 1) * (f.shield > 0 ? 0.5 : 1); f.flash = 0.15; if (k < 0.5) this.fx.push({ k: 'ting', e: f });
-      if (f.hp <= 0) { f.dead = true; if (f.side > 0) { const n = round(f.d.food * C.foe.food[f.lv - 1]); this.food = min(this.cap, this.food + n); this.log.got += n; this.fx.push({ k: 'grain', e: f, n }); } else if (f.id !== 'fence') this.foeFood += (f.d.cost || 0) * C.foe.loot * this.income; if (f.hero) { const s = this.hs[f.id]; s.u = null; s.cool = f.hero.back; } this.fx.push({ k: f.d.boss ? 'bossdown' : 'poof', e: f }); if (f.d.boss) { this.boss = null; for (const c of this.casts) if (c.e === f) c.off = 1; } return; }
+      if (f.dead || f.safe > 0) return; const k = f.d.res?.[type] ?? 1; f.hp -= dmg * this.edge[-f.side] * k * (f.fail > 0 ? C.boss.mult : 1) * (f.ice > 0 ? 1.4 : 1) * (f.shield > 0 ? 0.5 : 1) * (f.iron > 0 ? this.plate(f, type) : 1); f.flash = 0.15; if (k < 0.5) this.fx.push({ k: 'ting', e: f });
+      if (f.hp <= 0) { f.dead = true; if (f.side > 0) { const n = round(f.d.food * C.foe.food[f.lv - 1]); this.food = min(this.cap, this.food + n); this.log.got += n; this.fx.push({ k: 'grain', e: f, n }); } else if (f.id !== 'fence') this.foeFood += (f.d.cost || 0) * C.foe.loot * this.income * (1 - C.tide.calm * this.front); if (f.hero) { const s = this.hs[f.id]; s.u = null; s.cool = f.hero.back; } this.fx.push({ k: f.d.boss ? 'bossdown' : 'poof', e: f }); if (f.d.boss) { this.gens.find(q => q.e === f).s = 2; this.log.beat = (this.log.beat || 0) + 1; for (const c of this.casts) if (c.e === f) c.off = 1; } return; }
       while (f.left > 1 && f.hp < f.max * (f.left - 1) / f.d.kb) { f.left--; if (!(f.pre > 0) && !(f.fail > 0) && !(f.horn > 0)) this.knock(f, 1.5, 0.42); }
     }
-    knock(f, len, time) { if (f.id === 'fence' || f.turtle > 0) return; if (f.d.boss) { if (f.pre > 0 || f.horn > 0 || f.fail > 0) return; len *= 0.4; } if (f.hero) len *= 0.4; f.kb = f.kbt = time; f.kv = len / time; f.aim = 0; }
-    hitBase(side, dmg) { if (side < 0) this.base = max(this.came && !this.boss ? 0 : this.baseMax * C.boss.guard, this.base - dmg); else this.castle = max(0, this.castle - dmg); this.fx.push({ k: 'base', side }); }
+    // 쇠판을 두른 구키: 화포와 폭탄이 한 장씩 벗겨 낸다
+    plate(f, type) { if (type === 'heavy' || type === 'blast' || type === 'gun') { f.plates--; this.fx.push({ k: 'plate', e: f }); if (f.plates <= 0) f.iron = 0; } return C.boss1.iron.plate; }
+    knock(f, len, time) { if (f.id === 'fence' || f.turtle > 0 || f.iron > 0) return; if (f.d.boss) { if (f.pre > 0 || f.horn > 0 || f.fail > 0) return; len *= 0.4; } if (f.hero) len *= 0.4; f.kb = f.kbt = time; f.kv = len / time; f.aim = 0; }
+    hitBase(side, dmg) { // side: 때린 쪽
+      const o = -side, us = o < 0, m = us ? this.castleMax : this.baseMax, st = C.tide.stand[o][this.stood[o]]; this.fx.push({ k: 'base', side }); if (this.hold[o] > 0) return; let v = (us ? this.castle : this.base) - dmg * (1 + max(0, this.t - C.tide.siege[0]) / C.tide.siege[1]);
+      if (!us && this.guard) v = max(v, m * C.boss.guard); if (st !== undefined && v <= m * st) { v = m * st; if (!us && this.came <= this.stood[1] * 2) this.stood[1]++, this.hold[1] = C.tide.safe, this.rally[1] = C.tide.rally.time, this.rally[-1] = 0; else this.stand(o); } if (us) this.castle = max(0, v); else this.base = max(0, v);   // 진영의 고비에는 대장이 나와 밀어낸다
+    }
+    // 앞의 두 장수를 물리쳐야 진영을 끝까지 부술 수 있다. 마지막 장수는 진영과 함께 무너뜨려도 된다
+    get guard() { return this.gens.slice(0, -1).some(q => q.s < 2) || !this.gens.at(-1).s; }
     // 성이 알아서 쏜다. 단계가 오르면 무기가 하나씩 늘고 더 아프다
     fortFire(side, dt) {
       const lv = side < 0 ? this.own.fort : this.own.foeFort, F = this.forts[side], foes = side < 0 ? this.en : this.men, wall = side < 0 ? XR + 1 : XL - 0.6, k = side < 0 ? C.grow.shot[lv - 1] : C.grow.shot[lv - 1] * this.power;
@@ -143,18 +182,24 @@ const CLASH = (() => {
       else { const l = foes.filter(e => !e.dead && u.x - e.x > -1.5 && u.x - e.x < h.range + 2).sort((a, b) => hypot(a.x - tx, a.z - tz) - hypot(b.x - tx, b.z - tz)), n = (big ? 5 : 3) + lv - 1, q = []; for (let i = 0; i < n; i++) { const e = l[i % max(1, min(l.length, 4))]; q.push([e ? e.x : tx, e ? e.z : tz + (i - 1) * 1.4]); } this.later.push({ t: this.t + 0.3, f: () => { for (const [x, z] of q) this.area(this.en, x, z, h.r * grow, dmg / (big ? 2.6 : 2), 'hero'); } }); }
     }
 
+    // 뒤에서 고치기: 맨 앞 배를 따라다니며 가장 많이 다친 배를 한 척씩 고친다
+    mend(u, dt) {
+      const d = u.d, l = this.men.filter(m => m !== u && !m.dead && m.id !== 'fence'), x = l.length ? cl(min(...l.map(m => m.x)) + d.stay, XL + 6, XR) : XR - 1, a = x - u.x; u.cd -= dt; u.stop = abs(a) < 0.35; if (!u.stop) u.x += sign(a) * min(abs(a), d.speed * (u.slow > 0 ? 0.55 : 1) * dt);
+      if (u.cd > 0) return; let f = null, k = 0.97; for (const m of [...l, u]) if (m.hp / m.max < k && hypot(m.x - u.x, m.z - u.z) <= d.range) { k = m.hp / m.max; f = m; } if (!f) { u.cd = 0.25; return; }
+      const n = d.heal * C.grow.hit[u.hl[0] - 1] * (1 + (f.lv - 1) * 0.3); u.cd = d.every; u.shot = this.t; u.n3 = u.hits++ % 3; this.fx.push({ k: 'mend', e: u, f, lv: u.hl[0] }); this.later.push({ t: this.t + 0.4, f: () => { if (!f.dead) { f.hp = min(f.max, f.hp + n); this.log.healed = (this.log.healed || 0) + n; } } });
+    }
     // ---------- 장수 스킬: 쿨타임이 차고 쓸 만한 때가 되면 저절로 나간다
     ready(u, i) { // 지금 쓰면 좋은가
-      const s = u.hero.sk[i], b = this.boss, near = (len, half = 99) => this.en.filter(e => !e.dead && u.x - e.x > -1.5 && u.x - e.x < len && abs(e.z - u.z) < half).length + (b && abs(b.x - u.x) < len ? 2 : 0); if (u.sk[i] > 0) return false;
+      const s = u.hero.sk[i], near = (len, half = 99) => this.en.filter(e => !e.dead && u.x - e.x > -1.5 && u.x - e.x < len && abs(e.z - u.z) < half).length + this.bosses.filter(b => abs(b.x - u.x) < len).length * 2; if (!u.hl[i + 1] || u.sk[i] > 0) return false;
       if (s.id === 'na1') return this.men.filter(m => m.hp < m.max * 0.72).length >= 2 || u.hp < u.max * 0.5; if (s.id === 'na') return near(11) >= s.need && this.men.some(m => m.id === 'panok' && !(m.turtle > 0));
       if (s.id === 'gwon1') return near(9) >= s.need && !this.men.some(m => m.id === 'fence'); if (s.id === 'gwak1') return near(8, 2.6) >= s.need; return near(i ? 13 : 9.5) >= s.need;
     }
     think(u, dt) {
-      const slow = u.stun > 0 || u.ice > 0; for (let i = 0; i < 2; i++) if (u.sk[i] > 0 && !slow) u.sk[i] -= dt; if (slow || u.kb > 0 || u.wait > 0 || u.busy > 0 || this.gap > 0) return; const b = this.boss;
-      if (this.ready(u, 1) && !(b && b.pre <= 0 && b.fail <= 0 && b.sk < 5)) return this.cast(u, 1); if (this.ready(u, 0)) this.cast(u, 0);   // 대장이 곧 스킬을 쓸 것 같으면 필살기를 아껴 맞대결을 노린다
+      const slow = u.stun > 0 || u.ice > 0; for (let i = 0; i < 2; i++) if (u.sk[i] > 0 && !slow) u.sk[i] -= dt; if (slow || u.kb > 0 || u.wait > 0 || u.busy > 0 || this.gap > 0) return; const b = this.t - this.lastDuel > C.boss.duel - 5 && this.bosses.find(b => b.pre <= 0 && b.fail <= 0 && b.sk < 5 && abs(b.x - u.x) < 15);
+      if (this.ready(u, 1)) { if (b && (u.held = (u.held || 0) + dt) < 5) return; u.held = 0; return this.cast(u, 1); } if (this.ready(u, 0)) this.cast(u, 0);   // 대장이 곧 스킬을 쓸 것 같으면 필살기를 아껴 맞대결을 노린다
     }
     cast(u, i, clash) {
-      const s = u.hero.sk[i], lv = u.hl[i + 1]; u.sk[i] = s.cool * C.grow.cool[lv - 1]; u.busy = min(s.pre + 0.5, 1.2); this.gap = i ? 2 : 0.9; const near = this.t - this.lastCast < 3.6 && this.lastHero !== u.id; this.combo = near ? min(3, this.combo + 1) : 1; this.lastCast = this.t; this.lastHero = u.id;
+      const s = u.hero.sk[i], lv = u.hl[i + 1] || 1; u.sk[i] = s.cool * C.grow.cool[lv - 1]; u.busy = min(s.pre + 0.5, 1.2); this.gap = i ? 2 : 0.9; const near = this.t - this.lastCast < 3.6 && this.lastHero !== u.id; this.combo = near ? min(3, this.combo + 1) : 1; this.lastCast = this.t; this.lastHero = u.id;
       const c = { h: s.id, d: s, t: 0, lane: 0, u, lv, ult: i === 1, x: u.x, z: u.z, k: C.grow.skill[lv - 1] * (1 + (this.combo - 1) * 0.25), hit: new Set(), combo: this.combo }; this.aim(c); this.casts.push(c); this.log.cast[s.id] = (this.log.cast[s.id] || 0) + 1; this.fx.push({ k: 'cast', c, e: u, clash }); if (this.combo > 1) this.fx.push({ k: 'combo', e: u, n: this.combo }); return c;
     }
     aim(c) { // 스킬이 떨어질 자리 고르기
@@ -182,35 +227,37 @@ const CLASH = (() => {
     }
     // ---------- 한 명의 한 걸음
     act(u, dt) {
-      const s = u.side, foes = s < 0 ? this.en : this.men, d = u.d; u.flash -= dt; for (const k of ['safe', 'slow', 'shield', 'turtle', 'busy', 'dash']) if (u[k] > 0) u[k] -= dt;
+      const s = u.side, foes = s < 0 ? this.en : this.men, d = u.d; u.flash -= dt; for (const k of ['safe', 'slow', 'shield', 'turtle', 'busy', 'dash', 'iron', 'gold']) if (u[k] > 0) u[k] -= dt;
       if (u.burn) { u.burn.t -= dt; this.hurt(u, u.burn.dps * dt, 'fire'); u.flash = min(u.flash, 0.05); if (u.burn.t <= 0) u.burn = null; if (u.dead) return; } if (u.life !== undefined && (u.life -= dt) <= 0) { u.dead = true; this.fx.push({ k: 'poof', e: u }); return; } if (u.id === 'fence') { u.stop = true; return; }
       if (u.ice > 0) { u.ice -= dt; u.stop = true; if (u.ice <= 0) { this.hurt(u, u.iceDmg, 'hero'); this.fx.push({ k: 'shatter', e: u }); } return; }
       if (u.hero && !this.over) this.think(u, dt);
       if (u.kb > 0) { u.kb -= dt; u.x = cl(u.x - s * u.kv * dt, XL + 0.2, XR); u.stop = true; return; }
       if (u.wait > 0) { u.wait -= dt; u.stop = true; return; } if (u.busy > 0) { u.stop = true; return; }
-      if (u.stun > 0) { u.stun -= dt; u.stop = true; u.aim = 0; return; }
+      if (u.stun > 0) { u.stun -= dt; if (u.stun <= 0) u.why = null; u.stop = true; u.aim = 0; return; }
       if (u.daze > 0) { u.daze -= dt; if (u.charm > 0) u.charm -= dt; u.stop = true; return; }
-      if (d.boss && this.bossAct(u, dt)) return; if (d.boss && !(u.safe > 0) && this.t - this.lastDuel > C.boss.duel) { const h = this.men.find(m => m.hero && !m.dead && !m.met && this.free(m) && abs(m.x - u.x) < 3.6 && abs(m.z - u.z) < 3.6); if (h) { this.meet(u, h); return; } }
+      if (d.boss && this.bossAct(u, dt)) return; if (d.boss && !(u.safe > 0) && this.t - this.lastDuel > C.boss.duel) { const h = this.men.find(m => m.hero && !m.dead && !m.met && m.d.heal === undefined && this.free(m) && abs(m.x - u.x) < 3.6 && abs(m.z - u.z) < 3.6); if (h) { this.meet(u, h); return; } }
+      if (d.type === 'mend') { this.mend(u, dt); return; }
       let f = null, bd = 1e9, bn = 1e9, fa = 0; const reach = d.range + (d.w || 0.45) + (u.turtle > 0 ? 0.8 : 0); for (const e of foes) { if (e.dead) continue; const a = (e.x - u.x) * s; if (a < -1.8) continue; const q = hypot(max(0, a), (e.z - u.z) * 1.35) - (e.d.w || 0.45); if (q < bn) { bn = q; f = e; fa = a; } } if (f) bd = hypot(max(0, fa), max(0, abs(f.z - u.z) - 0.9) * 0.8) - (f.d.w || 0.45);
       const wall = s < 0 ? u.x - XL : XR - u.x, on = f && bd <= reach, atBase = !on && wall <= reach - (d.w || 0.45) * 0.5; u.stop = !!(on || atBase);
       if (u.aim > 0) { u.aim -= dt; u.stop = true; if (u.aim <= 0) this.attack(u, on ? f : null, foes); return; }
       if (u.stop) { u.cd -= dt; if (u.cd <= 0) { if (d.aim) { u.aim = d.aim; u.at = on ? [f.x, f.z] : [XR + 1.4, u.z]; u.cd = 1; } else this.attack(u, on ? f : null, foes); } }
-      else { const v = d.speed * (u.dash > 0 ? 2.2 : 1) * (u.slow > 0 ? 0.55 : 1) * dt, see = f && fa < 7, dz = see ? f.z - u.z : u.home === undefined ? 0 : u.home - u.z, close = see && fa < 1; u.x += s * v * (close ? 0.15 : 1); if (abs(dz) > 0.15) u.z += sign(dz) * min(abs(dz), v * (close ? 1 : 0.55)); u.cd = max(u.cd - dt, 0.12); }
+      else { const v = d.speed * (u.dash > 0 ? 2.2 : 1) * (this.rally[s] > 0 ? C.tide.rally.speed : 1) * (u.slow > 0 ? 0.55 : 1) * dt, see = f && fa < 4 && abs(f.z - u.z) > 0.8, dz = see ? f.z - u.z : u.home === undefined ? 0 : u.home - u.z, close = see && fa < 1; u.x += s * v * (close ? 0.15 : 1); if (abs(dz) > 0.15) u.z += sign(dz) * min(abs(dz), v * (close ? 1 : 0.55)); u.cd = max(u.cd - dt, 0.12); }
     }
     // 같은 편끼리 겹치지 않게 앞뒤로 벌려 선다
     spread(l, dt) {
-      for (let i = 0; i < l.length; i++) { const a = l[i]; if (a.id === 'fence') continue; const wa = a.d.fig ? 1.35 : (a.d.w || 0.6) * 1.1; for (let j = i + 1; j < l.length; j++) { const b = l[j]; if (b.id === 'fence') continue; const r = wa + (b.d.fig ? 1.35 : (b.d.w || 0.6) * 1.1) + 0.3, dx = a.x - b.x, dz = a.z - b.z; if (abs(dx) > r || abs(dz) > r) continue; const q = hypot(dx, dz); if (q > r) continue; const v = (r - q) * 2.4 * dt, sz = dz === 0 ? (a.uid % 2 ? 1 : -1) : sign(dz), sx = sign(dx) || 1, ma = a.d.boss ? 0 : 1, mb = b.d.boss ? 0 : 1; a.z += sz * v * ma; b.z -= sz * v * mb; if (abs(dz) < 0.6) { a.x += sx * v * 0.6 * ma; b.x -= sx * v * 0.6 * mb; } } }
+      for (let i = 0; i < l.length; i++) { const a = l[i]; if (a.id === 'fence') continue; const wa = a.d.fig ? 1.35 : (a.d.w || 0.6) * 1.1; for (let j = i + 1; j < l.length; j++) { const b = l[j]; if (b.id === 'fence') continue; const r = wa + (b.d.fig ? 1.35 : (b.d.w || 0.6) * 1.1) + 0.5, dx = a.x - b.x, dz = a.z - b.z; if (abs(dx) > r || abs(dz) > r) continue; const q = hypot(dx, dz); if (q > r) continue; const v = (r - q) * 4.5 * dt, sz = abs(dz) < 0.05 ? (a.uid % 2 ? 1 : -1) : dz / max(q, 0.3), sx = abs(dx) < 0.05 ? (a.uid % 3 ? 1 : -1) : dx / max(q, 0.3), ma = a.d.boss && !b.d.boss ? 0 : 1, mb = b.d.boss && !a.d.boss ? 0 : 1; a.z += sz * v * ma; b.z -= sz * v * mb; a.x += sx * v * 0.75 * ma; b.x -= sx * v * 0.75 * mb; } }
       for (const u of l) { u.z = cl(u.z, ZA - 0.4, ZB + 0.4); u.x = cl(u.x, XL - 0.2, XR + 0.4); }
     }
     // 대장: 스킬까지 남은 시간이 늘 보인다. 앞을 막는 카드 두 장, 또는 필살기가 찬 장수의 맞대결로 막는다
     have(e) { const [id] = e.d.need; return this.men.filter(u => !u.dead && u.id === id && u.x > e.x - 1.5 && u.x < e.x + 9).length; }
     bossAct(e, dt) {
       if (e.fail > 0) { e.fail -= dt; e.whirl = e.id === 'waki' && e.fail > 1.2 ? 1 : 0; e.stop = true; return true; }
-      const B = CFG.bossSkill[e.skill]; if (e.pre > 0) { e.pre -= dt; e.stop = true; if (e.pre <= 0 && B) { if (this.have(e) >= e.d.need[1]) this.cut(e); else { this.log.skill++; this.fx.push({ k: 'boss', e }); if (e.skill === 'dash') for (const q of this.en) q.dash = B.dur; if (e.skill === 'horn') { e.horn = B.time; e.hitS = new Set(); } this.turn(e); } } else if (e.pre <= 0) this.turn(e); return true; }
+      const B = CFG.bossSkill[e.skill]; if (e.pre > 0) { e.pre -= dt; e.stop = true; if (e.pre <= 0 && B) { if (this.have(e) >= e.d.need[1]) this.cut(e); else { this.log.skill++; this.fx.push({ k: 'boss', e, skill: e.skill }); this.first(e, B); this.turn(e); } } else if (e.pre <= 0) this.turn(e); return true; }
       if (e.horn > 0) { e.horn -= dt; e.stop = false; e.x = min(XR - 0.5, e.x + B0.horn.len / B0.horn.time * dt); for (const u of this.men) if (!u.dead && !e.hitS.has(u.uid) && abs(u.x - e.x) < 1.6 && abs(u.z - e.z) < 2.6) { e.hitS.add(u.uid); this.hurt(u, 70 * e.k, 'foe'); if (!u.dead) { this.knock(u, 3.4, 0.5); u.stun = 1.2; } } return true; }
-      e.sk -= dt; if (e.sk <= 0) {
-        const h = this.t - this.lastDuel > C.boss.duel && this.men.find(u => u.hero && !u.dead && u.sk[1] <= 0 && this.free(u) && abs(u.x - e.x) < 15 && !(u.id === 'na' && !this.men.some(m => m.id === 'panok'))); if (h) { this.meet(e, h); return true; }
-        const S = C.boss2[e.skill]; e.pre = S ? S.pre : CFG.boss.pre; if (S) { const c = { h: e.skill, d: S, t: 0, e, foe: true, hit: new Set(), x: e.x, z: e.z }; if (e.skill === 'rain') c.spots = this.clumps(S.n, S.r); this.casts.push(c); this.log.skill++; } this.fx.push({ k: 'alarm', e, skill: e.skill }); return true;
+      e.sk -= dt; if (e.sk <= 0 && this.foeGap <= 0) {
+        this.foeGap = C.boss.gap;   // 셋이 한꺼번에 쓰지 않고 차례로 쓴다
+        const h = this.t - this.lastDuel > C.boss.duel && this.men.find(u => u.hero && !u.dead && u.sk[1] <= 0 && this.free(u) && abs(u.x - e.x) < 15 && u.d.heal === undefined); if (h) { this.meet(e, h); return true; }
+        const S = C.boss2[e.skill]; e.pre = S ? S.pre : CFG.boss.pre; if (S) { const c = { h: e.skill, d: S, t: 0, e, foe: true, hit: new Set(), x: e.x, z: e.z }; this.mark(c); this.casts.push(c); this.log.skill++; } this.fx.push({ k: 'alarm', e, skill: e.skill }); return true;
       } return false;
     }
     // 장수끼리 부딪치면 시간이 멈추고 가위바위보로 이기는 쪽을 정한다
@@ -220,20 +267,40 @@ const CLASH = (() => {
       const { e, u } = this.duel; this.duel = null; this.lastDuel = this.t; if (win) { this.log.won++; this.cut(e, true); this.cast(u, 1, true); return; }
       this.hurt(u, min(u.hp - 1, u.max * 0.3), 'foe'); u.left = 1; this.knock(u, 9, 0.6); u.stun = 2; u.sk[1] = max(u.sk[1], u.hero.sk[1].cool * 0.5); e.sk = 0; e.hp = min(e.max, e.hp + e.max * 0.05); this.fx.push({ k: 'lost', e, u });
     }
-    turn(e) { e.turn++; e.skill = e.d.skills[e.turn % e.d.skills.length]; e.sk = e.sk0 = C.boss.every; }
+    // 첫 번째 스킬
+    first(e, B) {
+      const B1 = C.boss1[e.skill], live = this.men.filter(u => !u.dead && u.id !== 'fence'); if (e.skill === 'dash') for (const q of this.en) q.dash = B.dur; if (e.skill === 'horn') { e.horn = B.time; e.hitS = new Set(); }
+      if (e.skill === 'mochi') { e.picks = live.filter(u => !(u.turtle > 0) && hypot(u.x - e.x, u.z - e.z) < B1.reach).sort((a, b) => hypot(a.x - e.x, a.z - e.z) - hypot(b.x - e.x, b.z - e.z)).slice(0, B1.n); e.picks.forEach((u, i) => this.later.push({ t: this.t + B1.land[i], f: () => { if (u.dead) return; this.hurt(u, B1.dmg * e.k, 'foe'); u.stun = max(u.stun, B1.stun); u.why = 'mochi'; } })); }
+      if (e.skill === 'iron') { e.iron = B1.dur; e.plates = B1.plates; e.ironAt = this.t; }
+      if (e.skill === 'tiger') this.casts.push({ h: 'run', d: B1, t: 0, e, foe: true, hit: new Set(), x: e.x, z: e.z });
+      if (e.skill === 'fan') { for (const q of this.en) q.shield = q.gold = B1.shield; B1.spots.forEach(([x, z], i) => this.later.push({ t: this.t + B1.at[i], f: () => { if (this.over) return; let X = e.x + x; if (X < XL + 1) X = e.x + 6.7 + x * 0.35; const q = this.add(1, 'spear', cl(X, XL + 0.4, XR - 3), cl(e.z + z, ZA, ZB)); q.shield = q.gold = B1.shield - B1.at[i]; } })); }
+    }
+    // 두 번째 스킬이 노리는 곳
+    mark(c) {
+      const d = c.d, e = c.e, live = this.men.filter(u => !u.dead && u.id !== 'fence'); if (c.h === 'rain' || c.h === 'clog') c.spots = this.clumps(d.n, d.r);
+      if (c.h === 'hop') { let best = null, bn = -1; for (const u of live) { const a = u.x - e.x; if (a < 0.5 || a > d.reach + 1.5) continue; const n = live.filter(q => hypot(q.x - u.x, q.z - u.z) <= d.r).length; if (n > bn) { bn = n; best = u; } } c.at = { x: cl(best ? best.x - 0.6 : e.x + d.reach * 0.6, e.x + 1, min(e.x + d.reach, XR - 2)), z: cl(best ? best.z : e.z, ZA + 1, ZB - 1), r: d.r }; }
+      if (c.h === 'hook') c.hooks = live.filter(u => u.x - e.x > 3 && u.x - e.x < d.reach && !(u.turtle > 0)).sort((a, b) => b.x - a.x).slice(0, d.n).map((u, i) => ({ u, x0: u.x, z0: u.z, x: cl(e.x + 2.4 + i * 0.5, XL + 1, XR), z: cl(e.z + [0, -1.9, 1.9][i], ZA, ZB) }));
+    }
+    turn(e) { e.turn++; e.skill = e.d.skills[e.turn % e.d.skills.length]; e.sk = e.sk0 = C.boss.every * C.boss.busy[max(0, this.bosses.length - 1)]; }
     cut(e, clash) { e.pre = 0; e.fail = C.boss.fail; this.log.cut++; for (const c of this.casts) if (c.e === e) c.off = 1; this.fx.push({ k: 'cut', e, clash }); this.turn(e); e.sk += C.boss.fail; }
     clumps(n, r) { const l = this.men.filter(u => !u.dead), o = []; for (let i = 0; i < n; i++) { let best = null, bn = -1; for (const u of l) { if (o.some(q => hypot(q.x - u.x, q.z - u.z) < r * 1.3)) continue; const k = l.filter(q => hypot(q.x - u.x, q.z - u.z) <= r).length; if (k > bn) { bn = k; best = u; } } o.push(best ? { x: best.x - (best.stop ? 0 : 1.2), z: best.z, r } : { x: XR - 5 - i * 3.4, z: [Z0, -2.6, 4][i % 3], r }); } return o; }
     bossSkill(c, t, at) {
+      if (c.h === 'run') { const d = c.d, x = c.x + (XR - c.x) * cl((t - d.pre) / d.run, 0, 1); if (t >= d.pre) for (const u of this.men) if (!u.dead && !c.hit.has(u.uid) && u.x <= x + 0.8 && u.x >= c.x) { c.hit.add(u.uid); this.hurt(u, d.dmg * c.e.k, 'foe'); if (!u.dead) { this.knock(u, 0.8, 0.35); u.stun = max(u.stun, d.stun); } } return; }
+      if (c.h === 'hop') { const d = c.d, e = c.e, q = cl((t - d.up) / (d.pre - d.up), 0, 1); if (t <= d.pre + 0.05) { e.x = c.x + (c.at.x - c.x) * q; e.z = c.z + (c.at.z - c.z) * q; e.air = Math.sin(q * Math.PI); } if (at(d.pre)) { e.air = 0; e.kb = 0; this.fx.push({ k: 'land', e }); for (const u of this.men) if (!u.dead && hypot(u.x - c.at.x, (u.z - c.at.z) * 0.85) <= d.r + (u.d.w || 0.45) * 0.5) { this.hurt(u, d.dmg * e.k, 'foe'); if (!u.dead) { this.knock(u, 1.8, 0.45); u.stun = max(u.stun, 0.6); } } if (c.at.x > XR - d.r) this.hitBase(1, 50 * e.k); } return; }
+      if (c.h === 'hook') { const d = c.d; for (const h of c.hooks) { const u = h.u; if (u.dead) continue; if (t < d.hit) { h.x0 = u.x; h.z0 = u.z; } else if (t < d.end) { const q = cl((t - d.hit) / (d.end - d.hit), 0, 1), v = 1 - (1 - q) ** 2; u.kb = 0; u.x = h.x0 + (h.x - h.x0) * v; u.z = h.z0 + (h.z - h.z0) * v; } if (at(d.hit)) { this.hurt(u, d.dmg * c.e.k, 'foe'); u.stun = max(u.stun, 1.5); u.aim = 0; } } return; }
+      if (c.h === 'stab') { const d = c.d; for (let i = 0; i < d.n; i++) if (at(d.pre + i * d.gap)) { const last = i === d.n - 1; for (const u of this.men) if (!u.dead && u.x > c.x - 1 && u.x < c.x + d.len && abs(u.z - c.z) <= d.half + (u.d.w || 0.45) * 0.5) { this.hurt(u, d.dmg * c.e.k * (last ? 1.7 : 1), 'foe'); if (!u.dead) { this.knock(u, last ? 2 : 0.4, last ? 0.45 : 0.15); if (last) u.stun = max(u.stun, 0.6); } } if (c.x + d.len > XR) this.hitBase(1, 20 * c.e.k); } return; }
+      if (c.h === 'clog') { const d = c.d; c.spots.forEach((s, i) => { if (at(d.pre + i * d.gap)) { this.fx.push({ k: 'land', e: c.e }); for (const u of this.men) if (!u.dead && hypot(u.x - s.x, (u.z - s.z) * 0.85) <= d.r + (u.d.w || 0.45) * 0.5) { this.hurt(u, d.dmg * c.e.k, 'foe'); if (!u.dead) u.stun = max(u.stun, 0.9); } if (s.x > XR - d.r) this.hitBase(1, 36 * c.e.k); } }); return; }
       const d = c.d, k = c.e.k; if (c.h === 'rain') c.spots.forEach((s, i) => { if (at(d.pre + i * d.gap)) { this.area(this.men, s.x, s.z, d.r, d.dmg * k, 'foe', 0.8); this.fires.push({ x: s.x, z: s.z, r: d.r * 0.7, left: 1.6, max: 1.6, dps: 14 * k, quiet: 1 }); if (s.x > XR - d.r) this.hitBase(1, 40 * k); } });
       if (c.h === 'quake' && t >= d.pre) { const x = c.x + d.len * min(1, (t - d.pre) / d.run); for (const u of this.men) if (!u.dead && !c.hit.has(u.uid) && u.x <= x + 0.4 && u.x >= c.x - 1 && abs(u.z - c.z) <= d.half) { c.hit.add(u.uid); this.hurt(u, d.dmg * k, 'foe'); if (!u.dead) { this.knock(u, 1.6, 0.45); u.stun = 0.8; } } if (t >= d.pre + d.run) c.off = 1; }
     }
 
     step(dt) {
       if (this.duel) { if (!this.hand) this.judge(this.R() < 0.5); return; } this.t += dt; if (this.over) { for (const c of this.casts) c.t += dt; this.casts = this.casts.filter(c => c.t < c.d.dur); return; }
-      if (this.food < C.food.low) this.food = min(C.food.low, this.food + C.food.slow * dt); this.foeGrow(dt); this.fortFire(-1, dt); this.fortFire(1, dt); const g0 = this.gun; this.gun = min(1, this.gun + dt / C.gun.every); if (g0 < 1 && this.gun >= 1) this.fx.push({ k: 'full' }); for (const k in this.cool) this.cool[k] -= dt; for (const h in this.hs) if (this.hs[h].cool > 0) this.hs[h].cool -= dt; if (this.gap > 0) this.gap -= dt;
+      this.sway(dt); const back = max(0, this.front), low = min(this.cap, C.food.low + C.tide.low * back); if (this.food < low) this.food = min(low, this.food + C.food.slow * (1 + C.tide.food * back) * dt); this.foeGrow(dt); this.fortFire(-1, dt); this.fortFire(1, dt); const g0 = this.gun; this.gun = min(1, this.gun + dt / C.gun.every); if (g0 < 1 && this.gun >= 1) this.fx.push({ k: 'full' }); for (const k in this.cool) this.cool[k] -= dt; for (const h in this.hs) if (this.hs[h].cool > 0) this.hs[h].cool -= dt; if (this.gap > 0) this.gap -= dt; this.foeGap -= dt;
       while (this.q.length && this.q[0][0] <= this.t) { const [, id, n] = this.q.shift(); this.fx.push({ k: 'wave', id, n }); for (let i = 0; i < n; i++) this.line(id, i * 0.45); }
-      if (this.t >= this.next) { const L = this.S.loop, r = L[2][this.round++ % L[2].length]; this.next += L[1]; this.fx.push({ k: 'wave', id: r[0][0], n: r[0][1] }); for (const [id, n] of r) for (let i = 0; i < n + (this.round > 4 ? 1 : 0); i++) this.line(id, i * 0.5); }
-      if (!this.came && (this.base < this.baseMax * this.S.bossAt || this.t > this.S.bossT)) { this.came = true; this.boss = this.add(1, this.S.boss, XL + 0.4); this.fx.push({ k: 'bossin', e: this.boss }); this.boss.safe = 1.2; for (const u of this.men) if (u.x < XL + 11) { this.knock(u, 5.5 - (u.x - XL) * 0.25, 0.65); u.stun = 0.9; } }
+      if (!this.q.length) this.next -= dt * C.tide.rush * max(0, -this.front);
+      if (this.t >= this.next) { const L = this.S.loop, r = L[2][this.round % L[2].length]; this.next = max(this.next, this.t - 0.1) + L[1][this.round++ % L[1].length]; this.fx.push({ k: 'wave', id: r[0][0], n: r[0][1] }); for (const [id, n] of r) for (let i = 0; i < n + (this.round > 4 ? 1 : 0); i++) this.line(id, i * 0.5); }
+      const G = this.came; if (G < this.gens.length && (this.base <= this.baseMax * this.S.bossAt[G] + 1 || this.t > this.S.bossT[G])) this.enter();
       for (const w of (this.wait ||= [])) if ((w[1] -= dt) <= 0 && !w[2]) { w[2] = 1; this.add(1, w[0], XL); } this.wait = this.wait.filter(w => !w[2]); if (this.later.length) { const l = this.later.filter(q => q.t <= this.t); this.later = this.later.filter(q => q.t > this.t); for (const q of l) q.f(); }
       for (const u of this.men.slice()) if (!u.dead) this.act(u, dt); for (const u of this.en.slice()) if (!u.dead) this.act(u, dt); this.spread(this.men, dt); this.spread(this.en, dt);
       for (const b of this.bombs) { b.fuse -= dt; if (b.fuse <= 0) { this.fx.push({ k: 'boom', x: b.x, z: b.z, r: b.d.splash }); this.area(this.en, b.x, b.z, b.d.splash, b.d.dmg, 'blast', 1); if (b.x < XL + b.d.splash) this.hitBase(-1, b.d.dmg); } } this.bombs = this.bombs.filter(b => b.fuse > 0);
@@ -243,9 +310,14 @@ const CLASH = (() => {
       if (this.base <= 0) { this.over = 'win'; this.fx.push({ k: 'end', side: 1 }); } else if (this.castle <= 0) { this.over = 'lose'; this.fx.push({ k: 'end', side: -1 }); }
       if (this.over) this.stars = this.over === 'win' ? 1 + (this.castle >= this.castleMax * 0.6) + (this.log.cut > 0) : 0;
     }
+    // 일본군 장수가 차례로 나온다. 첫째와 셋째는 진영 앞의 우리 병사를 밀어낸다
+    enter() {
+      const n = this.came++, q = this.gens[n], e = q.e = this.add(1, q.id, XL + 0.4, C.boss.z[n]); q.s = 1; e.sk += n * 1.2; e.safe = 1.2; this.fx.push({ k: 'bossin', e, n: n + 1 });
+      if (n !== 1) for (const u of this.men) if (u.x < XL + 11) { this.knock(u, 5.5 - (u.x - XL) * 0.25, 0.65); u.stun = 0.9; }
+    }
     line(id, w) { this.wait ||= []; this.wait.push([id, w]); }
   }
-  const B0 = CFG.bossSkill;
+  const B0 = CFG.bossSkill; B0.mochi.dur = C.boss1.mochi.stun + 0.5;   // 화면이 떡이 붙은 시간을 이 값으로 센다
 
   // ---------- 손님 흉내. think: 다음 적을 보고 맞는 카드를 고르고 강화도 한다. mash: 되는 대로 다 누른다
   const pick = g => advise(g).id;
@@ -253,18 +325,25 @@ const CLASH = (() => {
   const advise = g => {
     const S = g.S.cards, sea = g.id.startsWith('sea'), wall = sea ? 'panok' : 'foot', far = sea ? 'boat' : 'archer', need = {}, by = {}; for (const u of S) { need[u] = 0; by[u] = {}; } const put = (u, k, why) => { need[u] += k; by[u][why] = (by[u][why] || 0) + k; };
     for (const e of g.en) if (!e.d.boss) put(e.d.best, e.max / g.power * (e.x > 0 ? 1.4 : 1), e.id); const a = g.ahead; if (a.t < 5) put(C.foes[a.id].best, C.foes[a.id].hp * a.n * 0.8, a.id);
-    const n = id => g.men.reduce((k, u) => k + (u.id === id), 0); for (const u of S) { const q = 1 + n(u) * (u === wall ? 0.9 : 1.1); need[u] /= q; for (const k in by[u]) by[u][k] /= q; } if (n(wall) < 2) put(wall, 420 + (g.boss ? 700 : 0), 'wall'); if (g.boss && g.have(g.boss) < 2 && g.boss.skill !== 'rain' && g.boss.skill !== 'quake') put(wall, 900, 'boss'); if (n(far) < 2) put(far, 260, 'far'); for (const u of S) if (g.cool[u] > 0.8) need[u] *= 0.35;   // 방금 내보내서 쉬는 카드는 뒤로 미룬다
+    const n = id => g.men.reduce((k, u) => k + (u.id === id), 0); for (const u of S) { const q = 1 + n(u) * (u === wall ? 0.9 : 1.1); need[u] /= q; for (const k in by[u]) by[u][k] /= q; } if (n(wall) < 2) put(wall, 420 + (g.boss ? 700 : 0), 'wall'); for (const b of g.bosses) if (B0[b.skill] && b.sk < 6 && !(b.fail > 0) && g.have(b) < b.d.need[1]) put(b.d.need[0], 900, 'boss'); if (n(far) < 2) put(far, 260, 'far'); for (const u of S) if (g.cool[u] > 0.8) need[u] *= 0.35;   // 방금 내보내서 쉬는 카드는 뒤로 미룬다
     const id = S.slice().sort((x, y) => need[y] - need[x])[0], why = Object.keys(by[id]).sort((x, y) => by[id][y] - by[id][x])[0] || 'wall'; return { id, why };
+  };
+  // 혼자 싸울 때 다음에 강화할 것 하나: 나온 장수의 잠긴 스킬 → 많이 나와 있는 병사와 성 → 남은 스킬
+  const plan = g => {
+    const H = g.S.heroes, num = id => g.men.filter(m => m.id === id).length, l = [], put = (k, cost, go) => { if (cost !== undefined) l.push({ k: k - cost * 0.05, cost, go }); };
+    for (const h of H) if (g.hs[h].u) for (const i of [0, 1, 2]) if (!g.locked(h, i)) { const lv = g.heroLv(h)[i]; put(lv ? 2.2 - lv * 0.5 + (i ? 0.3 : 0) : 5 - i, g.nodeCost(h, i), () => g.learn(h, i)); }
+    for (const u of g.S.cards) put(1.9 + min(3, num(u)) * 0.7 - g.unitLv(u) * 0.4, g.unitCost(u), () => g.growUnit(u)); put(g.castle < g.castleMax * 0.75 ? 3.6 : 1.9 + g.log.up * 0.08 - g.own.fort * 0.6, g.fortCost, () => g.growFort());
+    return l.sort((a, b) => b.k - a.k)[0];
   };
   const bot = kind => { let w = 0.5; return (g, dt) => {
     if ((w -= dt) > 0) return; w = 0.45; const S = g.S.cards, H = g.S.heroes, front = g.en.reduce((a, e) => max(a, e.x), XL), any = l => l[floor(g.R() * l.length)];
-    const ups = () => [...S.filter(u => g.unitCost(u) <= g.food).map(u => () => g.growUnit(u)), ...H.flatMap(h => [0, 1, 2].filter(i => g.hs[h].u && g.nodeCost(h, i) <= g.food).map(i => () => g.learn(h, i))), ...(g.fortCost <= g.food ? [() => g.growFort()] : [])];
+    const ups = () => [...S.filter(u => g.unitCost(u) <= g.food).map(u => () => g.growUnit(u)), ...H.flatMap(h => [0, 1, 2].filter(i => g.hs[h].u && !g.locked(h, i) && g.nodeCost(h, i) <= g.food).map(i => () => g.learn(h, i))), ...(g.fortCost <= g.food ? [() => g.growFort()] : [])];
     if (kind === 'cheap') { g.send(S.slice().sort((a, b) => C.units[a].cost - C.units[b].cost)[0]); return; }
     if (kind === 'mash' || kind === 'mashAll') { g.fire(); const all = [...H.filter(h => g.canHero(h)).map(h => () => g.call(h)), ...S.filter(u => g.can(u)).map(u => () => g.send(u)), ...(kind === 'mashAll' ? ups() : [])]; if (all.length) any(all)(); return; }
-    if (g.gun >= 1 && (front > 5 || g.en.length >= 7 || (g.boss && g.boss.x > 1))) { g.fire(); return; }
+    if (g.gun >= 1 && (front > 5 || g.en.length >= 7 || g.bosses.some(b => b.x > 1))) { g.fire(); return; }
     const h = H.find(h => !g.hs[h].u && !(g.hs[h].cool > 0)); if (kind === 'learn' && g.R() > 0.75) { const all = [...S.filter(u => g.can(u)).map(u => () => g.send(u)), ...ups(), ...(h && g.canHero(h) ? [() => g.call(h)] : [])]; if (all.length) any(all)(); return; }
-    const id = pick(g), men = g.men.length, calm = front < 5 && !(g.boss && g.boss.sk < 4); if (h && men >= 3 && g.t > 12) { if (g.call(h)) return; if (g.food >= C.heroes[h].cost - 4 && calm) return; }
-    if (men >= 5 && calm && (g.ahead.t > 2.5 || g.food >= g.cap - 2)) { const num = u => g.men.filter(m => m.id === u).length, u = S.slice().sort((a, b) => num(b) - num(a))[0], c = g.unitCost(u); if (c !== undefined && num(u) >= 2 && g.food >= c + 1 && g.growUnit(u)) return; if (g.castle < g.castleMax * 0.6 && g.growFort()) return; if (g.food >= g.cap - 3) { const l = ups(); if (l.length) { any(l)(); return; } } }
+    const id = pick(g), men = g.men.length, calm = front < 5 && !g.bosses.some(b => b.sk < 3 && B0[b.skill] && g.have(b) < b.d.need[1]); if (h && men >= 3 && g.t > 12) { if (g.call(h)) return; if (g.food >= C.heroes[h].cost - 4 && calm) return; }
+    if (men >= 3 && g.t > 14) { const p = plan(g); if (p) { const due = (g.t - 14) / 5.5 > g.log.up; if (g.food >= p.cost + (calm ? 0 : 3)) { if (due || g.food >= g.cap - 3) { p.go(); return; } } else if (due && calm && men >= 5 && g.food >= p.cost - 4) return; } }   // 강화할 때가 되면 군량을 조금 아껴서라도 강화한다
     g.send(id);
   }; };
   // 사람처럼 한 번 누른 뒤 gap초를 쉰다

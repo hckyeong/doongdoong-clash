@@ -2,9 +2,12 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>둥둥 쾅! 맞붙기 제안</title>
-<meta name="claude:search" content="임진왜란 어린이 게임 '둥둥 쾅! 조선 수비대'의 맞붙기 방식 시험판. 바다 1과 육지 1을 페이지에서 바로 해 볼 수 있다. 적을 물리치면 군량이 나오고, 그 군량으로 싸우는 도중에 병사, 장수 여섯 명의 스킬, 우리 성을 3단계까지 강화한다. 일본군과 일본 진영도 3단계까지 강해지고 양쪽 성이 서로 공격한다. 장수와 대장이 만나면 가위바위보로 이기는 쪽을 정한다. 지금 상황에 맞는 추천 병사, 도감, 막 누르기를 막은 시험 결과, 소리 실험실, 28~31일 일정을 담았다.">
+<meta name="claude:search" content="임진왜란 어린이 게임 '둥둥 쾅! 조선 수비대'의 맞붙기 방식 시험판. 바다 1과 육지 1을 페이지에서 바로 해 볼 수 있다. 적을 물리치면 군량이 나오고, 그 군량으로 싸우는 도중에 병사, 장수 여섯 명의 스킬, 우리 성을 3단계까지 강화한다. 일본 장수도 한 판에 세 명씩 나오고, 일본군과 일본 진영도 3단계까지 강해지며 양쪽 성이 서로 공격한다. 양쪽 장수가 만나면 가위바위보로 이기는 쪽을 정한다. 지금 상황에 맞는 추천 병사, 도감, 막 누르기를 막은 시험 결과, 소리 실험실, 28~31일 일정을 담았다.">
+<meta property="og:title" content="둥둥 쾅! 조선 수비대">
+<meta property="og:description" content="조선 무기와 장수로 일본군 진영을 무너뜨리는 임진왜란 맞붙기 게임">
+<meta property="og:image" content="https://hckyeong.github.io/doongdoong-clash/concept/web/share.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600&family=Jua&display=swap" rel="stylesheet">
@@ -17,41 +20,44 @@
 <div class="head"><h1>둥둥 쾅! <span>맞붙기</span></h1>
 <p class="lead">적을 물리쳐 군량을 모으고 싸우면서 강해져요. 적 진영을 먼저 부수면 이겨요.</p></div>
 <div class="clw">
-<div class="cl cl-wait" id="cl">
+<div class="cl cl-wait cl-covered" id="cl">
 <div class="cl-tabs"><button type="button" data-s="sea1">바다 1</button><button type="button" data-s="land1">육지 1</button><button type="button" data-s="camp">도감</button><span class="cl-hard" role="group" aria-label="적의 힘"><button type="button" data-h="1">쉬움</button><button type="button" data-h="2">보통</button><button type="button" data-h="3">어려움</button></span></div>
 <div class="cl-field">
+<div class="cl-cover" role="group" aria-label="첫 화면"><img class="cv-bg" src="concept/web/cover.webp" alt="배 위에서 칼을 든 이순신과 흰 말을 타고 달리는 곽재우"><button type="button" class="cv-go cv-sea" data-go="sea1"><span>바다에서 싸우기</span></button><button type="button" class="cv-go cv-land" data-go="land1"><span>육지에서 싸우기</span></button><img class="cv-title" src="concept/web/title.svg" alt="둥둥 쾅! 조선 수비대"></div>
 <div class="cl-screen"><canvas class="cl-cv" tabindex="0" aria-label="맞붙기 전장. 왼쪽이 적 진영, 오른쪽이 우리 성"></canvas><div class="cl-hint" role="status"></div><div class="cl-rps" role="group" aria-label="가위바위보" hidden><button type="button" aria-label="가위" title="1번 키"><canvas width="150" height="130" aria-hidden="true"></canvas>가위</button><button type="button" aria-label="바위" title="2번 키"><canvas width="150" height="130" aria-hidden="true"></canvas>바위</button><button type="button" aria-label="보" title="3번 키"><canvas width="150" height="130" aria-hidden="true"></canvas>보</button></div></div>
 <div class="cl-bar"><div class="cl-food"><span>군량</span><div class="cl-pips"></div><span class="cl-num"></span><span class="cl-army"></span></div>
 <button type="button" class="cl-fort" title="Q 키"><img alt=""><b>우리 성</b><small></small><div class="cl-upg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 10h-5v8H8v-8H3z" fill="#5fdc6a" stroke="#1a2140" stroke-width="2.6" stroke-linejoin="round"/></svg><span></span><i></i></div></button>
 <div class="cl-cards"></div>
-<div class="cl-gens"></div>
+<div class="cl-gens"></div><img class="cl-logo" src="concept/web/logo.svg" alt="">
 <button type="button" class="cl-drum"><span>북</span></button></div>
 <div class="cl-over cl-tree" hidden></div>
 <div class="cl-end" hidden></div>
 </div>
 <div class="cp" id="camp" hidden></div>
 </div>
-<div class="tool"><button class="btn cl-self" type="button">직접 하기</button><button class="btn cl-auto" type="button">혼자 싸우기</button><button class="btn cl-snd" type="button">소리 켜기</button></div>
+<div class="tool"><button class="btn cl-self" type="button">직접 하기</button><button class="btn cl-auto" type="button" title="병사도 강화도 알아서 해요">자동사냥</button><button class="btn cl-snd" type="button">소리 켜기</button></div>
 </div>
 </div></section>
 
 <section><div class="in">
 <h2>싸우면서 양쪽이 함께 강해져요</h2>
 <div class="g2 how">
-<div><h3>군량은 적을 물리쳐야 나와요</h3><p>센 적일수록 많이 줘요. 강해진 적은 1.5배, 2배를 줘요.</p><table class="res"><tbody><tr><th>작은 배, 창병, 칼잡이</th><td>1</td></tr><tr><th>싸움배, 조총 배, 불단지 배, 조총병</th><td>3</td></tr><tr><th>대통병</th><td>4</td></tr><tr><th>큰 배, 갑옷 무사</th><td>8</td></tr><tr><th>대장</th><td>16</td></tr></tbody></table></div>
-<div><h3>군량으로 바로 강화해요</h3><p>카드 아래 초록 단추를 누르면 싸움터에 있는 병사까지 그 자리에서 바뀌어요. 장수는 기본 공격, 스킬, 필살기 가운데 하나를 골라요.</p><p>일본군도 모은 군량으로 차례차례 3단계까지 강해져요. 우리 병사를 많이 잃을수록 더 빨리 강해져요.</p></div>
+<div><h3>군량은 적을 물리쳐야 나와요</h3><p>센 적일수록 많이 줘요. 강해진 적은 1.5배, 2배를 줘요.</p><table class="res"><tbody><tr><th>작은 배, 창병, 칼잡이</th><td>1</td></tr><tr><th>싸움배, 조총 배, 불단지 배, 조총병</th><td>3</td></tr><tr><th>대통병</th><td>4</td></tr><tr><th>큰 배, 갑옷 무사</th><td>8</td></tr><tr><th>일본 장수</th><td>12</td></tr></tbody></table></div>
+<div><h3>군량으로 바로 강화해요</h3><p>카드 아래 초록 단추를 누르면 싸움터에 있는 병사까지 그 자리에서 바뀌어요.</p><p><b>장수의 스킬과 필살기는 잠겨 있어요.</b> 군량 2로 스킬을, 그다음 9로 필살기를 해방해요. 해방한 뒤에도 두 번 더 강화할 수 있어요.</p><p>일본군도 모은 군량으로 차례차례 3단계까지 강해져요. 우리 병사를 많이 잃을수록 더 빨리 강해져요.</p></div>
 <div><h3>성도 함께 싸워요</h3><p>1단계는 궁수, 2단계는 화포, 3단계는 신기전이 더해지고 체력과 공격력도 올라요.</p><p>적 진영은 조총, 큰 통 대포, 불화살 차례로 늘어요.</p></div>
-<div><h3>장수끼리 만나면 가위바위보</h3><p>시간이 멈추고 가위, 바위, 보 가운데 하나를 골라요. 이기면 대장이 멈추고 필살기가 바로 나가요. 지면 장수가 밀려나고 대장이 스킬을 써요.</p></div>
+<div><h3>밀려도 되받아쳐요</h3><p>성이 크게 다칠 때마다 성문을 열고 적을 밀어낸 뒤 잠깐 기세가 올라요. 성이 더 많이 다친 쪽이 조금 더 세져요. 일본군도 똑같아요.</p><p>화면 위 가운데 막대에서 파랑이 넓으면 우리가 밀고 있고, 빨강이 넓으면 밀리고 있어요.</p></div>
+<div><h3>장수끼리 만나면 가위바위보</h3><p>시간이 멈추고 가위, 바위, 보 가운데 하나를 골라요. 이기면 일본 장수가 멈추고 우리 필살기가 바로 나가요. 아직 잠긴 필살기도 이때 한 번 볼 수 있어요. 지면 우리 장수가 밀려나고 일본 장수가 스킬을 써요.</p></div>
+<div><h3>자동사냥도 있어요</h3><p>자동사냥을 누르면 병사와 장수를 부르고 강화까지 알아서 해요. 카드를 하나 누르면 바로 직접 하기로 바뀌어요.</p></div>
 </div>
 </div></section>
 
 <section class="pale"><div class="in">
 <h2>장수 여섯 명을 저마다 불러요</h2>
-<p>얼굴을 누르면 성에서 나와요. 쓰러져도 20초쯤 쉬면 다시 부를 수 있어요. 스킬 두 개는 쿨타임이 차면 알아서 써요.</p>
+<p>얼굴을 누르면 성에서 나와요. 바다에서는 저마다 자기 배를 타요. 쓰러져도 20초쯤 쉬면 다시 부를 수 있어요. 해방한 스킬은 쿨타임이 차면 알아서 써요.</p>
 <div class="gens">
 <article><img src="concept/web/face_yi.webp" alt=""><div><h3>이순신 <span>바다</span></h3><p><b>학익진</b> 판옥선이 학 날개처럼 늘어서 포탄을 쏴요.</p><p><b>거북선 돌격</b> 입에서 불을 뿜는 거북선이 적진까지 밀고 가요.</p></div></article>
 <article><img src="concept/web/face_eo.webp" alt=""><div><h3>어영담 <span>바다</span></h3><p><b>밀물</b> 파도가 앞의 배를 모두 밀어내요.</p><p><b>물길 소용돌이</b> 적의 배를 한곳으로 끌어모아요.</p></div></article>
-<article><img src="concept/web/face_na.webp" alt=""><div><h3>나대용 <span>바다</span></h3><p><b>뚝딱 수리</b> 우리 배를 고치고 방패를 씌워요.</p><p><b>거북선 변신</b> 판옥선이 모두 거북선으로 변해요.</p></div></article>
+<article><img src="concept/web/face_na.webp" alt=""><div><h3>나대용 <span>바다</span></h3><p>싸우지 않고 뒤에서 다친 배를 한 척씩 고쳐요.</p><p><b>뚝딱 수리</b> 나와 있는 배를 모두 고치고 방패를 씌워요.</p><p><b>거북선 변신</b> 판옥선이 모두 거북선으로 변해요.</p></div></article>
 <article><img src="concept/web/face_gwak.webp" alt=""><div><h3>곽재우 <span>육지</span></h3><p><b>붉은 돌진</b> 적 사이를 뚫고 갔다가 돌아와요.</p><p><b>붉은 옷 분신</b> 분신이 적을 꾀어낸 뒤 펑 터져요.</p></div></article>
 <article><img src="concept/web/face_gwon.webp" alt=""><div><h3>권율 <span>육지</span></h3><p><b>목책 세우기</b> 앞에 나무 울타리를 세워요.</p><p><b>신기전 소나기</b> 하늘에서 신기전이 쏟아져요.</p></div></article>
 <article><img src="concept/web/face_samyeong.webp" alt=""><div><h3>사명대사 <span>육지</span></h3><p><b>염주 굴리기</b> 큰 염주가 굴러가 적을 느리게 해요.</p><p><b>얼음 글씨</b> 적을 모두 꽁꽁 얼려요.</p></div></article>
@@ -62,23 +68,29 @@
 <h2>적마다 잘 통하는 카드가 달라요</h2>
 <p>지금 내보내면 좋은 카드에 추천 표시가 붙고, 화면 아래에 까닭이 나와요.</p>
 <div class="foes"><div class="foe1"><span class="pair"><img data-m="kobaya" alt=""><i></i><img data-m="boat" data-l="1" alt=""></span><h3>작은 배</h3><p>빠르게 몰려와요. <b>궁수 배</b></p></div><div class="foe1"><span class="pair"><img data-m="seki" alt=""><i></i><img data-m="panok" data-l="1" alt=""></span><h3>싸움배</h3><p>가까이 와서 쏴요. <b>판옥선</b></p></div><div class="foe1"><span class="pair"><img data-m="atake" alt=""><i></i><img data-m="gunboat" data-l="1" alt=""></span><h3>큰 배</h3><p>아주 튼튼해요. <b>화포 배</b></p></div><div class="foe1"><span class="pair"><img data-m="teppo" alt=""><i></i><img data-m="bombboat" data-l="1" alt=""></span><h3>조총 배</h3><p>겨눈 뒤 여럿을 꿰뚫어요. <b>진천뢰 배</b></p></div><div class="foe1"><span class="pair"><img data-m="horoku" alt=""><i></i><img data-m="boat" data-l="1" alt=""></span><h3>불단지 배</h3><p>불단지로 넓게 태워요. <b>궁수 배</b></p></div><div class="foe1"><span class="pair"><img data-m="spear" alt=""><i></i><img data-m="archer" data-l="1" alt=""></span><h3>창병</h3><p>떼 지어 와요. <b>궁수</b></p></div><div class="foe1"><span class="pair"><img data-m="runner" alt=""><i></i><img data-m="foot" data-l="1" alt=""></span><h3>칼잡이</h3><p>가장 빨라요. <b>보병</b></p></div><div class="foe1"><span class="pair"><img data-m="jochong" alt=""><i></i><img data-m="bomb" data-l="1" alt=""></span><h3>조총병</h3><p>셋이 함께 쏴 여럿을 꿰뚫어요. <b>비격진천뢰</b></p></div><div class="foe1"><span class="pair"><img data-m="ozutsu" alt=""><i></i><img data-m="archer" data-l="1" alt=""></span><h3>대통병</h3><p>큰 포탄이 넓게 터져요. <b>궁수</b></p></div><div class="foe1"><span class="pair"><img data-m="armor" alt=""><i></i><img data-m="cannon" data-l="1" alt=""></span><h3>갑옷 무사</h3><p>아주 튼튼해요. <b>화포</b></p></div></div>
-<div class="g2 boss">
-<div><h3>와키자카 <span>바다 1 대장</span></h3><p><b>뱃길 돌격</b> 판옥선 두 척을 앞에 세우면 막혀요.</p><p><b>불화살 비</b> 배가 많이 모인 세 곳에 불이 떨어져요.</p></div>
-<div><h3>구로다 <span>육지 1 대장</span></h3><p><b>물소 뿔 돌진</b> 보병을 두 겹으로 세우면 막혀요.</p><p><b>땅 가르기</b> 한 줄로 땅이 갈라져 그 위의 병사가 다쳐요.</p></div>
+<h2 class="gap">일본 장수도 한 판에 세 명씩 나와요</h2>
+<p>첫 번째 스킬은 여기 적힌 카드를 미리 내보내 두면 막을 수 있어요. 앞의 두 명을 물리쳐야 적 진영을 끝까지 부술 수 있어요.</p>
+<div class="gens jp">
+<article><img src="concept/web/face_waki.webp" alt=""><div><h3>와키자카 <span>바다</span></h3><p><b>뱃길 돌격</b> 배들이 한꺼번에 돌진해요. <b class="stop">판옥선 둘</b>이면 막아요.</p><p><b>불화살 비</b> 배가 많이 모인 세 곳에 불이 떨어져요.</p></div></article>
+<article><img src="concept/web/face_todo.webp" alt=""><div><h3>도도 <span>바다</span></h3><p><b>찰떡 세례</b> 떡이 붙은 배는 못 움직여요. <b class="stop">궁수 배 셋</b>이면 막아요.</p><p><b>토끼 뜀</b> 폴짝 뛰어 우리 배 한가운데에 내려앉아요.</p></div></article>
+<article><img src="concept/web/face_kuki.webp" alt=""><div><h3>구키 <span>바다</span></h3><p><b>쇠배 변신</b> 쇠판 세 장을 둘러요. <b class="stop">화포 배 둘</b>이면 막아요.</p><p><b>갈고리 낚시</b> 뒤쪽 배 세 척을 앞으로 끌어가요.</p></div></article>
+<article><img src="concept/web/face_kuroda.webp" alt=""><div><h3>구로다 <span>육지</span></h3><p><b>물소 뿔 돌진</b> 뿔로 밀고 들어와요. <b class="stop">보병 둘</b>이면 막아요.</p><p><b>땅 가르기</b> 갈라진 땅 위의 병사가 다쳐요.</p></div></article>
+<article><img src="concept/web/face_kato.webp" alt=""><div><h3>가토 <span>육지</span></h3><p><b>호랑이 부르기</b> 호랑이가 성문까지 달려요. <b class="stop">궁수 셋</b>이면 막아요.</p><p><b>가지창 찌르기</b> 한 줄로 길게 세 번 찔러요.</p></div></article>
+<article><img src="concept/web/face_hide.webp" alt=""><div><h3>히데요시 <span>육지</span></h3><p><b>황금 부채</b> 병사 다섯을 더 불러요. <b class="stop">화포 둘</b>이면 막아요.</p><p><b>황금 나막신</b> 커다란 나막신이 세 곳을 쿵쿵 밟아요.</p></div></article>
 </div>
 </div></section>
 
 <section class="pale"><div class="in">
-<h2>막 누르면 져요</h2>
+<h2>생각 없이 카드만 누르면 져요</h2>
 <p>컴퓨터에게 서로 다르게 누르게 하고 보통 힘에서 60판씩 시켜 봤어요. 가위바위보는 반반으로 쳤어요.</p>
 <div class="wrap"><table class="res"><thead><tr><th>고르기</th><th>누르기</th><th>바다 1에서 이긴 판</th><th>육지 1에서 이긴 판</th></tr></thead><tbody>
-<tr><th>추천대로 내보내고 강화도 하기</th><td>1.6초에 한 번</td><td class="hi">60판 모두</td><td class="hi">58판</td></tr>
-<tr><th>네 번에 한 번은 아무거나</th><td>1.5초에 한 번</td><td>37판</td><td>32판</td></tr>
-<tr><th>카드만 막 누르기</th><td>0.25초에 한 번</td><td>1판</td><td>0판</td></tr>
-<tr><th>강화까지 막 누르기</th><td>0.25초에 한 번</td><td>1판</td><td>15판</td></tr>
+<tr><th>추천대로 내보내고 강화도 하기</th><td>1.6초에 한 번</td><td class="hi">47판</td><td class="hi">46판</td></tr>
+<tr><th>네 번에 한 번은 아무거나</th><td>1.5초에 한 번</td><td>34판</td><td>41판</td></tr>
+<tr><th>카드만 막 누르기</th><td>0.25초에 한 번</td><td>0판</td><td>0판</td></tr>
+<tr><th>강화까지 막 누르기</th><td>0.25초에 한 번</td><td>23판</td><td>22판</td></tr>
 <tr><th>가장 싼 것만</th><td>0.25초에 한 번</td><td>0판</td><td>0판</td></tr>
 </tbody></table></div>
-<p class="soft">잘 고르면 한 판이 바다는 77초, 육지는 104초쯤 걸려요. 지면 다음 판은 적이 5% 약해지고, 두 번까지 쉬워져요.</p>
+<p class="soft">한 판은 2분 남짓이에요. 이겨도 우리 성이 평균 절반 가까이 다칠 만큼 팽팽해요. 지면 다음 판은 적이 5% 약해지고, 두 번까지 쉬워져요.</p>
 </div></section>
 
 <section><div class="in"><div id="soundlab"></div></div></section>
@@ -87,7 +99,7 @@
 <h2>31일까지 할 일</h2>
 <div class="days">
 <div class="day"><h3>28일</h3><p>바다 1과 육지 1의 싸움, 싸움 중 강화, 성 공격, 가위바위보를 만들었어요. 해 보고 고칠 점을 정해요.</p></div>
-<div class="day"><h3>29일</h3><p>바다 2·3과 육지 2·3의 싸움터, 나머지 대장 네 명을 만들어요.</p></div>
+<div class="day"><h3>29일</h3><p>바다 2·3과 육지 2·3의 싸움터를 만들고, 판마다 나올 일본 장수를 정해요.</p></div>
 <div class="day"><h3>30일</h3><p>여섯 판의 난이도를 맞추고 시연을 연습해요.</p></div>
 <div class="day"><h3>31일 시연 3분</h3><p>육지 1에서 병사와 성을 강화하고, 보는 분에게 가위바위보를 맡긴 뒤, 적 진영을 무너뜨려요.</p></div>
 </div>
@@ -98,9 +110,9 @@
 <script src="game/models_units.js"></script><script src="game/models_heroes.js"></script><script src="game/models_foes.js"></script><script src="game/models_bosses.js"></script>
 <script src="clash/models_foe.js"></script><script src="clash/models_land.js"></script><script src="clash/models_hero.js"></script><script src="clash/models_hero2.js"></script>
 <script src="clash/world3d.js"></script><script src="clash/fx_joseon.js"></script><script src="clash/fx_japan.js"></script>
-<script src="clash/models.js"></script><script src="clash/models_sea.js"></script><script src="clash/models_hero3.js"></script><script src="clash/models_foe2.js"></script><script src="clash/models_foe3.js"></script><script src="clash/models_foe4.js"></script><script src="clash/models_foe5.js"></script><script src="clash/models_keep.js"></script><script src="clash/models_fort.js"></script><script src="game/stage3d.js"></script>
-<script src="clash/fx_hero.js"></script><script src="clash/fx_hero2.js"></script><script src="clash/fx_foe.js"></script><script src="clash/fx_fort.js"></script><script src="clash/fx_rps.js"></script>
-<script src="clash/rules.js"></script><script src="clash/view.js"></script><script src="clash/sound.js"></script><script src="clash/growth.js"></script><script src="clash/camp.js"></script><script src="clash/ui.js"></script><script src="clash/soundlab.js"></script>
+<script src="clash/models.js"></script><script src="clash/models_sea.js"></script><script src="clash/models_hero3.js"></script><script src="clash/models_ship.js"></script><script src="clash/models_foe2.js"></script><script src="clash/models_foe3.js"></script><script src="clash/models_foe4.js"></script><script src="clash/models_foe5.js"></script><script src="clash/models_foe6.js"></script><script src="clash/models_foe7.js"></script><script src="clash/models_keep.js"></script><script src="clash/models_fort.js"></script><script src="game/stage3d.js"></script>
+<script src="clash/fx_hero.js"></script><script src="clash/fx_hero2.js"></script><script src="clash/fx_foe.js"></script><script src="clash/fx_fort.js"></script><script src="clash/fx_rps.js"></script><script src="clash/fx_na.js"></script><script src="clash/fx_jcut.js"></script><script src="clash/fx_jsea.js"></script><script src="clash/fx_jland.js"></script><script src="clash/fx_mark.js"></script>
+<script src="clash/rules.js"></script><script src="clash/view.js"></script><script src="clash/sound.js"></script><script src="clash/sfx_skill.js"></script><script src="clash/growth.js"></script><script src="clash/camp.js"></script><script src="clash/wide.js"></script><script src="clash/ui.js"></script><script src="clash/soundlab.js"></script>
 <script>setTimeout(() => { if (!STAGE3D.dead) for (const i of document.querySelectorAll('[data-m]')) i.src = STAGE3D.snap(i.dataset.m, !!i.dataset.l).toDataURL(); }, 1200);</script>
 </body>
 </html>
