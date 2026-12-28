@@ -230,7 +230,7 @@ const FXF = (() => {
   const tusk = (c, x, y, w, h) => { if (h < 3) return; TK1.forEach(([m, col]) => { c.beginPath(); if (m === 1) { c.moveTo(x - w, y); c.bezierCurveTo(x - w * 1.5, y - h * .5, x - w * .5, y - h * .8, x + w * 1.5, y - h); c.bezierCurveTo(x + w * .5, y - h * .74, x + w * .6, y - h * .4, x + w, y); c.quadraticCurveTo(x, y + w * .5, x - w, y); ink(c, 6.8); } else if (!m) { c.moveTo(x + w * 1.5, y - h); c.bezierCurveTo(x + w * .5, y - h * .74, x + w * .6, y - h * .4, x + w, y); c.quadraticCurveTo(x + w * .6, y + w * .3, x + w * .1, y + w * .24); c.bezierCurveTo(x - w * .1, y - h * .4, x, y - h * .72, x + w * 1.5, y - h); } else { c.moveTo(x - w * .72, y - h * .12); c.bezierCurveTo(x - w * 1.1, y - h * .5, x - w * .4, y - h * .74, x + w * .5, y - h * .86); c.bezierCurveTo(x - w * .3, y - h * .68, x - w * .6, y - h * .4, x - w * .4, y - h * .1); } c.closePath(); c.fillStyle = col; c.fill(); }); };
   const NC = 14, NR = 10, LAVA = '#F4511E';
   const quake = {
-    id: 'quake', name: '땅 가르기', owner: '구로다 나가마사', pre: 1.3, dur: 2.6, w: 90,
+    id: 'quake', name: '땅 가르기', owner: '구로다 나가마사', pre: 1.3, dur: 2.6, w: 130,
     head: t => seg(t, 1.3, 1.75),
     // 번개 모양으로 꺾이는 길
     line(e, q) { const f = e.from, g = e.to, i = q * NC, n = Math.floor(i), z = j => j <= 0 || j >= NC ? 0 : (j % 2 ? 1 : -1) * (10 + 11 * h01(j + 3)), u = i - n; return [lerp(f[0], g[0], q), lerp(f[1], g[1], q) + lerp(z(n), z(n + 1), u)]; },

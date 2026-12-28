@@ -262,14 +262,21 @@ const FXH = (() => {
     na: { eye: [.433, .43], c: ['#B4713A', '#7E4A25', '#D2924F', '#E4E8F0'], bg: '#24160F', ray: ['#6B4024', '#FFD79A'], tx: '#FFD79A' },
     gwak: { eye: [.38, .345], c: [RED, WINE, '#FF5C80', '#FFF3E6'], bg: '#1E1026', ray: ['#6A1B44', '#FFD3DD'], tx: '#FFB3C4' },
     gwon: { eye: [.445, .47], c: ['#33488F', '#1F2F66', '#5B77C9', GOLD], bg: '#0F1530', ray: ['#33468E', '#DCE6FF'], tx: '#BFD0FF' },
-    samyeong: { eye: [.42, .475], c: ['#6CCBEA', '#3796C4', '#B5ECFA', INK], bg: '#0F2036', ray: ['#2F6E98', '#E3FAFF'], tx: '#A8EBFF' }
+    samyeong: { eye: [.42, .475], c: ['#6CCBEA', '#3796C4', '#B5ECFA', INK], bg: '#0F2036', ray: ['#2F6E98', '#E3FAFF'], tx: '#A8EBFF' },
+    // as: 등 뒤 무늬를 함께 쓰는 장수, dr: 앞을 스쳐 가는 소품을 함께 쓰는 장수
+    jeongun: { eye: [0.485, 0.43], eyes: [[0.485, 0.43], [0.45, 0.42], [0.43, 0.49]], c: ['#3FA9E8', '#1F6FB4', '#7CCBF6', GOLD], bg: '#0B2038', ray: ['#1F6FB4', '#BFE9FF'], tx: '#BFE9FF', as: 'yi', dr: 'yi' },
+    gwonjun: { eye: [0.56, 0.53], eyes: [[0.56, 0.53], [0.545, 0.54], [0.52, 0.54]], c: ['#7A5BD0', '#4B338F', '#A48BEA', GOLD], bg: '#160F30', ray: ['#4B338F', '#DCCFFF'], tx: '#DCCFFF', as: 'gwon', dr: 'yi' },
+    jeonggeol: { eye: [0.415, 0.45], eyes: [[0.415, 0.45], [0.435, 0.475], [0.415, 0.63]], c: ['#E0A63A', '#A56F1C', '#F6CB6E', '#FFF3E6'], bg: '#241808', ray: ['#8A5C18', '#FFE6A8'], tx: '#FFE6A8', as: 'gwon', dr: 'yi' },
+    simin: { eye: [0.325, 0.465], eyes: [[0.325, 0.465], [0.305, 0.5], [0.285, 0.63]], c: ['#1FA77A', '#116B50', '#58CFA6', GOLD], bg: '#08251D', ray: ['#13684E', '#BFF5E0'], tx: '#BFF5E0', as: 'yi', dr: 'yi' },
+    deok: { eye: [0.52, 0.31], eyes: [[0.52, 0.31], [0.56, 0.355], [0.535, 0.36]], c: ['#F08A2C', '#B4561A', '#FFB262', INK], bg: '#26120A', ray: ['#8E3F14', '#FFD9A8'], tx: '#FFD9A8', as: 'gwak', dr: 'na' },
+    munbu: { eye: [0.5, 0.47], eyes: [[0.5, 0.47], [0.55, 0.52], [0.53, 0.59]], c: ['#2F6FE0', '#1D479C', '#6C9FF5', '#FFF3E6'], bg: '#0C1734', ray: ['#24509E', '#D6E6FF'], tx: '#D6E6FF', as: 'gwak', dr: 'yi' }
   };
-  const lookOf = id => LOOK[id] || LOOK.yi;
+  const lookOf = (id, lv) => { const l = LOOK[id] || LOOK.yi, e = l.eyes?.[(lv || 1) - 1]; return e ? { ...l, eye: e } : l; };   // eyes: 단계마다 그림 속 눈 자리가 다른 장수
   const arrow = (c, x, y, s, a) => { const S = p => spin(x, y, p, a, s); shape(c, S([[-6, -2], [58, -2], [58, 2], [-6, 2]]), WOOD, 2.6); shape(c, S([[46, 0], [54, -9], [68, -9], [60, 0], [68, 9], [54, 9]]), FLAG, 2.6); shape(c, S([[-26, 0], [-4, -8], [-4, 8]]), IRON2, 2.8); shape(c, S([[8, -6], [30, -6], [30, 6], [8, 6]]), RED, 2.6); }; // 신기전
   const fish = (c, x, y, s, w) => { shape(c, [[x + s * .7, y], [x + s * 1.4, y - s * .5 + w * s], [x + s * 1.18, y + w * s * .5], [x + s * 1.4, y + s * .5 + w * s]], AMBER, 3); c.beginPath(); c.moveTo(x - s, y); c.quadraticCurveTo(x - s * .1, y - s * .95, x + s * .85, y); c.quadraticCurveTo(x - s * .1, y + s * .95, x - s, y); c.closePath(); ink(c, 6.5); fill(c, GOLD); c.beginPath(); c.moveTo(x - s * .2, y - s * .36); c.quadraticCurveTo(x + s * .02, y, x - s * .2, y + s * .36); c.moveTo(x + s * .14, y - s * .34); c.quadraticCurveTo(x + s * .32, y, x + s * .14, y + s * .34); ink(c, max(2, s * .09), AMBER); dots(c, [[x - s * .58, y - s * .1, max(2, s * .11)]], INK, 0); };
   // 바탕 무늬. 이미 잘라 둔 자리(clip) 안에 x0~x1, y0~y1을 채운다. mv는 왼쪽으로 흐른 거리
   function weave(c, id, x0, y0, x1, y1, mv) {
-    const C = lookOf(id).c, w = x1 - x0, h = y1 - y0, md = (v, m) => ((v % m) + m) % m;
+    const C = lookOf(id).c, w = x1 - x0, h = y1 - y0, md = (v, m) => ((v % m) + m) % m; id = LOOK[id]?.as || id;
     if (id === 'eo') { const r = 25, o = md(-mv, r * 2); c.beginPath(); for (let j = 0; j * r * .82 < h + r; j++) for (let x = x0 - r * 2 + o + (j % 2 ? r : 0); x < x1 + r; x += r * 2) { const y = y0 + j * r * .82 - r; c.moveTo(x + r, y); c.arc(x, y, r, 0, PI); } ink(c, 4.5, C[1]); const F = floor(w / 340) + 1; for (let i = 0; i < F; i++) fish(c, x0 + md(i * 350 + 260 - mv * 1.8, w + 120) - 60, y0 + h * (.26 + .5 * R(i + 3)), 21, .18 * sin(mv * .06 + i)); } // 비늘과 금빛 물고기
     else if (id === 'na') { for (let j = 0; j * 21 < h + 20; j++) { c.beginPath(); for (let i = 0; i <= 26; i++) { const x = x0 + w * i / 26, y = y0 + j * 21 + 5 * sin((x + mv) * .012 + j * 1.9) + 9 * R(j); i ? c.lineTo(x, y) : c.moveTo(x, y); } ink(c, j % 2 ? 5 : 3, j % 3 ? C[1] : C[2]); } const N = []; for (let i = 0; i < w / 120 + 1; i++) { const x = x0 + md(i * 120 - mv, w + 120) - 20; N.push([x, y0 + 20 + 8 * (i % 2), 7], [x + 10, y1 - 20, 7]); } dots(c, N, IRON2, 3); dots(c, N.map(p => [p[0] - 2, p[1] - 2.4, 2.6]), WHITE, 0); } // 나뭇결과 쇠못
     else if (id === 'gwak') { for (let i = 0; i < 6; i++) { const X = x0 + md(R(i + 2) * w * 1.3 - mv * 1.7, w + 420) - 130, y = y0 + h * (.1 + .8 * (i * .37 % 1)), l = 190 + 130 * R(i + 5), P = []; for (let j = 0; j < 9; j++) P.push([X + l * (1 - j / 8), y - 8 + 12 * sin(j * .5 + i)]); brush(c, P, u => (7 + 9 * R(i + 9)) * (.5 + .5 * u), { col: i % 3 ? C[1] : INK, dry: 60, seed: i, lw: 0 }); } const D = []; for (let i = 0; i < 14; i++) D.push([x0 + md(R(i) * w - mv * 1.7, w), y0 + h * R(i + 20), 2 + 6 * R(i + 40)]); dots(c, D, INK, 0); } // 먹 붓획
@@ -279,6 +286,7 @@ const FXH = (() => {
   }
   // 앞을 스쳐 가는 소품
   function drift(c, id, t, still) {
+    id = LOOK[id]?.dr || id;
     const T = still ? .3 : t, pos = i => { const q = (R(i) + T * (.45 + .5 * R(i + 3))) % 1; return [1020 - q * 1130, (i % 4 ? 540 - 120 * R(i + 8) * sin(q * PI) - 6 : 40 + 70 * R(i + 8)), q]; };
     if (id === 'na') { const A = [], B = []; for (let i = 0; i < 16; i++) { const [x, y] = pos(i), s = 1 + R(i + 5); (i % 3 ? A : B).push(i % 3 ? spin(x, y, [[-26, -9], [22, -12], [28, 4], [-20, 11]], i + T * 5, s) : spin(x, y, [[-30, -3], [16, -4], [16, -11], [24, -11], [24, 11], [16, 11], [16, 4], [-30, 3]], i + T * 6, s)); } batch(c, A, WOOD3, 4); batch(c, B, IRON2, 4); }
     else if (id === 'gwak') { const A = [], B = [], D = []; for (let i = 0; i < 18; i++) { const [x, y] = pos(i), s = 1.5 + 1.6 * R(i + 5); if (i % 3 === 2) D.push([x, y, 4 + 9 * R(i + 6)]); else (i % 3 ? A : B).push(spin(x, y, [[-16, -8], [0, -12], [16, -5], [12, 9], [-2, 4], [-14, 11]], i + T * 4, s)); } dots(c, D, WHITE, 4); batch(c, A, RED, 4); batch(c, B, ROSE, 4); for (let i = 0; i < 2; i++) { const P = [], o = i * 520 - 200 * T; for (let j = 0; j < 16; j++) P.push([560 + o - j * 34, 520 + 14 * i + 22 * sin(j * .6 + T * 7 + i)]); brush(c, P, u => 26 * (.55 + .45 * u), { col: RED, shade: WINE, lite: ROSE, dry: 70, seed: i, lw: 5 }); } }
@@ -297,7 +305,7 @@ const FXH = (() => {
   const seal = (c, s, x, y, k) => { const e = 11 * max(0, [...s].length - 3); c.save(); c.translate(x + e * k, y); c.rotate(-.06); c.scale(k, k); shape(c, [[-50 - e, -27], [-20, -31], [50 + e, -29], [51 + e, 28], [-48 - e, 30]], '#D8322A', 4.5 / max(k, .5) * .8); word(c, s, 0, 1, 33, WHITE, 0, .12); c.restore(); }; // 이름 도장
   const pips = (c, x, y, n, t, s = 11) => { for (let i = 0; i < 3; i++) { const g = back(seg(t, .3 + i * .05, .42 + i * .05)); if (g > .05) shape(c, starPts(x + i * s * 2.5, y, s * g, 5, .5, -PI / 2), i < n ? GOLD : IRON, 3); } }; // 스킬 단계 별
   function ultScene(c, t, a) {
-    const L = lookOf(a.hero), im = a.img, C = L.c, fr = a.calm ? 0 : floor(t * 16);
+    const L = lookOf(a.hero, a.form), im = a.img, C = L.c, fr = a.calm ? 0 : floor(t * 16);
     c.fillStyle = L.bg; c.fillRect(-80, -80, W + 160, H + 160); const ex = 640, ey = 222, A = [[], []];
     for (let i = 0; i < 46; i++) { const b = i / 46 * TAU + R(i + fr) * .09, r = 190 + 150 * R(i * 3 + fr), w = .012 + .026 * R(i + 7); A[i % 3 ? 0 : 1].push([[ex + cos(b) * r * 1.35, ey + sin(b) * r], [ex + cos(b - w) * 1200, ey + sin(b - w) * 1200], [ex + cos(b + w) * 1200, ey + sin(b + w) * 1200]]); } batch(c, A[0], L.ray[0], 0); batch(c, A[1], L.ray[1], 0); // 가운데로 모이는 집중선
     const h = outC(seg(t, .04, .26)), P = []; for (let i = 0; i < 20; i++) { const u = i / 19 * h; P.push([mix(1040, 120, u), 420 - 250 * u + 150 * u * u + 40 * sin(u * 3)]); }
@@ -311,7 +319,7 @@ const FXH = (() => {
   const cutin = {
     dur: .8, ult: 1.6,
     draw(c, t, a) {
-      if (t < 0 || t > (a.ult ? 1.6 : .8)) return; c.save(); const L = lookOf(a.hero), C = L.c;
+      if (t < 0 || t > (a.ult ? 1.6 : .8)) return; c.save(); const L = lookOf(a.hero, a.form), C = L.c;
       if (a.ult) {
         const k = inC(seg(t, 1.4, 1.6)), o = outC(seg(t, 0, .1));
         if (t < 1.38) { if (o < 1) { c.beginPath(); c.moveTo(W + 80, -40); c.lineTo(W - (W + 330) * o, -40); c.lineTo(W + 140 - (W + 330) * o, H + 40); c.lineTo(W + 80, H + 40); c.closePath(); c.clip(); } ultScene(c, t, a); }
@@ -337,7 +345,7 @@ const FXH = (() => {
   const clash = {
     dur: 1.8,
     draw(c, t, a) {
-      if (t < 0 || t > 1.8) return; c.save(); const K0 = lookOf(a.hero), T = a.calm ? 0 : t, cR = K0.c, cL = a.hero === 'gwak' ? ['#8A2A22', '#611A1A', '#B34A34', IRON2] : ['#C22C2A', '#8E1A24', '#E8604A', IRON2];
+      if (t < 0 || t > 1.8) return; c.save(); const K0 = lookOf(a.hero, a.form), T = a.calm ? 0 : t, cR = K0.c, cL = a.hero === 'gwak' ? ['#8A2A22', '#611A1A', '#B34A34', IRON2] : ['#C22C2A', '#8E1A24', '#E8604A', IRON2];
       const inn = seg(t, 0, .33) ** 2.2, end = 1 - inC(seg(t, 1.58, 1.8)), push = outC(seg(t, 1.1, 1.42)), win = t > 1.1, veil = min(seg(t, 0, .12), seg(1.8 - t, 0, .2)); c.fillStyle = `rgba(14,20,52,${(.74 * veil).toFixed(3)})`; c.fillRect(0, 0, W, H);
       const hitN = t - .33, jolt = a.calm ? 0 : hitN > 0 && hitN < .3 ? sin(hitN * 90) * 13 * (1 - hitN / .3) : t > 1.08 && t < 1.34 ? sin(t * 95) * 11 * (1.34 - t) / .26 : 0; c.translate(jolt, jolt * .6); if (end < 1) { c.translate(0, 270); c.scale(1, max(.001, end)); c.translate(0, -270); }
       const bnc = hitN > 0 ? 34 * sin(PI * seg(hitN, 0, .12)) : 0, w = hitN > .1 && !win ? 42 * sin((t - .43) * 11.5) + (a.calm ? 0 : 5 * sin(t * 70)) + 26 * seg(t, .85, 1.1) * -1 : win ? -70 : 0, xb = 480 + w - 640 * push, off = (1 - inn) * 640;
@@ -385,5 +393,5 @@ const FXH = (() => {
     }
   };
 
-  return { hit, yi1, gwak1, cutin, clash, evolve, combo, kit: { slash, layers, zap, crumbs, scar, PUFFS } };
+  return { lookOf, hit, yi1, gwak1, cutin, clash, evolve, combo, kit: { slash, layers, zap, crumbs, scar, PUFFS } };
 })();

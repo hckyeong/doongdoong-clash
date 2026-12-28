@@ -332,7 +332,7 @@ const FX_JOSEON = (() => {
     const f = field(e), n = pick(e, CREW), D = (e.spots && e.spots.length ? e.spots.slice(0, 5) : SPOT.slice(0, n).map(([u, v]) => [mix(f.x0, f.x1, u), mix(f.y0 + 14, f.y1 - 6, v)])).map(p => Array.isArray(p) ? p : [p.x, p.y]), N = D.length, md = (N - 1) / 2, A = e.caster;
     return D.map((d, i) => { const o = N > 1 ? i / (N - 1) : .5, dx = d[0] - A[0], dy = d[1] - A[1], b = (i - md) * .1, C = [(A[0] + d[0]) / 2 - dy * b, (A[1] + d[1]) / 2 + dx * b * .5]; return { d, i, N, go: .6 + o * .14, to: 1.16 + o * .14, end: 4.6 + (1 - o) * .26, left: d[0] <= A[0], path: u => { const p = (1 - u) ** 2, q = 2 * u * (1 - u), r = u * u; return [A[0] * p + C[0] * q + d[0] * r, A[1] * p + C[1] * q + d[1] * r]; } }; });
   }
-  const LURE = [3, 2.4]; // 옷자락 동그라미의 가로·세로 반지름(칸). 적을 홀리는 범위와 같다
+  const LURE = [3.7, 2.9]; // 옷자락 동그라미의 가로·세로 반지름(칸). 적을 홀리는 범위와 같다
   const CLOTH = [[-12, -7], [0, -10], [12, -5], [9, 8], [-2, 4], [-11, 9]], SASH = [[-15, -3], [-4, -5], [5, -1], [16, -4], [14, 3], [4, 6], [-5, 2], [-15, 5]];
   const scraps = (c, x, y, n, sd, cnt = 13) => { // 붉은 옷 조각과 파란 허리띠 조각
     const L = .62, A = [], B = [], G = []; if (n < 0 || n > L) return; const q = n / L;
