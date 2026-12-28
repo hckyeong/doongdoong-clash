@@ -1,0 +1,27 @@
+# 원본 그림(45MB). 웹에서는 concept/web 의 작은 그림만 쓴다
+/concept/*.png
+
+# 처음에 버린 기획
+/보관_꽁무니로켓/
+
+# 쓰지 않고 출처도 적어 두지 않은 유물 사진
+/concept/web/photo_armor.webp
+/concept/web/photo_bow.webp
+/concept/web/photo_cannon.webp
+/concept/web/photo_panok.webp
+/concept/web/photo_shield.webp
+
+# 예전 방식의 기획안과 거기에만 쓴 그림
+/기획안.html
+/기획안.md
+/concept/web/photo_jangchang.webp
+
+# 컴퓨터가 만드는 파일
+node_modules/
+.env*
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log

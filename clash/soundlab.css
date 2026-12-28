@@ -1,0 +1,23 @@
+#soundlab{max-width:1000px;margin:auto;color:var(--ink)}
+#soundlab>p{margin:8px 0 18px}
+#soundlab .sl-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+#soundlab :is(button,select,.sl-panel){border:3px solid var(--ink);border-radius:16px;background:white;color:inherit}
+#soundlab :is(button,select){font:18px/1.2 Jua,"Malgun Gothic",sans-serif;min-height:44px;min-width:44px;padding:6px 9px;cursor:pointer;word-break:keep-all;overflow-wrap:anywhere}
+#soundlab select{width:100%;background:var(--pale)}
+#soundlab .sl-keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,118px),1fr));gap:7px;margin-top:10px}
+#soundlab button[aria-pressed=true]{background:var(--gold)}
+#soundlab button:focus-visible,#soundlab select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#soundlab .sl-panel{background:var(--pale);padding:18px;box-shadow:0 4px var(--ink)}
+#soundlab .sl-level,#soundlab .sl-row{display:flex;align-items:center;gap:8px;margin-top:10px}
+#soundlab .sl-level b{margin-right:auto}
+#soundlab .sl-row b{width:5em}
+#soundlab canvas{flex:1;width:0;height:36px}
+#soundlab .sl-row button{width:64px}
+#soundlab .sl-muted canvas,#soundlab button:disabled{opacity:.35}
+#soundlab .sl-play{width:100%;margin-top:16px;background:var(--blue);color:white;font-size:21px}
+@media(max-width:720px){
+ #soundlab .sl-grid{grid-template-columns:1fr;gap:14px}
+ #soundlab .sl-panel{padding:12px}
+ #soundlab .sl-keys{grid-template-columns:repeat(3,1fr)}
+ #soundlab .sl-keys button{font-size:16px;padding:5px 2px}
+}

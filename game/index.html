@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>둥둥 쾅! 조선 수비대</title>
+<!-- 게임만 따로 여는 화면. 더블클릭으로 연다. 그림과 스크립트 주소는 모두 프로젝트 폴더가 기준이다 -->
+<base href="../">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600&family=Jua&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="game/play.css">
+<link rel="stylesheet" href="game/skill.css">
+<style>
+:root{--ink:#1a2140;--soft:#4c5678;--sky:#2cc0f2;--pale:#e6f7fe;--blue:#1f5be0;--red:#d2322b;--gold:#ffc42e;--line:#c9dbe8;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--sky);color:var(--ink);font:16px/1.6 "IBM Plex Sans KR","Malgun Gothic",sans-serif;word-break:keep-all}
+h1,h2,h3{font-family:Jua,"Malgun Gothic",sans-serif;font-weight:400;line-height:1.2;margin:0}p,ol{margin:0}
+:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+section{padding:12px max(16px,calc((100% - 1200px)/2)) 24px}
+#play{min-height:100svh}
+h1{font-size:34px;color:#fff;-webkit-text-stroke:7px var(--ink);paint-order:stroke fill;text-align:center;text-shadow:0 3px 0 var(--ink)}h1 span{color:var(--gold)}
+h2{font-size:28px}
+.btn{min-height:44px;padding:8px 16px;border:3px solid var(--ink);border-radius:14px;background:#fff;color:var(--ink);font:600 15px "IBM Plex Sans KR","Malgun Gothic",sans-serif;cursor:pointer}.btn.on{background:var(--gold)}
+.tool{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:20px}
+#play .pl{margin-top:8px;max-width:min(100%,calc((100svh - 372px)*16/9))}
+#skill{background:#fff;padding-block:36px 48px}
+</style>
+<script defer src="lib/three.min.js"></script>
+<script defer src="game/toonkit.js"></script>
+<script defer src="game/maps.js"></script>
+<script defer src="game/core.js"></script>
+<script defer src="game/world3d.js"></script>
+<script defer src="game/models_units.js"></script>
+<script defer src="game/models_heroes.js"></script>
+<script defer src="game/models_foes.js"></script>
+<script defer src="game/models_bosses.js"></script>
+<script defer src="game/fx_joseon.js"></script>
+<script defer src="game/fx_japan.js"></script>
+<script defer src="game/stage3d.js"></script>
+<script defer src="game/skillbox.js"></script>
+<script defer src="game/relics.js"></script>
+<script defer src="game/play.js"></script>
+<script defer src="game/skillplayer.js"></script>
+</head>
+<body>
+<section id="play">
+<h1>둥둥 쾅! <span>조선 수비대</span></h1>
+<div class="pl pl-wait" id="pl" data-self>
+  <div class="pl-tabs"></div>
+  <div class="pl-screen"><canvas class="pl-cv" width="960" height="540" tabindex="0" role="application" aria-label="게임 화면. 숫자 키로 카드를 고르고 화살표로 자리를 옮긴 뒤 Enter로 놓는다. 스페이스 키로 북을 친다"></canvas><p class="pl-hint" aria-live="polite" hidden></p></div>
+  <div class="pl-bar">
+    <div class="pl-heroes"></div>
+    <div class="pl-mid"><div class="pl-foodline">군량<div class="pl-food" role="img"></div></div><div class="pl-cards"></div></div>
+    <div><button class="pl-drum" type="button"><span>북</span></button><span class="pl-fires">불꽃 0개</span></div>
+  </div>
+  <div class="pl-end" hidden></div>
+</div>
+<div class="tool"><button class="btn pl-self" type="button">이 스테이지 처음부터</button><button class="btn pl-auto" type="button">스스로 싸우기</button><button class="btn pl-fast" type="button">3배 빠르게</button><button class="btn pl-stop" type="button">멈춤</button><button class="btn pl-snd" type="button">소리 켜기</button><button class="btn pl-big" type="button">크게 보기</button></div>
+</section>
+<section id="skill">
+<h2>스킬 연습장</h2>
+<p>장수를 고르면 고유 스킬이 나온다. 시간 막대를 끌어 장면을 앞뒤로 돌려 본다.</p>
+<div id="fxplayer"></div>
+</section>
+</body>
+</html>
