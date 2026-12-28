@@ -128,7 +128,7 @@
   // 그리는 크기: 컴퓨터는 1920×1080(더 큰 화면이면 2560×1440까지), 폰은 화면 비율 그대로 높이 720. 느린 기기에서는 loop가 scale을 낮춘다
   function size() {
     const on = k => document.documentElement.classList.contains(k), full = on('wide-play'), w = cv.clientWidth || 960, h = full && cv.clientHeight || w * 9 / 16, H2 = Math.round(Math.max(360, (on('wide') ? 720 : cl(h * (devicePixelRatio || 1), 1080, 1440)) * scale)), W2 = Math.round(H2 * w / h); if (cv.width !== W2 || cv.height !== H2) { cv.width = W2; cv.height = H2; }
-    if (!V) return; const f = full ? V.fit(w, h, (parseFloat(getComputedStyle($('.cl-food')).left) || 6) - 6) : V.fit(); root.style.setProperty('--u', f.u + 'px'); root.style.setProperty('--ox', f.x + 'px'); root.style.setProperty('--lw', w - f.x - f.u * 952 > 118 ? '114px' : '0px');
+    if (!V) return; const f = full ? V.fit(w, h, { l: $('.cl-food').offsetLeft - 6, r: $('.cl-gens').offsetLeft - 4, b: $('.cl-cards').offsetTop - 12 }) : V.fit(); root.style.setProperty('--u', f.u + 'px'); root.style.setProperty('--ox', f.x + 'px'); root.style.setProperty('--lw', h > 345 && w - f.x - f.u * 952 > 118 ? '114px' : '0px');
   }
   function loop(now) { raf = requestAnimationFrame(loop); const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now; sum += dt; if (++cnt === 50) { if (sum / cnt > 1 / 45 && scale > 0.55 && !queue.length) { scale *= 0.8; size(); if (scale < 0.65) V.soft = true; } sum = cnt = 0; } acc = Math.min(0.1, acc + dt); while (acc >= 1 / 60) { acc -= 1 / 60; V.T += 1 / 60; step(1 / 60); } V.draw(g); ui(); if (cnt % 8 === 0) idle(); }
   let hold = 0; // 폰 가로 화면(wide.js)이 멈춘다. 1은 메뉴, 2는 게임에서 나감

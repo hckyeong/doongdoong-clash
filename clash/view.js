@@ -14,7 +14,7 @@ const CLASHVIEW = (() => {
     if (S.sun) { const [x, y, r, a, b] = S.sun; for (const [k, col] of [[1.7, 'rgba(255,226,140,.35)'], [1.3, 'rgba(255,226,140,.5)'], [1, b], [0.8, a]]) { c.beginPath(); c.arc(x, y, r * k, 0, 7); c.fillStyle = col; c.fill(); } }
     c.lineWidth = 7; c.strokeStyle = INK; for (const [x, y, s] of [[470, 240, 0.62], [880, 200, 0.8], [1230, 265, 0.55], [1560, 215, 0.7]]) { c.beginPath(); c.moveTo(x - 90 * s, y + 24 * s); c.bezierCurveTo(x - 120 * s, y - 18 * s, x - 60 * s, y - 34 * s, x - 46 * s, y - 20 * s); c.bezierCurveTo(x - 30 * s, y - 66 * s, x + 34 * s, y - 60 * s, x + 38 * s, y - 22 * s); c.bezierCurveTo(x + 70 * s, y - 40 * s, x + 118 * s, y - 14 * s, x + 90 * s, y + 24 * s); c.closePath(); c.fillStyle = '#fff'; c.fill(); }
     for (const [col, h, amp, sd] of S.hills) { c.beginPath(); c.moveTo(-10, H + 10); for (let x = -10; x <= W + 10; x += 8) c.lineTo(x, H - h * H - amp * (0.6 * sin(x / 190 + sd) + 0.4 * sin(x / 83 + sd * 2))); c.lineTo(W + 10, H + 10); c.closePath(); c.fillStyle = col; c.fill(); c.lineWidth = 6; c.strokeStyle = INK; c.stroke(); }
-    const t = new THREE.CanvasTexture(cv); t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.wrapS = THREE.MirroredRepeatWrapping; t.repeat.x = 2; const w = 66, h = w * H / W, q = new THREE.Mesh(new THREE.PlaneGeometry(w * 2, h), new THREE.MeshBasicMaterial({ map: t })); q.position.set(w / 2, h / 2 - 0.9, id === 'sea1' ? -21 : -17.5); q.userData.keep = true; q.renderOrder = -2; return q; };
+    const t = new THREE.CanvasTexture(cv); t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.wrapS = THREE.MirroredRepeatWrapping; t.repeat.x = 3; t.offset.x = -1; const w = 66, h = w * H / W, q = new THREE.Mesh(new THREE.PlaneGeometry(w * 3, h), new THREE.MeshBasicMaterial({ map: t })); q.position.set(0, h / 2 - 0.9, id === 'sea1' ? -21 : -17.5); q.userData.keep = true; q.renderOrder = -2; return q; };
 
   // 단계와 상태에 맞는 모형 이름. 아직 없는 모형이면 1단계로 대신한다
   let NOW = 0; const lvOf = u => u.lvAt > NOW ? u.lv0 : u.lv || 1;   // 강화 이펙트가 덮는 순간에 모습이 바뀐다
@@ -39,6 +39,7 @@ const CLASHVIEW = (() => {
     hook: { at: () => [2.3], put: c => c.hooks.map(h => ['foam', h.x0, h.z0, h.u.x, h.u.z, 0.6]) }, stab: { at: () => [1.88], put: c => [['gash', c.x + 1, c.z, c.x + c.d.len, c.z, 0.55]] }, clog: { at: c => c.spots.map((s, i) => c.d.pre + 0.4 * i), put: (c, i) => [['crater', c.spots[i].x, c.spots[i].z, c.spots[i].r]] },
     waki: { at: () => [2.2], put: c => [-2.6, 0.8, 4].map(z => ['foam', c.x + 1, z, c.x + 9, z, 0.6]) }, todo: { at: () => [1.95], put: (c, i, g) => g.men.filter(u => u.why === 'mochi').slice(0, 3).map(u => ['goo', u.x, u.z, 1.2]) }, kuroda: { at: () => [2.1], put: c => [['hoof', c.x, c.z, c.e.x, c.e.z, 1]] }, kato: { at: () => [2.9], put: c => [['hoof', c.x + 1, c.z, XR - 1, c.z, 0.8]] }, hide: { at: () => [2.2, 3], put: (c, i) => [['leaf', c.x + 2.6 - i * 4, c.z + 1.6 - i * 2.6, 1.8]] } };
 
+  const FRONT = h => cl(h * 1.33, 455, 515);   // 폰에서 아래 카드보다 위에 두는 싸움터의 높이(540 가운데). 맨 앞줄 병사의 발은 433. 낮은 화면에서는 덜 물러난다
   class View extends STAGE3D.View {
     reset() { this.bfs = []; this.scars = []; super.reset(); this.shout = null; NOW = 0; this.note = []; this.mine = []; this.fs = { '-1': { a: -9, b: -9, c: -9, hit: -9, up: -9 }, 1: { a: -9, b: -9, c: -9, hit: -9, up: -9 } }; if (this.men) for (const sq of this.men.values()) sq.raft && this.act.remove(sq.raft); this.men = new Map(); this.q = []; this.event = null; }
     stage(id) {
@@ -47,14 +48,18 @@ const CLASHVIEW = (() => {
       this.scene.add(this.back = sky(id)); this.dirt = id === 'land1' ? trampled() : new THREE.Group(); this.scene.add(this.dirt); const w = this.world; this.paths = [makePath([[XL, Z0], [XR, Z0]])]; this.lanes = [this.laneAt(Z0)]; this.hp = px(XR - 0.4, 0, Z0);
       this.build(1, 1); this.build(-1, 1); this.y0 = px(0, w.laneY, ZA)[1]; this.y1 = px(0, w.laneY, ZB)[1];
     }
-    // 폰에서는 화면 비율대로 창을 넓힌다. 싸움터(960×540)는 왼쪽에 두고 남는 폭은 오른쪽 풍경으로 채운다. left: 왼쪽 노치의 폭
-    fit(w, h, left = 0) {
-      if (!w) { this.frame = this.lens = null; return { u: 1, x: 0 }; } const a = w / h, F = a > VW / VH ? { x: 0, y: 0, w: VH * a, h: VH } : { x: 0, y: 0, w: VW, h: VW / a }, u = w / F.w; F.x = min(F.w - VW, left / u);
-      const c = this.lens = STAGE3D.cam.clone(); c.setViewOffset(VW, VH, -F.x, -F.y, F.w, F.h); this.frame = F; return { u, x: F.x * u };
+    // 폰에서는 두 겹으로 나눈다. 위쪽 막대와 글자(top)는 화면 높이에 맞추고, 싸움터(frame)는 카메라를 뒤로 빼서 단추가 없는 자리에 넣는다. 단추 밑은 풍경이 채운다
+    // l: 왼쪽 노치의 폭, r: 오른쪽 단추가 시작하는 곳, b: 아래 카드가 시작하는 곳(px)
+    fit(w, h, { l = 0, r = w, b = h } = {}) {
+      if (!w) { this.frame = this.top = this.lens = null; return { u: 1, x: 0 }; } const a = w / h, H = a > VW / VH ? { x: 0, y: 0, w: VH * a, h: VH } : { x: 0, y: 0, w: VW, h: VW / a }, u = w / H.w; H.x = min(H.w - VW, l / u); this.top = H;
+      const v = min((r - l) / VW, b / FRONT(h)), F = this.frame = { x: (l + (r - l - VW * v) * 0.72) / v, y: 0, w: w / v, h: h / v }, c = this.lens = STAGE3D.cam.clone(); c.setViewOffset(VW, VH, -F.x, -F.y, F.w, F.h); return { u, x: H.x * u };
     }
+    // 싸움터 좌표로 그리던 붓을 위쪽 막대의 좌표로 잠깐 옮긴다
+    upon(c, draw) { const F = this.frame, H = this.top; if (!F) return draw(); c.save(); c.translate(-F.x, -F.y); c.scale(F.w / H.w, F.w / H.w); c.translate(H.x, H.y); draw(); c.restore(); }
     // 화면을 통째로 쓰는 그림(필살기, 가위바위보)은 가운데에 원래 크기로 두고, 양옆 남는 곳은 맨 끝 줄을 늘여 속도선처럼 채운다
-    full(c, draw) {
-      const F = this.frame; if (!F || F.w <= VW) return draw(c); const s = c.getTransform().a, w = Math.ceil(VW * s), h = Math.ceil(VH * s), o = this.off || (this.off = document.createElement('canvas')), g = o.getContext('2d'); if (o.width !== w || o.height !== h) { o.width = w; o.height = h; }
+    full(c, draw) { this.upon(c, () => this.wide(c, draw)); }
+    wide(c, draw) {
+      const F = this.top; if (!F || F.w <= VW) return draw(c); const s = c.getTransform().a, w = Math.ceil(VW * s), h = Math.ceil(VH * s), o = this.off || (this.off = document.createElement('canvas')), g = o.getContext('2d'); if (o.width !== w || o.height !== h) { o.width = w; o.height = h; }
       g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, w, h); g.setTransform(s, 0, 0, s, 0, 0); g.save(); draw(g); g.restore();
       const x = (F.w - VW) / 2, L = -F.x; c.drawImage(o, L + x, 0, VW, VH); c.drawImage(o, 1, 0, 2, h, L, 0, x + 0.6, VH); c.drawImage(o, w - 4, 0, 2, h, L + x + VW - 0.6, 0, x + 0.6, VH);
     }
@@ -181,10 +186,10 @@ const CLASHVIEW = (() => {
       const { c, T } = this, t = g.t; super.above(g, E, L, o); for (const q of this.q) if (!q.under) { c.save(); q.draw(c, t - q.b); c.restore(); }
       for (const [l, col] of [[E.foes, '#ff8a6a'], [E.units, GOLD]]) for (const v of l) { const n = lvOf(v.e); if (n > 1 && (v.e.hero || v.e.d.boss || t - (v.e.lvAt ?? -9) < 2.5)) for (let i = 0; i < n; i++) star5(c, v.x + (i - (n - 1) / 2) * 13, v.y + 12, 6, 0, col, 2); }
       for (const v of E.units) if (v.e.hero) { const w = 58, x = v.x - w / 2, y = v.y - v.h - 16; c.fillStyle = INK; c.fillRect(x - 3, y - 3, w + 6, 13); c.fillStyle = '#fff'; c.fillRect(x, y, w, 7); c.fillStyle = '#3f8cff'; c.fillRect(x, y, w * cl(v.e.hp / v.e.max), 7); v.e.sk.forEach((s, i) => { if (!v.e.hl[i + 1]) return; const k = cl(1 - s / v.e.hero.sk[i].cool), X = v.x - 9 + i * 18; c.beginPath(); c.arc(X, y - 11, 7, 0, 7); c.fillStyle = INK; c.fill(); c.beginPath(); c.moveTo(X, y - 11); c.arc(X, y - 11, 5, -PI / 2, -PI / 2 + k * PI * 2); c.closePath(); c.fillStyle = k >= 1 ? GOLD : i ? '#ff8a5c' : '#8ceaf4'; c.fill(); }); }
-      if (!this.event) this.hud(g); const sh = this.shout; if (sh && !this.event) { const a = t - sh.b, k = a / 2.2; if (k < 0 || k > 1) this.shout = null; else { c.globalAlpha = min(1, (1 - k) * 4); text(c, sh.s, VW / 2, 134 - k * 8, 46 * (a < 0.12 ? 0.6 + a / 0.12 * 0.55 : a < 0.2 ? 1.15 - (a - 0.12) / 0.08 * 0.15 : 1), sh.col || GOLD, 9); c.globalAlpha = 1; } }
+      if (!this.event) { this.upon(c, () => this.hud(g)); this.heads(g); } const sh = this.shout; if (sh && !this.event) this.upon(c, () => { const a = t - sh.b, k = a / 2.2; if (k < 0 || k > 1) this.shout = null; else { c.globalAlpha = min(1, (1 - k) * 4); text(c, sh.s, VW / 2, 134 - k * 8, 46 * (a < 0.12 ? 0.6 + a / 0.12 * 0.55 : a < 0.2 ? 1.15 - (a - 0.12) / 0.08 * 0.15 : 1), sh.col || GOLD, 9); c.globalAlpha = 1; } });
       const v = this.event; if (v) { const q = T - v.b; if (q > v.d) this.event = null; else if (q >= 0) this.full(c, k => v.F.draw(k, q, v.a)); } if (this.band) this.full(c, k => this.bandDraw(k));
     }
-    // 위쪽 막대, 전세 막대, 대장 머리 위 표시
+    // 위쪽 막대, 전세 막대, 강해진 병사 알림
     hud(g) {
       const { c } = this, E = null; const bar = (x, v, name, col, al, lock, lv) => { const w = 236, X = al === 'left' ? x : x - w; c.fillStyle = INK; c.beginPath(); c.roundRect(X - 4, 38, w + 8, 24, 12); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.roundRect(X, 42, w, 16, 8); c.fill(); if (v > 0) { c.save(); c.beginPath(); c.roundRect(X, 42, w, 16, 8); c.clip(); c.fillStyle = col; c.fillRect(al === 'left' ? X : X + w * (1 - v), 42, w * v, 16); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(X, 44, w, 4); if (lock) { c.fillStyle = INK; c.fillRect(X + w * lock - 1.5, 42, 3, 16); } c.restore(); } text(c, name, x, 30, 24, '#fff', 6, al); const n0 = al === 'left' ? x + 104 : x - 104; for (let i = 0; i < lv; i++) star5(c, n0 + (al === 'left' ? 1 : -1) * i * 21, 21, 10, 0, al === 'left' ? '#ff8a6a' : GOLD, 3); };
       bar(22, g.base / g.baseMax, '적 진영', '#ff5a4d', 'left', g.guard ? CLASH.C.boss.guard : 0, g.own.foeFort); bar(VW - 22, g.castle / g.castleMax, '우리 성', '#3f8cff', 'right', 0, g.own.fort);
@@ -198,12 +203,16 @@ const CLASHVIEW = (() => {
       this.note = this.note.filter(q => g.t - q.b < 2.8); this.note.forEach((q, i) => { const a = g.t - q.b, k = a < 0.25 ? 1 - (1 - a / 0.25) ** 3 : a > 2.5 ? 1 - (a - 2.5) / 0.3 : 1, x = 14 - (1 - k) * 330, y = (ups.length ? 178 : 132) + i * 58, d = q.gen ? { name: '일본 장수' } : CLASH.C.foes[q.id], im = snap(HAS(q.id + q.lv) ? q.id + q.lv : q.id), s = min(42 / im.height, 50 / im.width); c.lineWidth = 4; c.strokeStyle = INK; c.fillStyle = '#ffe1db'; c.beginPath(); c.roundRect(x, y, 246, 50, 14); c.fill(); c.stroke(); c.drawImage(im, x + 32 - im.width * s / 2, y + 25 - im.height * s / 2, im.width * s, im.height * s); text(c, `${d.name} ${q.lv}단계!`, x + 64, y + 33, 23, '#fff', 6, 'left'); });
       // 자동사냥 때 우리가 무엇을 강화했는지 오른쪽에 알린다
       this.mine = this.mine.filter(q => g.t - q.b < 2.4 && g.t >= q.b); this.mine.forEach((q, i) => { const a = g.t - q.b, k = a < 0.25 ? 1 - (1 - a / 0.25) ** 3 : a > 2.1 ? 1 - (a - 2.1) / 0.3 : 1, w = 232, x = VW - 14 - w + (1 - k) * 320, y = 78 + i * 56, im = snap(q.id, true), s = min(42 / im.height, 50 / im.width); c.lineWidth = 4; c.strokeStyle = INK; c.fillStyle = '#d9e8ff'; c.beginPath(); c.roundRect(x, y, w, 48, 14); c.fill(); c.stroke(); c.drawImage(im, x + 32 - im.width * s / 2, y + 24 - im.height * s / 2, im.width * s, im.height * s); text(c, q.s, x + 64, y + 32, 23, '#fff', 6, 'left'); });
+    }
+    // 일본 장수 머리 위 표시. 카메라를 뒤로 뺀 만큼 키워서 글자 크기를 지킨다
+    heads(g) {
+      const { c } = this, K = this.frame ? this.frame.w / this.top.w : 1;
       for (const b of g.bosses) if (!b.dead && !this.bfs.some(f => f.e === b) && !(b.pre > 0)) { const [x, y] = this.at(b), y1 = max(y - TALL[b.id] * UP * TX - 14, 74); c.fillStyle = INK; c.fillRect(x - 41, y1, 82, 12); c.fillStyle = '#fff'; c.fillRect(x - 38, y1 + 3, 76, 6); c.fillStyle = '#ff5a4d'; c.fillRect(x - 38, y1 + 3, 76 * cl(b.hp / b.max), 6); }
       // 스킬이 가장 먼저 나갈 장수 머리 위: 남은 시간과 무엇으로 막는지
-      const b = g.boss; if (b && !b.dead && b.sk < 6.5 && !this.bfs.some(f => f.e === b) && !this.band && !(b.pre > 0)) { const [x0, y] = this.at(b), x = cl(x0, 118, 842), y1 = max(y - TALL[b.id] * UP * TX - 20, 146), block = !!CFG.bossSkill[b.skill], [id, N] = b.d.need, n = block ? N : 1, have = block ? min(n, g.have(b)) : g.men.some(m => m.hero && m.d.heal === undefined && m.sk[1] <= 0) ? 1 : 0, k = cl(1 - b.sk / b.sk0), w = 62 + n * 46;
+      const b = g.boss; if (b && !b.dead && b.sk < 6.5 && !this.bfs.some(f => f.e === b) && !this.band && !(b.pre > 0)) { const [x0, y] = this.at(b), x = cl(x0, 118, 842), y1 = max(y - TALL[b.id] * UP * TX - 20, 146), block = !!CFG.bossSkill[b.skill], [id, N] = b.d.need, n = block ? N : 1, have = block ? min(n, g.have(b)) : g.men.some(m => m.hero && m.d.heal === undefined && m.sk[1] <= 0) ? 1 : 0, k = cl(1 - b.sk / b.sk0), w = 62 + n * 46; c.save(); c.translate(x, y1); c.scale(K, K); c.translate(-x, -y1);
         c.lineWidth = 4; c.strokeStyle = INK; c.fillStyle = have >= n ? '#ffe39a' : '#fff'; c.beginPath(); c.roundRect(x - w / 2, y1 - 56, w, 50, 14); c.fill(); c.stroke();
         c.beginPath(); c.arc(x - w / 2 + 28, y1 - 31, 17, 0, 7); c.fillStyle = '#ffd3cc'; c.fill(); c.beginPath(); c.moveTo(x - w / 2 + 28, y1 - 31); c.arc(x - w / 2 + 28, y1 - 31, 17, -PI / 2, -PI / 2 + k * PI * 2); c.closePath(); c.fillStyle = '#e0291f'; c.fill(); c.beginPath(); c.arc(x - w / 2 + 28, y1 - 31, 17, 0, 7); c.lineWidth = 3; c.stroke(); text(c, '!', x - w / 2 + 28, y1 - 22, 25, '#fff', 5);
-        const best = g.men.filter(m => m.hero && m.d.heal === undefined).sort((p, q) => p.sk[1] - q.sk[1])[0], im = snap(block ? id : best ? best.id : g.S.heroes[0], true); for (let i = 0; i < n; i++) { const X = x - w / 2 + 72 + i * 46, s = min(40 / im.height, 42 / im.width); c.globalAlpha = i < have ? 1 : 0.28; c.drawImage(im, X - im.width * s / 2, y1 - 31 - im.height * s / 2, im.width * s, im.height * s); c.globalAlpha = 1; if (i < have) { c.beginPath(); c.moveTo(X + 6, y1 - 20); c.lineTo(X + 12, y1 - 13); c.lineTo(X + 22, y1 - 27); c.lineWidth = 9; c.lineCap = c.lineJoin = 'round'; c.strokeStyle = INK; c.stroke(); c.lineWidth = 4.5; c.strokeStyle = '#5fdc6a'; c.stroke(); } } }
+        const best = g.men.filter(m => m.hero && m.d.heal === undefined).sort((p, q) => p.sk[1] - q.sk[1])[0], im = snap(block ? id : best ? best.id : g.S.heroes[0], true); for (let i = 0; i < n; i++) { const X = x - w / 2 + 72 + i * 46, s = min(40 / im.height, 42 / im.width); c.globalAlpha = i < have ? 1 : 0.28; c.drawImage(im, X - im.width * s / 2, y1 - 31 - im.height * s / 2, im.width * s, im.height * s); c.globalAlpha = 1; if (i < have) { c.beginPath(); c.moveTo(X + 6, y1 - 20); c.lineTo(X + 12, y1 - 13); c.lineTo(X + 22, y1 - 27); c.lineWidth = 9; c.lineCap = c.lineJoin = 'round'; c.strokeStyle = INK; c.stroke(); c.lineWidth = 4.5; c.strokeStyle = '#5fdc6a'; c.stroke(); } } c.restore(); }
     }
     bandDraw(c) {
       const T = this.T;
