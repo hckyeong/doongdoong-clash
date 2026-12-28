@@ -164,7 +164,7 @@ const WORLD3D = (() => {
         float li=sin(t*(.5+h2*.4)+h*40.); if(li<=0.) return vec2(0.); vec2 l=(g-id-.5)*cell-vec2((h2-.5)*.6+li*.12,(fract(h*37.)-.5)*.7*cell.y); float w=cell.x*(.24+.14*h2),u=abs(l.x)/w; if(u>1.) return vec2(0.);
         float y=l.y-.3*w*(1.-(1.-u)*(1.-u))*.8, k=(1.-u)*smoothstep(0.,.5,li); return vec2(in_(abs(y)-.115*sqrt(k)*min(1.,w)),in_(max(-y,y-.34*k*w))); }
       void main(){
-        vec4 F=texture2D(field,(p+vec2(24.,20.))/vec2(48.,38.)); float ld=F.r*3.,sd=F.g*3.,rd=F.b;
+        vec4 F=texture2D(field,(p+vec2(34.,20.))/vec2(58.,38.)); float ld=F.r*3.,sd=F.g*3.,rd=F.b;
         float a=N(vec2(p.x*.38+t*.10,p.y*1.15-t*.06))*.62+N(vec2(p.x*.95-t*.16,p.y*2.7+t*.09))*.38;
         vec3 c=mix(C[1],C[0],in_(a-.40)); c=mix(C[2],c,in_(a-.63));
         float wild=in_(HW+.42-ld)*in_(.45-sd)*in_(.55-rd);
@@ -190,7 +190,7 @@ const WORLD3D = (() => {
         c=mix(c,C[7],in_(rd-.13-.05*sin(p.x*9.+t*2.)*sin(p.y*9.-t*1.6)));
         for(int i=0;i<NL;i++){ vec2 q=p-lamp[i].xy; q.x+=.12*sin(p.y*8.+t*2.); float g=length(q*vec2(1.2,.75)); float fl=.94+.06*sin(t*7.+lamp[i].x*5.); c=mix(c,C[8],.26*in_(g-1.5*fl*lamp[i].z)); c=mix(c,C[8],.36*in_(g-.85*fl*lamp[i].z)); }
         c*=mix(.62,1.,getShadowMask()); gl_FragColor=vec4(c,1.); }` }); mat.uniforms.field.value = o.field; return mat; };
-  const field = (ld, sd, rd) => { const W = 576, H = 456, d = new Uint8Array(W * H * 4); for (let j = 0, q = 0; j < H; j++) for (let i = 0; i < W; i++, q += 4) { const x = (i + 0.5) / W * 48 - 24, z = (j + 0.5) / H * 38 - 20; d[q] = clamp(ld(x, z) / 3, 0, 1) * 255; d[q + 1] = clamp(sd(x, z) / 3, 0, 1) * 255; d[q + 2] = clamp(rd(x, z), 0, 1) * 255; d[q + 3] = 255; } const t = new THREE.DataTexture(d, W, H, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; };
+  const field = (ld, sd, rd) => { const W = 696, H = 456, d = new Uint8Array(W * H * 4); for (let j = 0, q = 0; j < H; j++) for (let i = 0; i < W; i++, q += 4) { const x = (i + 0.5) / W * 58 - 34, z = (j + 0.5) / H * 38 - 20; d[q] = clamp(ld(x, z) / 3, 0, 1) * 255; d[q + 1] = clamp(sd(x, z) / 3, 0, 1) * 255; d[q + 2] = clamp(rd(x, z), 0, 1) * 255; d[q + 3] = 255; } const t = new THREE.DataTexture(d, W, H, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; };
 
   // ---------- 스테이지별 색과 빛 ----------
   const S = {
