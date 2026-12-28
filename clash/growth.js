@@ -1,28 +1,35 @@
-// 적의 힘, 모은 별, 뽑은 장수, 남은 뽑기, 고른 장수, 모은 유물. 강화는 싸움 중에만 하고 판이 끝나면 사라지므로 여기에는 남기지 않는다. 저장이 막힌 곳에서는 그 자리에서만 기억한다.
+// 적의 힘, 모은 별, 뽑은 장수, 남은 뽑기, 고른 장수, 모은 유물, 열린 전투. 강화는 싸움 중에만 하고 판이 끝나면 사라지므로 여기에는 남기지 않는다. 저장이 막힌 곳에서는 그 자리에서만 기억한다.
 const GROWTH = (() => {
-  const KEY = 'doongdoong-clash-3', base = () => ({ hard: 2, help: 0, best: {}, team: {}, got: { sea: [], land: [] }, pull: { sea: 1, land: 1 } }), GO = location.hash; let s = base();   // 처음 온 사람에게 바다와 육지에서 한 번씩 뽑게 해 준다
+  // best: '전투+힘'마다 가장 좋은 별(sea12 = 옥포 해전 보통), out: 이 전투의 장수를 일부러 뺀 전투
+  const KEY = 'doongdoong-clash-3', base = () => ({ hard: 2, help: 0, best: {}, team: {}, out: {}, got: { sea: [], land: [] }, pull: { sea: 1, land: 1 } }), GO = location.hash; let s = base();   // 처음 온 사람에게 바다와 육지에서 한 번씩 뽑게 해 준다
   if (/\bnew\b/.test(GO)) try { localStorage.removeItem(KEY); } catch { }   // 시연용. 주소 끝에 #new를 붙이면 열 때마다 처음부터 시작한다
   try { const v = JSON.parse(localStorage.getItem(KEY)); if (v?.best) { s = { ...base(), ...v }; if (!v.pull) { s.team = {}; for (const k in v.best) s.pull[k.startsWith('sea') ? 'sea' : 'land']++; } } } catch { }   // 뽑기가 없던 때의 기록은 이긴 판마다 한 번씩 뽑게 해 준다
   // 맨 앞 장수는 처음부터 있고 나머지는 뽑아야 온다. 이기면 한 번, 별 셋이면 두 번 뽑는다. 아직 없는 장수만 똑같은 확률로 나오므로 꽝도 겹침도 없다
   const ALL = { sea: ['yi', 'eo', 'na', 'jeongun', 'gwonjun', 'jeonggeol'], land: ['gwak', 'gwon', 'samyeong', 'simin', 'deok', 'munbu', 'heojun'] }, MAX = 3;
-  const every = /\ball\b/.test(GO);   // 시연용. 주소 끝에 #all을 붙이면 장수가 모두 열려 있다. 저장은 바꾸지 않는다
-  const side = id => id.startsWith('sea') ? 'sea' : 'land', best = k => s.best[k] || 0, stars = id => Object.keys(s.best).filter(k => side(k) === side(id)).reduce((a, k) => a + s.best[k], 0);
-  const roster = id => ALL[side(id)].map((h, i) => ({ h, open: every || !i || s.got[side(id)].includes(h) })), shut = id => roster(id).filter(r => !r.open).map(r => r.h), pulls = id => Math.min(s.pull[side(id)], shut(id).length), save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { } }, all = Object.keys(CLASH.C.stages).length * 9;
-  // 고른 장수. 아직 고른 적이 없으면 열린 차례대로 셋까지
-  function team(id, l) { const k = side(id), ok = roster(id).filter(r => r.open).map(r => r.h); if (l) { s.team[k] = l.slice(0, MAX); save(); } const t = (s.team[k] || ok).filter(h => ok.includes(h)).slice(0, MAX); return t.length ? t : ok.slice(0, 1); }
-  function pull(id) {
-    const k = side(id), l = shut(id); if (!pulls(id)) return null; const h = l[Math.floor(Math.random() * l.length)], t = s.team[k]; s.pull[k]--; s.got[k].push(h); if (t && t.length < MAX) t.push(h); save(); return h;   // 빈자리가 있으면 바로 함께 간다
+  const every = /\ball\b/.test(GO);   // 시연용. 주소 끝에 #all을 붙이면 전투와 장수가 모두 열려 있다. 저장은 바꾸지 않는다
+  const side = id => id.startsWith('sea') ? 'sea' : 'land', best = k => s.best[k] || 0, lead = id => STAGES[id].lead, save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { } }, all = ROAD.length * 9;
+  // 전투는 차례대로 열린다. metal: 이긴 가장 센 힘(0 아직, 1 쉬움, 2 보통, 3 어려움), stars3: 그 힘에서 받은 별
+  const metal = id => [3, 2, 1].find(h => best(id + h)) || 0, stars3 = id => best(id + metal(id)), won = id => metal(id) > 0, open = id => { const i = ROAD.indexOf(id); return every || i === 0 || won(id) || (i > 0 && won(ROAD[i - 1])); }, next = () => ROAD.find(id => !won(id)) || ROAD[ROAD.length - 1];
+  // open: 내 장수, lend: 아직 뽑지 않았지만 이 전투에서만 함께 싸우는 장수
+  const mine = (id, h, i) => every || !i || s.got[side(id)].includes(h), roster = id => ALL[side(id)].map((h, i) => { const o = mine(id, h, i); return { h, open: o, lead: h === lead(id), lend: !o && h === lead(id) }; }), shut = id => roster(id).filter(r => !r.open).map(r => r.h), pulls = id => Math.min(s.pull[side(id)], shut(id).length);
+  // 고른 장수. 아직 고른 적이 없으면 열린 차례대로 셋까지. 이 전투의 장수는 일부러 빼지 않았으면 맨 앞에 넣는다
+  function team(id, l) {
+    const k = side(id), ok = roster(id).filter(r => r.open || r.lend).map(r => r.h), L = lead(id); if (l) { s.team[k] = l.slice(0, MAX); l.includes(L) ? delete s.out[id] : s.out[id] = 1; save(); }
+    let t = (s.team[k] || ok).filter(h => ok.includes(h)); if (ok.includes(L) && !s.out[id] && !t.slice(0, MAX).includes(L)) t = [L, ...t.filter(h => h !== L)]; t = t.slice(0, MAX); return t.length ? t : [ok.includes(L) ? L : ok[0]];
   }
-  // 유물 카드 여섯 장: 바다 1과 육지 1을 힘마다 처음 이기면 한 장. 별의 수가 카드 테두리(동, 은, 금)가 된다
-  const RELIC = ['sea1', 'land1'].flatMap(id => [1, 2, 3].map(hard => ({ key: side(id) + hard, id, hard, get grade() { return best(id + hard); } })));
+  function pull(id) {
+    const k = side(id), l = shut(id); if (!pulls(id)) return null; const h = l[Math.floor(Math.random() * l.length)], t = s.team[k]; s.pull[k]--; s.got[k].push(h); if (t && t.length < MAX && !t.includes(h)) t.push(h); save(); return h;   // 빈자리가 있으면 바로 함께 간다
+  }
+  // 유물 카드 여덟 장: 전투마다 한 장. 이긴 가장 센 힘이 카드 테두리(동, 은, 금)가 된다
+  const RELIC = ROAD.map(id => ({ key: id, id, get grade() { return metal(id); } }));
   return {
-    MAX, RELIC, stars, roster, team, pulls, pull, relic: (id, hard) => RELIC.find(r => r.id === id && r.hard === hard), get relics() { return RELIC.filter(r => r.grade).length; }, all,
+    MAX, RELIC, roster, team, pulls, pull, open, next, won, metal, stars3, best: (id, hard) => best(id + hard), relic: id => RELIC.find(r => r.id === id), get relics() { return RELIC.filter(r => r.grade).length; }, all,
     get own() { return { hard: s.hard, help: s.help }; }, get total() { return Object.values(s.best).reduce((a, b) => a + b, 0); },
     hard(n) { s.hard = n; s.help = 0; save(); },
-    // 지면 적이 조금 약해지고(두 번까지) 이기면 제자리로 돌아온다. 별은 싸움터와 힘마다 가장 좋은 기록만 센다
+    // 지면 적이 조금 약해지고(두 번까지) 이기면 제자리로 돌아온다. 별은 전투와 힘마다 가장 좋은 기록만 센다. had: 이기기 전의 테두리, fresh: 이 전투를 처음 이겼나
     reward(g) {
-      const win = g.over === 'win', k = g.id + s.hard, was = best(k), more = win ? Math.max(0, g.stars - was) : 0, pre = pulls(g.id); if (more) s.best[k] = g.stars; s.help = win ? 0 : Math.min(2, s.help + 1);
-      if (win) s.pull[side(g.id)] = Math.min(shut(g.id).length, pre + (g.stars > 2 ? 2 : 1)); save(); return { more, was, pulls: pulls(g.id) - pre, relic: win ? this.relic(g.id, s.hard) : null };
+      const win = g.over === 'win', k = g.id + s.hard, had = metal(g.id), was = best(k), more = win ? Math.max(0, g.stars - was) : 0, pre = pulls(g.id); if (more) s.best[k] = g.stars; s.help = win ? 0 : Math.min(2, s.help + 1);
+      if (win) s.pull[side(g.id)] = Math.min(shut(g.id).length, pre + (g.stars > 2 ? 2 : 1)); save(); return { more, was, had, fresh: win && !had, pulls: pulls(g.id) - pre, relic: win ? this.relic(g.id) : null };
     }
   };
 })();
