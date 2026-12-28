@@ -14,7 +14,7 @@ const CLASHVIEW = (() => {
     if (S.sun) { const [x, y, r, a, b] = S.sun; for (const [k, col] of [[1.7, 'rgba(255,226,140,.35)'], [1.3, 'rgba(255,226,140,.5)'], [1, b], [0.8, a]]) { c.beginPath(); c.arc(x, y, r * k, 0, 7); c.fillStyle = col; c.fill(); } }
     c.lineWidth = 7; c.strokeStyle = INK; for (const [x, y, s] of [[470, 240, 0.62], [880, 200, 0.8], [1230, 265, 0.55], [1560, 215, 0.7]]) { c.beginPath(); c.moveTo(x - 90 * s, y + 24 * s); c.bezierCurveTo(x - 120 * s, y - 18 * s, x - 60 * s, y - 34 * s, x - 46 * s, y - 20 * s); c.bezierCurveTo(x - 30 * s, y - 66 * s, x + 34 * s, y - 60 * s, x + 38 * s, y - 22 * s); c.bezierCurveTo(x + 70 * s, y - 40 * s, x + 118 * s, y - 14 * s, x + 90 * s, y + 24 * s); c.closePath(); c.fillStyle = '#fff'; c.fill(); }
     for (const [col, h, amp, sd] of S.hills) { c.beginPath(); c.moveTo(-10, H + 10); for (let x = -10; x <= W + 10; x += 8) c.lineTo(x, H - h * H - amp * (0.6 * sin(x / 190 + sd) + 0.4 * sin(x / 83 + sd * 2))); c.lineTo(W + 10, H + 10); c.closePath(); c.fillStyle = col; c.fill(); c.lineWidth = 6; c.strokeStyle = INK; c.stroke(); }
-    const t = new THREE.CanvasTexture(cv); t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; const w = 66, h = w * H / W, q = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t })); q.position.set(0, h / 2 - 0.9, id === 'sea1' ? -21 : -17.5); q.userData.keep = true; q.renderOrder = -2; return q; };
+    const t = new THREE.CanvasTexture(cv); t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.wrapS = THREE.MirroredRepeatWrapping; t.repeat.x = 2; const w = 66, h = w * H / W, q = new THREE.Mesh(new THREE.PlaneGeometry(w * 2, h), new THREE.MeshBasicMaterial({ map: t })); q.position.set(w / 2, h / 2 - 0.9, id === 'sea1' ? -21 : -17.5); q.userData.keep = true; q.renderOrder = -2; return q; };
 
   // 단계와 상태에 맞는 모형 이름. 아직 없는 모형이면 1단계로 대신한다
   let NOW = 0; const lvOf = u => u.lvAt > NOW ? u.lv0 : u.lv || 1;   // 강화 이펙트가 덮는 순간에 모습이 바뀐다
@@ -46,6 +46,17 @@ const CLASHVIEW = (() => {
       if (id === 'land1') for (const o of [...this.world.group.children]) if (o.position.lengthSq() > 0.01 && (o.position.z > 2 || (o.position.z > -6.2 && o.position.y < 1)) && o.position.x < 10.5 && o.position.x > -14) this.world.group.remove(o);   // 싸움터를 가리는 대나무
       this.scene.add(this.back = sky(id)); this.dirt = id === 'land1' ? trampled() : new THREE.Group(); this.scene.add(this.dirt); const w = this.world; this.paths = [makePath([[XL, Z0], [XR, Z0]])]; this.lanes = [this.laneAt(Z0)]; this.hp = px(XR - 0.4, 0, Z0);
       this.build(1, 1); this.build(-1, 1); this.y0 = px(0, w.laneY, ZA)[1]; this.y1 = px(0, w.laneY, ZB)[1];
+    }
+    // 폰에서는 화면 비율대로 창을 넓힌다. 싸움터(960×540)는 왼쪽에 두고 남는 폭은 오른쪽 풍경으로 채운다. left: 왼쪽 노치의 폭
+    fit(w, h, left = 0) {
+      if (!w) { this.frame = this.lens = null; return { u: 1, x: 0 }; } const a = w / h, F = a > VW / VH ? { x: 0, y: 0, w: VH * a, h: VH } : { x: 0, y: 0, w: VW, h: VW / a }, u = w / F.w; F.x = min(F.w - VW, left / u);
+      const c = this.lens = STAGE3D.cam.clone(); c.setViewOffset(VW, VH, -F.x, -F.y, F.w, F.h); this.frame = F; return { u, x: F.x * u };
+    }
+    // 화면을 통째로 쓰는 그림(필살기, 가위바위보)은 가운데에 원래 크기로 두고, 양옆 남는 곳은 맨 끝 줄을 늘여 속도선처럼 채운다
+    full(c, draw) {
+      const F = this.frame; if (!F || F.w <= VW) return draw(c); const s = c.getTransform().a, w = Math.ceil(VW * s), h = Math.ceil(VH * s), o = this.off || (this.off = document.createElement('canvas')), g = o.getContext('2d'); if (o.width !== w || o.height !== h) { o.width = w; o.height = h; }
+      g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, w, h); g.setTransform(s, 0, 0, s, 0, 0); g.save(); draw(g); g.restore();
+      const x = (F.w - VW) / 2, L = -F.x; c.drawImage(o, L + x, 0, VW, VH); c.drawImage(o, 1, 0, 2, h, L, 0, x + 0.6, VH); c.drawImage(o, w - 4, 0, 2, h, L + x + VW - 0.6, 0, x + 0.6, VH);
     }
     // 양쪽 성. side -1은 우리 성(오른쪽), 1은 적 진영(왼쪽)
     build(side, lv) {
@@ -159,7 +170,7 @@ const CLASHVIEW = (() => {
         l.push([f, c.t, e]);
       }
       for (const f of this.bfs) { const J = FX_JAPAN[f.id], t = g.t - f.b; l.push(f.fail ? [J.fail, t * J.fail.dur / CLASH.C.boss.fail, this.bossEnv(g, E, f)] : [J, t, this.bossEnv(g, E, f)]); }
-      const fires = g.fires.filter(q => !q.quiet), low = this.q.filter(q => q.under), aim = g.en.filter(u => u.aim > 0 && u.at), hot = g.rally[-1] > 0 ? E.units : g.rally[1] > 0 ? E.foes : []; if (fires.length || low.length || aim.length || hot.length || this.scars.length || this.big > 0) l.unshift([{ under: c => { if (this.big > 0) { c.fillStyle = `rgba(26,33,64,${0.26 * this.big})`; c.fillRect(0, 0, VW, VH); } for (const s of this.scars) { c.save(); FXM.draw(s.kind, c, g.t - s.b, s.a); c.restore(); } this.heat(c, g, hot); for (const q of low) { c.save(); q.draw(c, g.t - q.b); c.restore(); } for (const q of fires) { const [x, y] = this.spot(q); c.save(); FXF.burn.draw(c, q.max - q.left, { x, y, rx: q.r * TX, ry: q.r * TZ, left: q.left, sea: this.sea, calm: this.calm }); c.restore(); } }, over: c => { for (const u of aim) { const sq = this.men.get(u.uid), m = sq?.[0].m.userData.muzzle || [1.1, 1.2, 0], a = px(u.x + (u.d.fig?.[0][0] || 0) + m[0], this.world.laneY + m[1], u.z + (u.d.fig?.[0][1] || 0)), b = px(u.at[0], this.world.laneY + 0.8, u.at[1]); c.save(); FXF.aim.draw(c, 1 - u.aim / u.d.aim, { x: a[0], y: a[1], tx: b[0], ty: b[1], calm: this.calm }); c.restore(); } } }, 0, E]); return l;
+      const fires = g.fires.filter(q => !q.quiet), low = this.q.filter(q => q.under), aim = g.en.filter(u => u.aim > 0 && u.at), hot = g.rally[-1] > 0 ? E.units : g.rally[1] > 0 ? E.foes : []; if (fires.length || low.length || aim.length || hot.length || this.scars.length || this.big > 0) l.unshift([{ under: c => { if (this.big > 0) { c.fillStyle = `rgba(26,33,64,${0.26 * this.big})`; c.fillRect(-VW, -VH, VW * 4, VH * 4); } for (const s of this.scars) { c.save(); FXM.draw(s.kind, c, g.t - s.b, s.a); c.restore(); } this.heat(c, g, hot); for (const q of low) { c.save(); q.draw(c, g.t - q.b); c.restore(); } for (const q of fires) { const [x, y] = this.spot(q); c.save(); FXF.burn.draw(c, q.max - q.left, { x, y, rx: q.r * TX, ry: q.r * TZ, left: q.left, sea: this.sea, calm: this.calm }); c.restore(); } }, over: c => { for (const u of aim) { const sq = this.men.get(u.uid), m = sq?.[0].m.userData.muzzle || [1.1, 1.2, 0], a = px(u.x + (u.d.fig?.[0][0] || 0) + m[0], this.world.laneY + m[1], u.z + (u.d.fig?.[0][1] || 0)), b = px(u.at[0], this.world.laneY + 0.8, u.at[1]); c.save(); FXF.aim.draw(c, 1 - u.aim / u.d.aim, { x: a[0], y: a[1], tx: b[0], ty: b[1], calm: this.calm }); c.restore(); } } }, 0, E]); return l;
     }
     told(q) { this.mine = [...this.mine, { ...q, b: q.t ?? NOW }].slice(-2); }
     // 되받아치는 쪽의 기세: 발밑이 빛나고 뒤로 바람 줄이 남는다
@@ -171,7 +182,7 @@ const CLASHVIEW = (() => {
       for (const [l, col] of [[E.foes, '#ff8a6a'], [E.units, GOLD]]) for (const v of l) { const n = lvOf(v.e); if (n > 1 && (v.e.hero || v.e.d.boss || t - (v.e.lvAt ?? -9) < 2.5)) for (let i = 0; i < n; i++) star5(c, v.x + (i - (n - 1) / 2) * 13, v.y + 12, 6, 0, col, 2); }
       for (const v of E.units) if (v.e.hero) { const w = 58, x = v.x - w / 2, y = v.y - v.h - 16; c.fillStyle = INK; c.fillRect(x - 3, y - 3, w + 6, 13); c.fillStyle = '#fff'; c.fillRect(x, y, w, 7); c.fillStyle = '#3f8cff'; c.fillRect(x, y, w * cl(v.e.hp / v.e.max), 7); v.e.sk.forEach((s, i) => { if (!v.e.hl[i + 1]) return; const k = cl(1 - s / v.e.hero.sk[i].cool), X = v.x - 9 + i * 18; c.beginPath(); c.arc(X, y - 11, 7, 0, 7); c.fillStyle = INK; c.fill(); c.beginPath(); c.moveTo(X, y - 11); c.arc(X, y - 11, 5, -PI / 2, -PI / 2 + k * PI * 2); c.closePath(); c.fillStyle = k >= 1 ? GOLD : i ? '#ff8a5c' : '#8ceaf4'; c.fill(); }); }
       if (!this.event) this.hud(g); const sh = this.shout; if (sh && !this.event) { const a = t - sh.b, k = a / 2.2; if (k < 0 || k > 1) this.shout = null; else { c.globalAlpha = min(1, (1 - k) * 4); text(c, sh.s, VW / 2, 134 - k * 8, 46 * (a < 0.12 ? 0.6 + a / 0.12 * 0.55 : a < 0.2 ? 1.15 - (a - 0.12) / 0.08 * 0.15 : 1), sh.col || GOLD, 9); c.globalAlpha = 1; } }
-      const v = this.event; if (v) { const q = T - v.b; if (q > v.d) this.event = null; else if (q >= 0) { c.save(); v.F.draw(c, q, v.a); c.restore(); } } this.bandDraw(g);
+      const v = this.event; if (v) { const q = T - v.b; if (q > v.d) this.event = null; else if (q >= 0) this.full(c, k => v.F.draw(k, q, v.a)); } if (this.band) this.full(c, k => this.bandDraw(k));
     }
     // 위쪽 막대, 전세 막대, 대장 머리 위 표시
     hud(g) {
@@ -194,8 +205,8 @@ const CLASHVIEW = (() => {
         c.beginPath(); c.arc(x - w / 2 + 28, y1 - 31, 17, 0, 7); c.fillStyle = '#ffd3cc'; c.fill(); c.beginPath(); c.moveTo(x - w / 2 + 28, y1 - 31); c.arc(x - w / 2 + 28, y1 - 31, 17, -PI / 2, -PI / 2 + k * PI * 2); c.closePath(); c.fillStyle = '#e0291f'; c.fill(); c.beginPath(); c.arc(x - w / 2 + 28, y1 - 31, 17, 0, 7); c.lineWidth = 3; c.stroke(); text(c, '!', x - w / 2 + 28, y1 - 22, 25, '#fff', 5);
         const best = g.men.filter(m => m.hero && m.d.heal === undefined).sort((p, q) => p.sk[1] - q.sk[1])[0], im = snap(block ? id : best ? best.id : g.S.heroes[0], true); for (let i = 0; i < n; i++) { const X = x - w / 2 + 72 + i * 46, s = min(40 / im.height, 42 / im.width); c.globalAlpha = i < have ? 1 : 0.28; c.drawImage(im, X - im.width * s / 2, y1 - 31 - im.height * s / 2, im.width * s, im.height * s); c.globalAlpha = 1; if (i < have) { c.beginPath(); c.moveTo(X + 6, y1 - 20); c.lineTo(X + 12, y1 - 13); c.lineTo(X + 22, y1 - 27); c.lineWidth = 9; c.lineCap = c.lineJoin = 'round'; c.strokeStyle = INK; c.stroke(); c.lineWidth = 4.5; c.strokeStyle = '#5fdc6a'; c.stroke(); } } }
     }
-    bandDraw() {
-      const { c, T } = this;
+    bandDraw(c) {
+      const T = this.T;
       const bd = this.band; if (bd) { const k = (T - bd.b) / 1.5; if (k > 1) this.band = null; else { const e = (v) => 1 - (1 - v) ** 3, i = e(cl(k / 0.2)), o2 = cl((k - 0.82) / 0.18), dir = bd.jp ? -1 : 1, X = dir * (1 - i) * VW - dir * o2 * o2 * VW, im = snap(bd.id, !bd.jp, {}, '큰', 960); c.save(); c.translate(X, 0); c.beginPath(); c.moveTo(-60, 176); c.lineTo(VW + 60, 146); c.lineTo(VW + 60, 366); c.lineTo(-60, 396); c.closePath(); c.fillStyle = bd.jp ? '#e44036' : '#2468dd'; c.fill(); c.lineWidth = 9; c.strokeStyle = INK; c.stroke(); c.clip(); c.fillStyle = 'rgba(255,255,255,.13)'; for (let j = 0; j < 9; j++) { c.beginPath(); c.moveTo(j * 150 - 200 + (T * 260 % 150), 420); c.lineTo(j * 150 - 120 + (T * 260 % 150), 420); c.lineTo(j * 150 + 10 + (T * 260 % 150), 120); c.lineTo(j * 150 - 70 + (T * 260 % 150), 120); c.fill(); } if (im) { const H = bd.jp && this.sea ? 330 : 300, W = H * im.width / im.height; c.drawImage(im, (bd.jp ? 250 : 720) - W / 2, 402 - H, W, H); } text(c, bd.name, bd.jp ? 610 : 350, 262, 62, '#fff', 13); text(c, bd.skill, bd.jp ? 610 : 350, 322, 36, GOLD, 9); c.restore(); } }
     }
   }

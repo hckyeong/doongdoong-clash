@@ -152,18 +152,18 @@ const STAGE3D = (() => {
     ground(c, x, z, rx, y = this.world.laneY) { c.beginPath(); for (let i = 0; i <= 40; i++) { const a = i / 40 * TAU, p = px(x + cos(a) * rx, y, z + sin(a) * rx); i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); } c.closePath(); }
 
     draw(g, o = {}) {
-      const r = renderer(); if (!r || !this.world) return; const { cv, c, uc, T } = this, W = cv.width, H = cv.height, t = g.t, w = this.world;
+      const r = renderer(); if (!r || !this.world) return; const { cv, c, uc, T } = this, W = cv.width, H = cv.height, t = g.t, w = this.world, F = this.frame || { x: 0, y: 0, w: VW, h: VH }, S = W / F.w;   // frame: 960×540보다 넓게 그릴 때의 창(폰)
       this.sync(g); const E = this.env(g), L = this.fxList(g, E);
       // 바닥에 깔리는 것
-      uc.setTransform(1, 0, 0, 1, 0, 0); uc.clearRect(0, 0, this.ucv.width, this.ucv.height); uc.setTransform(this.ucv.width / VW, 0, 0, this.ucv.height / VH, 0, 0); let used = L.length > 0;
+      uc.setTransform(1, 0, 0, 1, 0, 0); uc.clearRect(0, 0, this.ucv.width, this.ucv.height); uc.setTransform(this.ucv.width / F.w, 0, 0, this.ucv.height / F.h, F.x * this.ucv.width / F.w, F.y * this.ucv.height / F.h); let used = L.length > 0;
       if (o.sel) { used = true; for (const s of g.slots) { const ok = g.can(o.sel, s) || (s.u && s.u.id !== o.sel && g.c.units[o.sel].k.includes(s.k)); if (!ok) continue; const k = 1 + 0.06 * sin(T * 6); this.ground(uc, s.x, s.z, 1.42 * k, w.top(s)); uc.fillStyle = 'rgba(255,196,46,.42)'; uc.fill(); uc.lineWidth = 8; uc.strokeStyle = INK; uc.stroke(); uc.lineWidth = 4.5; uc.strokeStyle = GOLD; uc.stroke(); } if (o.over) { const s = o.over, d = g.c.units[o.sel], f = d.hold; this.ground(uc, f ? s.rx : s.x, f ? s.rz : s.z, d.range * (s.k === 'high' ? g.c.high : 1)); uc.fillStyle = 'rgba(255,255,255,.2)'; uc.fill(); uc.setLineDash([12, 9]); uc.lineWidth = 4; uc.strokeStyle = '#fff'; uc.stroke(); uc.setLineDash([]); } }
       if (this.sea) for (const s of g.slots) if (s.u?.d.cling && !(s.u.stun > 0) && g.en.some(e => e.cling > 0 && hypot(e.x - s.x, e.z - s.z) <= s.u.d.cling + 0.3)) { used = true; for (let i = 0; i < 2; i++) { const k = (T * 0.55 + i / 2) % 1; this.ground(uc, s.x, s.z, 1.2 + (s.u.d.cling - 1.2) * k, 0.02); uc.globalAlpha = 0.85 * (1 - k * k); uc.lineWidth = 6 * (1 - k * 0.5); uc.strokeStyle = '#e9fbff'; uc.stroke(); uc.globalAlpha = 1; } }
       if (g.wing) { used = true; const q = g.slots.filter(s => s.k === 'sea').map(s => this.spots[s.id]).sort((a, b) => a[1] - b[1]), P = () => { uc.beginPath(); uc.moveTo(q[0][0], q[0][1]); const m = q[1], a = q[0], b = q[2] || q[1]; uc.quadraticCurveTo(m[0] * 1.1 - (a[0] + b[0]) * 0.05 + 40, m[1], b[0], b[1]); }; uc.lineCap = 'round'; P(); uc.lineWidth = 17; uc.strokeStyle = `rgba(233,251,255,${0.5 + 0.18 * sin(T * 4)})`; uc.stroke(); P(); uc.setLineDash([3, 26]); uc.lineDashOffset = -T * 40; uc.lineWidth = 7; uc.strokeStyle = GOLD; uc.stroke(); uc.setLineDash([]); }
       for (const [F, q, e] of L) { uc.save(); F.under(uc, q, e); uc.restore(); } this.quad.visible = used; if (used) this.utex.needsUpdate = true;
       // 3D 한 장
-      w.update(T); if (r.domElement.width !== W || r.domElement.height !== H) r.setSize(W, H, false); if (this.lt.userData.sun.castShadow === this.soft) this.lt.userData.sun.castShadow = !this.soft; r.render(this.scene, cam);
-      c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; const j = this.calm ? 0 : this.shake, sx = j > 0.2 ? sin(T * 91) * j * W / VW : 0, sy = j > 0.2 ? cos(T * 77) * j * 0.7 * W / VW : 0; if (sx || sy) { c.fillStyle = w.bg; c.fillRect(0, 0, W, H); } c.drawImage(r.domElement, sx, sy); c.setTransform(W / VW, 0, 0, H / VH, sx, sy);
-      this.above(g, E, L, o); c.setTransform(W / VW, 0, 0, H / VH, 0, 0);
+      w.update(T); if (r.domElement.width !== W || r.domElement.height !== H) r.setSize(W, H, false); if (this.lt.userData.sun.castShadow === this.soft) this.lt.userData.sun.castShadow = !this.soft; r.render(this.scene, this.lens || cam);
+      c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; const j = this.calm ? 0 : this.shake, sx = j > 0.2 ? sin(T * 91) * j * S : 0, sy = j > 0.2 ? cos(T * 77) * j * 0.7 * S : 0; if (sx || sy) { c.fillStyle = w.bg; c.fillRect(0, 0, W, H); } c.drawImage(r.domElement, sx, sy); c.setTransform(S, 0, 0, S, F.x * S + sx, F.y * S + sy);
+      this.above(g, E, L, o); c.setTransform(S, 0, 0, S, F.x * S, F.y * S);
     }
     above(g, E, L, o) {
       const { c, T } = this, t = g.t, hud = o.hud || 1, w = this.world, B = g.c.bossSkill;
@@ -197,5 +197,5 @@ const STAGE3D = (() => {
       else if (e.k === 'plate') { const v = E.foes.find(f => f.e === e.e); if (v) { const im = snap(e.e.id); FX_JAPAN.kuki.drop(c, v.x + im.dx * TX, v.y - 2 + im.dy * TX, im.tall * TX, a, max(0, e.n)); } }
     }
   }
-  return { View, snap, px, text, star5, heart, flame, renderer, make, VW, VH, INK, GOLD, get dead() { return !renderer(); } };
+  return { View, snap, px, cam, text, star5, heart, flame, renderer, make, VW, VH, INK, GOLD, get dead() { return !renderer(); } };
 })();
