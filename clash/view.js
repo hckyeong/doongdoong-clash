@@ -52,7 +52,7 @@ const CLASHVIEW = (() => {
     // l: 왼쪽 노치의 폭, r: 오른쪽 단추가 시작하는 곳, b: 아래 카드가 시작하는 곳(px)
     fit(w, h, { l = 0, r = w, b = h } = {}) {
       if (!w) { this.frame = this.top = this.lens = null; return { u: 1, x: 0 }; } const a = w / h, H = a > VW / VH ? { x: 0, y: 0, w: VH * a, h: VH } : { x: 0, y: 0, w: VW, h: VW / a }, u = w / H.w; H.x = min(H.w - VW, l / u); this.top = H;
-      const v = min((r - l) / VW, b / FRONT(h)), F = this.frame = { x: (l + (r - l - VW * v) * 0.72) / v, y: 0, w: w / v, h: h / v }, c = this.lens = STAGE3D.cam.clone(); c.setViewOffset(VW, VH, -F.x, -F.y, F.w, F.h); return { u, x: H.x * u };
+      const v = min((r - l) / (VW + 100), b / FRONT(h)), F = this.frame = { x: (l + (r - l - VW * v) * 0.72) / v, y: 0, w: w / v, h: h / v }, c = this.lens = STAGE3D.cam.clone(); c.setViewOffset(VW, VH, -F.x, -F.y, F.w, F.h); return { u, x: H.x * u };
     }
     // 싸움터 좌표로 그리던 붓을 위쪽 막대의 좌표로 잠깐 옮긴다
     upon(c, draw) { const F = this.frame, H = this.top; if (!F) return draw(); c.save(); c.translate(-F.x, -F.y); c.scale(F.w / H.w, F.w / H.w); c.translate(H.x, H.y); draw(); c.restore(); }
