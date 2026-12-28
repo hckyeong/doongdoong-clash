@@ -1,4 +1,4 @@
-// 도감: 장수마다 게임 속 모습과 진짜 자료 사진을 나란히 보여 주고 어떤 사람이었는지 알려 준다. 장수의 사진과 글은 clash/people.js, 유물은 game/relics.js에 있다. 병사와 성은 1·2·3단계 모습을 본다. UNIT과 TREE의 글은 싸움 화면의 강화 창에서도 쓴다.
+// 도감: 게임 속 모습과 진짜 자료 사진을 나란히 보여 주고, 진짜로는 어떤 사람과 물건이었는지 알려 준다. 장수의 사진과 글은 clash/people.js, 병사와 배와 성은 clash/things.js, 유물은 game/relics.js에 있다. UNIT과 TREE의 글은 싸움 화면의 강화 창에서도 쓴다.
 const CAMP = (() => {
   const { snap } = STAGE3D, C = CLASH.C, W = 'concept/web/', calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const UNIT = { boat: ['불화살을 더 자주 쏴요', '맞은 배에 불이 붙어요'], panok: ['더 튼튼해지고 포탄이 넓게 터져요', '포탄이 가장 넓게 터져요'], gunboat: ['포탄이 배 한 척을 더 꿰뚫어요', '모두 다섯 척을 꿰뚫어요'], bombboat: ['비격진천뢰가 더 넓게 터져요', '한 번에 세 개를 던져요'], foot: ['방패가 커져서 더 오래 버텨요', '가장 단단한 방패를 들어요'], archer: ['불화살을 더 자주 쏴요', '맞은 적에게 불이 붙어요'], cannon: ['포탄이 한 명을 더 꿰뚫어요', '모두 다섯 명을 꿰뚫어요'], bomb: ['비격진천뢰가 더 넓게 터져요', '한 번에 세 개를 던져요'] };
@@ -54,24 +54,24 @@ const CAMP = (() => {
   function grade(n) { if (n === lv) return; const up = n > lv; lv = n; SOUND.play(up ? 'evolve' : 'pick', { lv }); if (up) fx = { b: now, lv: n, img: big(id, n) }; else { fx = null; img = big(id, n); } draw(); }
   const link = (u, t) => u ? `<a href="${u}" target="_blank" rel="noopener">${t}</a>` : t, steps = l => `<ol>${l.map((s, k) => `<li class="${k < lv ? 'on' : ''}"><i>${k + 1}</i><span>${s}</span></li>`).join('')}</ol>`;
   // 사진 밑에는 만든 사람, 소장처, 이용 조건을 늘 함께 적는다
-  const credit = p => [link(p.page, p.title), p.author, p.holder && `${p.holder} 소장`, link(p.licenseUrl, p.license), /commons\.wikimedia/.test(p.page) && '위키미디어 공용', /^CC BY/.test(p.license) && (p.crop ? '크기를 줄이고 일부를 잘랐음' : '크기를 줄였음')].filter(Boolean).join(', ');
+  const credit = p => [link(p.page, p.title), !(p.holder || '').includes(p.author) && p.author, p.holder && `${p.holder.replace(/ 소장$/, '')} 소장`, link(p.licenseUrl, p.license), /commons\.wikimedia/.test(p.page) && '위키미디어 공용', /^CC BY/.test(p.license) && (p.crop ? '크기를 줄이고 일부를 잘랐음' : '크기를 줄였음')].filter(Boolean).join(', ');
+  // 장수는 사람, 병사와 배와 성은 물건으로 묻는다. 틀은 똑같다
+  const ASK = { man: ['어떤 사람이었을까요?', '임진왜란 때 무엇을 했을까요?', '게임에서는 왜 이렇게 생겼을까요?', '지금은 어디에서 볼 수 있을까요?'], thing: ['진짜로는 무엇일까요?', '임진왜란 때는 어떻게 썼을까요?', '게임에서는 왜 이렇게 생겼을까요?', '지금은 어디에서 볼 수 있을까요?'] };
+  const grow = (n, l) => l.map(k => Math.round(n * k)).join(' → '), dl = l => `<dl>${l.map(([t, d]) => `<dt>${t}</dt><dd>${d}</dd>`).join('')}</dl>`;
   function draw() {
-    const P = PEOPLE[id], h = C.heroes[id], u = C.units[id], f = C.foes[id], M = $('.cp-main'); M.classList.toggle('who', !!P);
-    $('.cp-head').innerHTML = P ? `<h2>${P.full}</h2><p class="cp-life"><b>${P.hanja}</b><span>${P.life}</span><span class="${h ? 'jo' : 'jp'}">${h ? '조선' : '일본'} 사람</span></p><p>${P.one}</p>` : `<h2>${label(id)}</h2><p>${u ? u.job : FORT[id] ? '단계가 오르면 체력과 공격력이 오르고 무기가 하나씩 늘어요.' : FOE[id]}</p>`;
+    const man = PEOPLE[id], P = man || THINGS[id], h = C.heroes[id], u = C.units[id], f = C.foes[id], jo = our(id), full = man ? P.full : label(id);
+    $('.cp-head').innerHTML = `<h2>${full}</h2><p class="cp-life">${!man && P.real !== full ? `<span>진짜 이름 <b>${P.real}</b></span>` : ''}${P.hanja ? `<b>${P.hanja}</b>` : ''}<span>${P.life}</span><span class="${jo ? 'jo' : 'jp'}">${jo ? '조선' : '일본'}${man ? ' 사람' : FORT[id] ? '' : '군'}</span></p><p>${P.one}</p>`;
     const F = $('.cp-forms'); F.textContent = ''; [1, 2, 3].forEach(i => { const b = el('button', '', `<img src="${shot(id, i).toDataURL()}" alt=""><b>${i}단계</b>`, F); b.setAttribute('aria-pressed', i === lv); b.onclick = () => grade(i); });
-    const R = $('.cp-real'); if (R.dataset.u !== id) { R.dataset.u = id; R.innerHTML = P ? `<button type="button" aria-label="사진 크게 보기"><img src="${W}real_${id}.webp" alt="${P.pic.alt}"></button><figcaption><span>${P.pic.cap}</span><small>${credit(P.pic)}</small></figcaption>` : ''; R.classList.remove('big'); const b = R.querySelector('button'); if (b) b.onclick = () => { b.ariaLabel = R.classList.toggle('big') ? '사진 작게 보기' : '사진 크게 보기'; R.scrollIntoView({ block: 'nearest' }); }; } R.hidden = !P;
-    const box = $('.cp-info'); box.innerHTML = '';
-    if (P) {
-      const v = el('div', 'cp-view', '', box); [['진짜 이야기', true], ['게임 속 스킬', false]].forEach(([t, k]) => { const b = el('button', '', t, v); b.setAttribute('aria-pressed', tale === k); b.onclick = () => { if (tale === k) return; tale = k; SOUND.play('pick'); draw(); }; });
-      if (tale) { const T = el('div', 'cp-tale', [['어떤 사람이었을까요?', P.who], ['임진왜란 때 무엇을 했을까요?', P.war], ['게임에서는 왜 이렇게 생겼을까요?', P.look], ['지금은 어디에서 볼 수 있을까요?', P.see]].map(([q, a]) => `<div><h3>${q}</h3><p>${a}</p></div>`).join(''), box); el('p', 'cp-src', `<b>더 읽어 보기</b> ${P.src.map(([t, a]) => link(a, t)).join(' · ')}`, T); return; }
-      if (h) { const S = el('div', 'cp-skill', '', box); TREE[id].forEach((n, i) => el('div', `cp-branch b${i}`, `<div class="cp-kind">${['기본 공격', '스킬', '필살기'][i]}</div><h3>${n[0]}</h3>${steps(n.slice(1))}`, S)); el('p', 'cp-src', '싸움 중에 군량으로 스킬과 필살기를 차례로 해방하고 3단계까지 강화해요. 해방과 강화를 두 번 하면 2단계, 다섯 번 하면 3단계 모습이 돼요.', box); return; }
-      const S = el('div', 'cp-skill', '', box); JSK[id].forEach((n, i) => el('div', `cp-branch b${i + 1}`, `<div class="cp-kind">${i ? '두 번째 스킬' : '첫 번째 스킬'}</div><h3>${n[0]}</h3><p>${n[1]}.</p>${n[2] ? `<p>막는 방법: <em>${n[2]}</em></p>` : ''}`, S)); stats(f, S); return;
-    }
-    if (FORT[id]) { el('div', 'cp-branch', steps(FORT[id].slice(1)), box); return; }
-    if (u) { const G = C.grow.unit; el('div', 'cp-branch', steps(['기본 모습이에요', ...UNIT[id]]) + `<dl><dt>체력</dt><dd>${G.map(k => Math.round(u.hp * k)).join(' → ')}</dd><dt>공격</dt><dd>${G.map(k => Math.round(u.dmg * k)).join(' → ')}</dd></dl>`, box); return; }
-    stats(f, box);
+    const R = $('.cp-real'); if (R.dataset.u !== id) { R.dataset.u = id; R.classList.remove('big'); R.innerHTML = `<button type="button" aria-label="사진 크게 보기"><img src="${W}real_${id}.webp" alt="${P.pic.alt}"></button><figcaption><span>${P.pic.cap}</span><small>${credit(P.pic)}</small></figcaption>`; const b = R.querySelector('button'); b.onclick = () => { b.ariaLabel = R.classList.toggle('big') ? '사진 작게 보기' : '사진 크게 보기'; R.scrollIntoView({ block: 'nearest' }); }; }
+    const box = $('.cp-info'); box.innerHTML = ''; const v = el('div', 'cp-view', '', box); [['진짜 이야기', true], [man ? '게임 속 스킬' : '게임 속 능력', false]].forEach(([t, k]) => { const b = el('button', '', t, v); b.setAttribute('aria-pressed', tale === k); b.onclick = () => { if (tale === k) return; tale = k; SOUND.play('pick'); draw(); }; });
+    if (tale) { const T = el('div', 'cp-tale', ASK[man ? 'man' : 'thing'].map((q, i) => `<div><h3>${q}</h3><p>${[P.who, P.war, P.look, P.see][i]}</p></div>`).join(''), box); el('p', 'cp-src', `<b>더 읽어 보기</b> ${P.src.map(([t, a]) => link(a, t)).join(' · ')}`, T); return; }
+    const S = el('div', 'cp-skill', '', box), part = (n, kind, name, more) => el('div', `cp-branch b${n}`, `<div class="cp-kind">${kind}</div>${name ? `<h3>${name}</h3>` : ''}${more}`, S), K = C.foe;
+    if (h) { TREE[id].forEach((n, i) => part(i, ['기본 공격', '스킬', '필살기'][i], n[0], steps(n.slice(1)))); el('p', 'cp-src', '싸움 중에 군량으로 스킬과 필살기를 차례로 해방하고 3단계까지 강화해요. 해방과 강화를 두 번 하면 2단계, 다섯 번 하면 3단계 모습이 돼요.', box); return; }
+    if (FORT[id]) { part(0, '단계마다 느는 무기', '', steps(FORT[id].slice(1))); part(1, '단계가 오르면', '', '<p>체력과 공격력이 오르고 무기가 하나씩 늘어요.</p>'); return; }
+    if (u) { part(0, '하는 일', u.job, steps(['기본 모습이에요', ...UNIT[id]])); part(1, '단계마다 세지는 힘', '', dl([['체력', grow(u.hp, C.grow.unit)], ['공격', grow(u.dmg, C.grow.unit)]])); return; }
+    if (man) JSK[id].forEach((n, i) => part(i + 1, i ? '두 번째 스킬' : '첫 번째 스킬', n[0], `<p>${n[1]}.</p>${n[2] ? `<p>막는 방법: <em>${n[2]}</em></p>` : ''}`)); else part(1, '싸우는 방법', '', `<p>${FOE[id]}.</p>${f.best ? `<p>잘 통하는 병사: <em>${C.units[f.best].name}</em></p>` : ''}`);
+    part(0, '단계마다 세지는 힘', '', dl([['물리치면', `군량 ${grow(f.food, K.food)}`], ['체력', grow(f.hp, K.unit)], ['공격', grow(f.dmg, K.unit)]]));
   }
-  function stats(f, box) { const K = C.foe; el('div', 'cp-branch', `<dl><dt>물리치면</dt><dd>군량 ${K.food.map(k => Math.round(f.food * k)).join(' → ')}</dd><dt>체력</dt><dd>${K.unit.map(k => Math.round(f.hp * k)).join(' → ')}</dd><dt>공격</dt><dd>${K.unit.map(k => Math.round(f.dmg * k)).join(' → ')}</dd>${f.best ? `<dt>잘 통하는 병사</dt><dd><em>${C.units[f.best].name}</em></dd>` : ''}</dl>`, box); }
   function loop(t) {
     raf = requestAnimationFrame(loop); const dt = last ? Math.min(0.1, (t - last) / 1000) : 0; last = t; now += dt; paint();
   }
