@@ -1,7 +1,7 @@
 // 맞붙기 조작: 전투 지도와 이야기에서 들어오기, 병사 카드, 병사 모두와 우리 성 강화, 장수 부르기와 강화, 큰북, 추천 병사, 장수끼리 만났을 때의 가위바위보
 {
   const root = document.querySelector('#cl'), $ = s => root.querySelector(s), $D = s => document.querySelector(s), cv = $('.cl-cv'), W = 'concept/web/', { snap } = STAGE3D, C = CLASH.C, SK = CLASH.SK, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let cover = $('.cl-cover'), live = false, V = null, g, id = GROWTH.next?.() || 'sea1', bot, auto = true, seed = 1 + Math.floor(Math.random() * 1e5), raf = 0, last = 0, acc = 0, seen = false, cards = {}, shut = {}, gens = {}, ended = 0, map = false, bonus = 0, scale = 1, pace = PACE(), sum = 0, cnt = 0, shown = {}, after = [], camp = false, warned = 0, tree = null, rps = null, tip = null, queue = [], pick = false;
+  let cover = $('.cl-cover'), live = false, V = null, g, id = GROWTH.next?.() || 'sea1', bot, auto = true, seed = 1 + Math.floor(Math.random() * 1e5), raf = 0, last = 0, acc = 0, seen = false, cards = {}, shut = {}, slots = [], gens = {}, ended = 0, map = false, bonus = 0, scale = 1, pace = PACE(), sum = 0, cnt = 0, after = [], camp = false, warned = 0, tree = null, rps = null, tip = null, queue = [], pick = false;
   const el = (tag, cls, html, parent) => { const e = document.createElement(tag); if (tag === 'button') e.type = 'button'; if (cls) e.className = cls; if (html) e.innerHTML = html; parent && parent.append(e); return e; };
   const cl = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, txt = (e, s) => { if (e.textContent !== s) e.textContent = s; }, urls = {}, url = (m, left = true) => urls[m + left] ||= snap(m, left).toDataURL(), size1 = m => [M3_UNITS, M3_HEROES, M3_FOES, M3_BOSSES].some(l => l.size[m]);
   const unitPic = (u, lv) => { const m = u + (lv > 1 ? lv : ''); return STAGE3D.dead ? `${W}m3_${u}.webp` : url(size1(m) ? m : u); }, keepPic = lv => STAGE3D.dead ? '' : url('@keep' + lv, false);
@@ -12,11 +12,12 @@
 
   function build() {
     const row = $('.cl-cards'), hr = $('.cl-gens'); row.textContent = hr.textContent = ''; cards = {}; shut = {}; gens = {}; pips.length = 0; $('.cl-pips').textContent = ''; tree = null; $('.cl-tree').hidden = true;
-    C.stages[id].cards.forEach((u, i) => { const d = C.units[u], b = el('button', 'cl-card', `<i class="cl-cost">${d.cost}</i><img alt=""><b>${SHORT[u] || d.name}</b><small>${d.job}</small><span class="cl-cool"></span><em>추천</em>`, row); cards[u] = { b, lv: 0 };
+    // 병사 카드는 값이 싼 것부터 비싼 것 차례로 놓는다. 이 전투에서 아직 못 쓰는 병사도 제자리에 잠긴 카드로 보여 주고, 처음 쓸 수 있는 전투를 적는다. 모두 여섯 칸까지
+    const mine = C.stages[id].cards, side = ROAD.filter(s => s.startsWith(id.slice(0, -1))), rest = [...new Set(side.flatMap(s => C.stages[s].cards))].filter(u => !mine.includes(u)).slice(0, 6 - mine.length);
+    slots = [...mine, ...rest].sort((a, b) => C.units[a].cost - C.units[b].cost); slots.forEach((u, i) => {
+      const d = C.units[u], n = SHORT[u] || d.name; if (rest.includes(u)) { const at = C.stages[side.find(s => C.stages[s].cards.includes(u))].name.replace(/ ?(해전|전투|대첩|탈환)$/, ''), b = el('button', 'cl-card shut', `<i class="cl-lock">${LOCK}</i><img alt=""><b>${n}</b><em>${at}부터</em>`, row); b.title = `${n}: ${at}부터 쓸 수 있어요`; b.setAttribute('aria-disabled', 'true'); b.onclick = () => say('no'); shut[u] = b; return; }
+      const b = el('button', 'cl-card', `<i class="cl-cost">${d.cost}</i><img alt=""><b>${n}</b><small>${d.job}</small><span class="cl-cool"></span><em>추천</em>`, row); cards[u] = { b, lv: 0 };
       b.title = `${d.name} (${i + 1}번 키)`; b.onclick = () => { manual(); act(g.send(u), 'place', { x: 0.8 }); }; });
-    // 이 전투에서 아직 못 쓰는 병사는 남은 칸에 잠긴 카드로 보여 주고, 처음 쓸 수 있는 전투를 적는다. 모두 여섯 칸까지
-    const mine = C.stages[id].cards, side = ROAD.filter(s => s.startsWith(id.slice(0, -1)));
-    [...new Set(side.flatMap(s => C.stages[s].cards))].filter(u => !mine.includes(u)).slice(0, 6 - mine.length).forEach(u => { const n = SHORT[u] || C.units[u].name, at = C.stages[side.find(s => C.stages[s].cards.includes(u))].name.replace(/ ?(해전|전투|대첩|탈환)$/, ''), b = el('button', 'cl-card shut', `<i class="cl-lock">${LOCK}</i><img alt=""><b>${n}</b><em>${at}부터</em>`, row); b.title = `${n}: ${at}부터 쓸 수 있어요`; b.setAttribute('aria-disabled', 'true'); b.onclick = () => say('no'); shut[u] = b; });
     // 장수 카드 하나로 부르기와 강화를 다 한다. 나와 있거나 쉬는 동안 누르면 강화 창이 열린다
     g.team.forEach((h, i) => { const d = C.heroes[h], b = el('button', 'cl-gen', `<i class="cl-cost">${d.cost}</i><i class="cl-hup">${UP}<span></span><u></u></i><img src="${W}face_${h}.webp" alt=""><span class="cl-who"><b>${d.name}</b><small></small></span>${d.sk.map((s, j) => `<span class="cl-sk${j ? ' ult' : ''}"><u></u>${LOCK}<span>${short(s.name)}</span></span>`).join('')}`, hr); gens[h] = { b };
       b.title = `${d.name} (${i + 7}번 키)`; b.onclick = () => { manual(); const s = g.hs[h]; if (!s.u && !(s.cool > 0)) return act(g.call(h), 'cast', { x: 0.8 }); if (s.u && g.t - s.u.born < 1) return; openTree(h); }; });
@@ -37,21 +38,21 @@
   $D('.cl-snd').onclick = () => { want = SOUND.set(!SOUND.on); label(); if (want) say('drum'); };
   for (const t of ['pointerup', 'keydown', 'click']) addEventListener(t, wake, t !== 'click');
   root.addEventListener('keydown', e => { if (camp || cover || pick || e.ctrlKey || e.metaKey) return; const n = +e.code.replace(/^(Digit|Numpad)/, ''); if (rps) { if (rps.phase === 'pick' && n > 0 && n < 4) throwHand(n - 1); return; } if (tree) { if (e.key === 'Escape') closeTree(); else $('.cl-tree').querySelectorAll('.btn')[n - 1]?.click(); return; }
-    const c = Object.values(cards)[n - 1] || Object.values(gens)[n - 7]; if (c) c.b.click(); else if (e.code === 'KeyQ') $('.cl-fort').click(); else if (e.code === 'KeyW') $('.cl-troop').click(); else if (e.code === 'KeyE') gong.click(); else if (e.key === ' ' && e.target === cv) { beat(); e.preventDefault(); } });
+    const c = (cards[slots[n - 1]] || Object.values(gens)[n - 7])?.b || shut[slots[n - 1]]; if (c) c.click(); else if (e.code === 'KeyQ') $('.cl-fort').click(); else if (e.code === 'KeyW') $('.cl-troop').click(); else if (e.code === 'KeyE') gong.click(); else if (e.key === ' ' && e.target === cv) { beat(); e.preventDefault(); } });
 
   // ---------- 장수 강화: 가지 셋 가운데 하나를 고르는 동안 싸움이 멈춘다
   function openTree(h) { if (rps || pick || g.over) return; tree = h; say('open'); drawTree(); }
   function closeTree() { if (!tree) return; tree = null; $('.cl-tree').hidden = true; gens[Object.keys(gens)[0]] && ui(); }
   function drawTree() {
     const box = $('.cl-tree'), h = tree, d = C.heroes[h], L = g.heroLv(h), f = g.form(h), n = g.steps(h); box.hidden = false;
-    box.innerHTML = `<div class="cl-panel cl-learn"><div class="cl-lh"><img src="${W}face_${h}.webp" alt=""><h3>${d.name} 강화</h3><span class="cl-now">군량 ${Math.floor(g.food)}</span><button type="button" class="btn cl-x">싸우러 가기</button></div><div class="cl-br">${CAMP.TREE[h].map((t, i) => { const l = L[i], c = g.nodeCost(h, i), wait = g.locked(h, i), can = !wait && c <= g.food; return `<div class="b${i}${l ? '' : ' shut'}"><small>${['기본 공격', '스킬', '필살기'][i]}</small><b>${t[0]}</b><span class="cl-dots" role="img" aria-label="${l ? `${l}단계` : '잠김'}">${[1, 2, 3].map(k => `<i class="${k <= l ? 'on' : ''}"></i>`).join('')}</span><p>${l < 3 ? t[l + 1] : t[3]}</p><button type="button" class="btn${can ? ' on' : ''}" ${can ? '' : 'disabled'} data-i="${i}">${wait ? '스킬을 먼저 해방해요' : !l ? `${LOCK}해방 <i>${c}</i>` : c ? `${l + 1}단계 <i>${c}</i>` : '다 키웠어요'}</button></div>`; }).join('')}</div><p class="cl-gain">${f > 2 ? '가장 멋진 모습이에요.' : `${f > 1 ? 5 - n : 2 - n}번 더 해방하거나 강화하면 ${f + 1}단계 모습으로 바뀌어요.`}</p></div>`;
+    box.innerHTML = `<div class="cl-panel cl-learn"><div class="cl-lh"><img src="${W}face_${h}.webp" alt=""><h3>${d.name} 강화</h3><span class="cl-now">군량 ${Math.floor(g.food)}</span><button type="button" class="btn cl-x">싸우러 가기</button></div><div class="cl-br">${CAMP.TREE[h].map((t, i) => { const l = L[i], c = g.nodeCost(h, i), wait = g.locked(h, i), can = !wait && c <= g.food; return `<div class="b${i}${l ? '' : ' shut'}"><small>${['기본 공격', '스킬', '필살기'][i]}</small><b>${t[0]}</b><span class="cl-dots" role="img" aria-label="${l ? `${l}단계` : '잠김'}">${[1, 2, 3].map(k => `<i class="${k <= l ? 'on' : ''}"></i>`).join('')}</span><p>${l < 3 ? t[l + 1] : t[3]}</p><button type="button" class="btn${can ? ' on' : ''}" ${can ? '' : 'disabled'} data-i="${i}">${wait ? '스킬을 먼저 해방해요' : !l ? `${LOCK}해방 <i>${c}</i>` : c ? `${l + 1}단계 <i>${c}</i>` : '다 키웠어요'}</button></div>`; }).join('')}</div><p class="cl-gain">${d.duel ? `가위바위보에서 이기면 <b>${d.duel.name}</b>! ` : ''}${f > 2 ? '가장 멋진 모습이에요.' : `${f > 1 ? 5 - n : 2 - n}번 더 해방하거나 강화하면 ${f + 1}단계 모습으로 바뀌어요.`}</p></div>`;
     box.querySelector('.cl-x').onclick = () => { say('close'); closeTree(); }; box.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { if (g.learn(h, +b.dataset.i)) closeTree(); else say('no'); ui(); });
   }
 
   // ---------- 가위바위보: 장수끼리 만나면 시간이 멈춘다. 고르는 시간에는 끝이 없고, 비기면 다시 고른다
   const HANDS = ['가위', '바위', '보']; $('.cl-rps').querySelectorAll('button').forEach((b, i) => { b.onclick = () => throwHand(i); });
   function duel(e) {
-    closeTree(); const u = e.u, b = e.e; rps = { phase: 'pick', b: V.T, a: { phase: 'pick', hero: u.id, form: u.lv, boss: b.id, lvL: b.lv, imgL: snap(bossPic(b), false, {}, '큰', 960), imgR: face(u.id, u.lv), nameL: b.d.name, nameR: u.hero.name, calm } }; V.event = { F: FXR, d: 1e9, a: rps.a, b: V.T, hold: true }; say('rps_in'); SOUND.duck(1.2); after.push([V.T + 0.6, () => rps?.phase === 'pick' && say('rps_beat')]);
+    closeTree(); const u = e.u, b = e.e; rps = { phase: 'pick', b: V.T, a: { phase: 'pick', hero: u.id, form: u.lv, boss: b.id, lvL: b.lv, imgL: snap(bossPic(b), false, {}, '큰', 960), imgR: face(u.id, u.lv), nameL: b.d.name, nameR: u.hero.name, prize: u.hero.duel.name, calm } }; V.event = { F: FXR, d: 1e9, a: rps.a, b: V.T, hold: true }; say('rps_in'); SOUND.duck(1.2); after.push([V.T + 0.6, () => rps?.phase === 'pick' && say('rps_beat')]);
   }
   const bossPic = b => size1(b.id + b.lv) ? b.id + b.lv : b.id, pads = () => $('.cl-rps');
   function throwHand(me) {
@@ -67,12 +68,12 @@
   function toCamp(u) { uncover(); camp = true; closeTree(); $('.cl-field').hidden = true; run(false); SOUND.loop(null); SOUND.mood(0); say('open'); CAMP.open(u); build(); }
   // 전투 지도 → 전투 이야기(교육 자료와 퀴즈) → 장수 고르기 → 싸움
   const leave = () => { if (camp) { camp = false; CAMP.close(); $('.cl-field').hidden = false; run(seen && !document.hidden); } };
-  function toMap() { uncover(); leave(); closeTree(); $('.cl-end').hidden = true; auto = false; map = pick = true; rps = null; pads().hidden = true; if (V) V.event = V.band = null; build(); ui(); say('open'); SOUND.mood(0); MARCH.open($('.cl-team'), { go: story, camp: () => toCamp() }); }
+  function toMap() { uncover(); leave(); closeTree(); $('.cl-end').hidden = true; auto = false; map = pick = true; rps = null; pads().hidden = true; if (V) V.event = null; build(); ui(); say('open'); SOUND.mood(0); MARCH.open($('.cl-team'), { go: story, camp: () => toCamp() }); }
   function story(s) { map = pick = true; MARCH.brief($('.cl-team'), s, { go: b => { bonus = b || 0; start(s, false); }, back: toMap }); }
   // again: 장수를 다시 고르지 않고 바로 싸운다. 자동사냥은 골라 둔 장수로 싸운다
   function start(s, a, again) {
-    if (s !== id) $('.cl-team').textContent = ''; id = s; auto = a; map = false; leave(); g = new CLASH.Fight(id, seed++, { ...GROWTH.own, team: GROWTH.team(id) }); pick = false; $('.cl-team').hidden = true; g.hand = true; g.food += bonus; if (again) bonus = 0; bot = CLASH.paced('think', 1.6); ended = 0; shown = {}; after = []; warned = 0; rps = tip = null; pads().hidden = $('.cl-end').hidden = true; build(); bgm(); SOUND.mood(seen ? 1 : 0);
-    if (V) { size(); V.stage(id); V.reset(); V.fall = V.band = V.event = null; warm(); } if (live && !a && !again) { pick = true; REWARD.pick($('.cl-team'), id, () => start(id, false, true), toMap); } else if (live && !a && C.stages[id].tip) V.shout = { s: C.stages[id].tip, b: 0.2, col: '#fff', d: 3.4 }; ui(); last = 0; if (live) uncover();
+    if (s !== id) $('.cl-team').textContent = ''; id = s; auto = a; map = false; leave(); g = new CLASH.Fight(id, seed++, { ...GROWTH.own, team: GROWTH.team(id) }); pick = false; $('.cl-team').hidden = true; g.hand = true; g.food += bonus; if (again) bonus = 0; bot = CLASH.paced('think', 1.6); ended = 0; after = []; warned = 0; rps = tip = null; pads().hidden = $('.cl-end').hidden = true; build(); bgm(); SOUND.mood(seen ? 1 : 0);
+    if (V) { size(); V.stage(id); V.reset(); V.fall = V.event = null; warm(); } if (live && !a && !again) { pick = true; REWARD.pick($('.cl-team'), id, () => start(id, false, true), toMap); } else if (live && !a && C.stages[id].tip) V.shout = { s: C.stages[id].tip, b: 0.2, col: '#fff', d: 3.4 }; ui(); last = 0; if (live) uncover();
   }
   // 처음 나올 때 끊기지 않게 1단계 모형은 먼저, 강화된 모형은 싸우는 동안 틈틈이 만들어 둔다
   const face = (h, lv) => snap(CLASHVIEW.model({ hero: C.heroes[h], id: h, lv, d: C.heroes[h] }), true, {}, '큰', 960);
@@ -118,21 +119,16 @@
       case 'alarm': say('alarm', { x, v: C.boss2[e.skill] ? 0.6 : 1 }); if (C.boss2[e.skill]) cry[u.uid] = say(e.skill === 'drum' ? 'uki_drum' : e.skill, { x }); return; case 'boss': if (e.skill) say(e.skill, { x }); return; case 'plate': return say('plate', { x });
     }
   };
-  // ---------- 스킬 이벤트: 필살기는 장수마다 한 판에 처음 한 번만 시간을 멈추고 크게 보여 준다
-  const scene = (F, d, a, hold) => { V.event = { F, d, a: { ...a, calm }, b: V.T, hold }; };
-  // 일본군 대장도 스킬 이름을 크게 외친다. 그 스킬이 한 판에 처음 나올 때는 시간을 멈춘다
-  function foeCut(e) {
-    if (typeof FXJ === 'undefined') return; const u = e.e, k = 'foe_' + e.skill, first = !shown[k], s = C.boss2[e.skill] || CFG.bossSkill[e.skill]; shown[k] = 1; V.band = null;
-    scene(FXJ.cutin, first ? FXJ.cutin.ult : FXJ.cutin.dur, { id: bossPic(u), skill: e.skill, who: u.d.name, name: s.name, img: snap(bossPic(u), false, {}, '큰', 960), ult: first }, first); if (first) say('ult');
-  }
-  const TWO = { waki: '뱃길 돌격과 불화살 비', todo: '찰떡 세례와 토끼 뜀', kuki: '쇠배 변신과 갈고리 낚시', kuroda: '물소 뿔 돌진과 땅 가르기', kato: '호랑이 부르기와 가지창 찌르기', hide: '황금 부채와 황금 나막신', kuru: '문어 먹물과 소용돌이', shima: '털실 공과 고양이 일곱 마리', kame: '등딱지 뱅글과 물기둥 퐁퐁', koni: '졸음 가루와 왕주판 쓸기', uki: '대장 북과 왕팽이', tachi: '귤 굴리기와 번개 여섯 갈래' };
+  // ---------- 스킬은 싸움을 멈추지 않는다. 이름만 장수 머리 위에 짧게 뜬다(view.js). 가위바위보에서 이겼을 때만 시간을 멈추고 맞대결 스킬을 크게 보여 준다
+  const scene = (F, d, a) => { V.event = { F, d, a: { ...a, calm }, b: V.T, hold: true }; };
   function show(e) {
-    if (e.k === 'bossin') V.band = { id: bossPic(e.e), jp: true, b: V.T, name: e.e.d.name, skill: TWO[e.e.id] };
-    else if (e.k === 'learn' && e.open) V.band = { id: `${e.id}${g.form(e.id) > 1 ? g.form(e.id) : 'A'}`, jp: false, b: V.T, name: short(C.heroes[e.id].sk[e.i - 1].name), skill: e.i > 1 ? '필살기 해방!' : '스킬 해방!' };
-    else if (e.k === 'alarm') foeCut(e);
+    if (e.k === 'learn' && e.open) V.told({ id: `${e.id}${g.form(e.id) > 1 ? g.form(e.id) : 'A'}`, s: `${short(C.heroes[e.id].sk[e.i - 1].name)} 해방!`, t: g.t });
     else if (auto && (e.k === 'unitup' || (e.k === 'learn' && !e.open))) V.told(e.k === 'learn' ? { id: `${e.id}${g.form(e.id) > 1 ? g.form(e.id) : 'A'}`, s: `${C.heroes[e.id].name} 강화!`, t: g.t } : { id: CLASHVIEW.model({ id: C.stages[id].cards[1], lv: e.lv, d: C.units[C.stages[id].cards[1]] }), s: `병사 모두 ${e.lv}단계!`, t: g.t });
     else if (e.k === 'duel') duel(e);
-    else if (e.k === 'cast') { const u = e.e, s = SK[e.c.h], x = pan(u.x), lv = e.c.lv, play = () => say(e.c.h, { x, lv }); if (!e.c.ult) { say('cast', { x, v: 0.6 }); play(); } else { const first = !shown[u.id]; shown[u.id] = 1; scene(FXH.cutin, first ? FXH.cutin.ult : FXH.cutin.dur, { hero: u.id, who: u.hero.name, name: s.name, ult: first, lv, form: u.lv, img: face(u.id, u.lv) }, first); say('ult'); first ? after.push([V.T + 1.5, play]) : play(); } }
+    else if (e.k === 'cast') {
+      const u = e.e, s = SK[e.c.h], x = pan(u.x), lv = e.c.lv, play = () => say(e.c.h, { x, lv }); if (!e.c.duel) { say('cast', { x, v: e.c.ult ? 0.9 : 0.6 }); play(); return; }
+      scene(FXH.cutin, FXH.cutin.ult, { hero: u.id, who: u.hero.name, name: s.name, ult: true, lv, form: u.lv, img: face(u.id, u.lv) }); say('ult'); after.push([V.T + 1.5, play]);
+    }
   }
   function step(dt) {
     for (const a of after) if (a[0] <= V.T && !a[2]) { a[2] = 1; a[1](); } after = after.filter(a => !a[2]); if (rps) { duelStep(); return; } if (tree || pick) return; const v = V.event; if (v) { if (V.T - v.b > v.d) V.event = null; else if (v.hold) return; }
@@ -148,7 +144,7 @@
   let hold = 0; // 폰 가로 화면(wide.js)이 멈춘다. 1은 메뉴, 2는 게임에서 나감
   const run = v => { v = v && !camp && !hold && !cover; if (v && !raf) { last = 0; raf = requestAnimationFrame(loop); } else if (!v && raf) { cancelAnimationFrame(raf); raf = 0; } };
   addEventListener('resize', size); document.addEventListener('visibilitychange', () => { run(seen && !document.hidden); if (document.hidden) SOUND.set(false); else wake(); });
-  { const s = [...Object.values(C.heroes), ...Object.values(C.foes), ...Object.values(C.boss2), ...Object.values(CFG.bossSkill)].map(d => d.name + (d.say || '') + (d.sk || []).map(k => k.name).join('')).join('') + '적 진영우리 성공격지켜 냈다모두단계쾅!물리쳤다!성 앞으로 후퇴다시 나아가자가위바위보에서 이겼다!졌다!밀어냈다!비겼다연속기장수부터 물리쳐요일본?!잠깐 쉬어요과와콕앗휙얍펑쿵둥뚝딱안내면 진다총공격! 진영을 부숴라성문을 열고 되받아쳐라0123456789×,+'; document.fonts?.load('40px Jua', s).catch(() => { }); }
+  { const s = [...Object.values(C.heroes), ...Object.values(C.foes), ...Object.values(C.boss2), ...Object.values(CFG.bossSkill)].map(d => d.name + (d.say || '') + [...(d.sk || []), ...(d.duel ? [d.duel] : [])].map(k => k.name).join('')).join('') + '등장해방이기면' + '적 진영우리 성공격지켜 냈다모두단계쾅!물리쳤다!성 앞으로 후퇴다시 나아가자가위바위보에서 이겼다!졌다!밀어냈다!비겼다연속기장수부터 물리쳐요일본?!잠깐 쉬어요과와콕앗휙얍펑쿵둥뚝딱안내면 진다총공격! 진영을 부숴라성문을 열고 되받아쳐라0123456789×,+'; document.fonts?.load('40px Jua', s).catch(() => { }); }
   start(id, !calm); live = true; if (STAGE3D.dead) { root.classList.add('cl-none'); } else setTimeout(() => { V = new CLASHVIEW.View(cv); size(); HANDS.forEach((_, i) => { const c = pads().querySelectorAll('canvas')[i], q = c.getContext('2d'); FXR.hand(q, i, c.width / 2, c.height / 2, c.height * 0.94, { sleeve: '#2468dd', cuff: '#ffffff' }); }); live = false; start(id, auto); live = true; root.classList.remove('cl-wait'); new IntersectionObserver(([e]) => { seen = e.isIntersecting; run(seen); bgm(); if (!seen) SOUND.mood(0); }, { threshold: 0.1 }).observe($('.cl-screen')); }, 30);
   window.__clash = { get g() { return g; }, get V() { return V; }, get rps() { return rps; }, get pick() { return pick; }, toMap, story, finish, step, start, run, hold: v => { const b = hold; hold = v; run(seen && !document.hidden); if (v > 1 || b > 1) { bgm(); SOUND.mood(v || !seen ? 0 : 1); } }, toCamp, openTree, closeTree, throwHand, duel, warmAll: () => { while (queue.length) queue.shift()(); }, set auto(v) { auto = v; }, draw: () => { V.draw(g); ui(); } };
 }

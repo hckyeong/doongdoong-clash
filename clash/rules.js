@@ -64,6 +64,20 @@ const CLASH = (() => {
       munbu: { name: '정문부', cost: 8, hp: 880, dmg: 70, every: 1.15, range: 3, speed: 1.6, type: 'slash', reach: 4.8, half: 1.4, back: 20, w: 1, sk: [{ id: 'munbu1', name: '비석 쿵', cool: 15, first: 3, need: 2, pre: 0.8, dur: 2, dmg: 110, r: 2.8, stun: 0.9, life: 10 }, { id: 'munbu', name: '의병 모여라', cool: 26, first: 9, need: 3, pre: 0.6, dur: 2.4, n: 5, life: 13 }] },
       heojun: { name: '허준', cost: 8, hp: 560, dmg: 0, heal: 56, every: 1.4, range: 9.5, speed: 1.6, type: 'mend', stay: 4.8, back: 20, w: 1, sk: [{ id: 'heojun1', name: '따끔! 침 놓기', cool: 10, first: 3, need: 2, pre: 0.5, dur: 1.9, dmg: 170, stun: 1.5, n: 3, fade: 0.3 }, { id: 'heojun', name: '동의보감 펼치기', cool: 26, first: 8, need: 2, pre: 0.7, dur: 2.8, heal: 0.34, n: 3, up: 0.8 }] }
     },
+    // 가위바위보에서 이긴 장수만 쓰는 맞대결 스킬. 진 일본 장수는 share(최대 체력의 몫)만큼 더 다친다. 고치는 장수(나대용, 허준)는 맞대결을 하지 않는다
+    duels: {
+      yi: { id: 'yiD', name: '열두 척의 기적', pre: 0.6, dur: 3.2, dmg: 80, r: 2, share: 0.1 },
+      eo: { id: 'eoD', name: '물살 뒤집기', pre: 0.5, dur: 2.4, dmg: 150, push: 5, share: 0.12 },
+      jeongun: { id: 'jeongunD', name: '대장군전 한 방', pre: 0.7, dur: 2.6, dmg: 300, r: 3.4, half: 1.6, stun: 1, share: 0.2 },
+      gwonjun: { id: 'gwonjunD', name: '우는살 신호', pre: 0.5, dur: 2.8, dmg: 78, quick: 5, share: 0.16 },
+      jeonggeol: { id: 'jeonggeolD', name: '쇠깃화살 비', pre: 0.6, dur: 3, dmg: 88, burn: 24, share: 0.14 },
+      gwak: { id: 'gwakD', name: '다섯 갈래 횃불', pre: 0.7, dur: 2.8, dmg: 130, push: 6, slow: 4, share: 0.16 },
+      gwon: { id: 'gwonD', name: '행주산성 돌벼락', pre: 0.6, dur: 2.8, dmg: 210, reach: 14, half: 1.7, push: 1.4, stun: 0.9, share: 0.12 },
+      samyeong: { id: 'samyeongD', name: '호통 담판', pre: 0.7, dur: 2.6, dmg: 170, reach: 16, stun: 2.8, share: 0.18 },
+      simin: { id: 'siminD', name: '허수아비 군대', pre: 0.5, dur: 2.8, dmg: 55, n: 8, shield: 3, share: 0.1 },
+      deok: { id: 'deokD', name: '씨름 들배지기', pre: 0.3, dur: 2.4, dmg: 190, r: 4, stun: 1.4, share: 0.2 },
+      munbu: { id: 'munbuD', name: '눈밭 매복', pre: 0.6, dur: 2.8, dmg: 180, reach: 14.5, half: 2.1, push: 1.2, slow: 4, share: 0.12 }
+    },
     // 나대용과 허준(mend)은 싸우지 않는다. 맨 앞에서 stay만큼 뒤에 서서 range 안의 가장 다친 병사를 한 명씩 heal만큼 고친다
     // res: 무기마다 통하는 정도. best: 가장 잘 통하는 카드, also: 그다음으로 통하는 카드(추천 병사를 고를 때 쓴다). stout: 돌진을 막는다, cover: 뒤의 배로 날아오는 화살과 포탄을 막아 준다
     foes: {
@@ -109,7 +123,7 @@ const CLASH = (() => {
     boss1: { mochi: { n: 3, reach: 13, stun: 3, dmg: 26, land: [0.4, 0.5, 0.6] }, iron: { dur: 4.5, plate: 0.3, plates: 3 }, tiger: { pre: 0.32, dur: 1.75, run: 1.23, dmg: 46, stun: 1.1 }, fan: { shield: 5, at: [0, 0.5, 1, 1.5, 2], spots: [[2.5, 1.7], [-2.5, 1.9], [3.9, -1.8], [-3.9, -1.6], [5.3, 0.2]] } },
     stages: STAGES   // 싸움터 여덟 곳과 그곳만의 장치(TRICKS)는 stages.js에 있다
   };
-  const SK = {}; for (const h in C.heroes) C.heroes[h].sk.forEach((s, i) => { SK[s.id] = { ...s, h, i }; });
+  const SK = {}; for (const h in C.heroes) { C.heroes[h].duel = C.duels[h]; [...C.heroes[h].sk, C.duels[h]].forEach((s, i) => { if (s) SK[s.id] = { ...s, h, i }; }); }
   const rng = seed => { let s = seed >>> 0; return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296); }, cl = (v, a, b) => v < a ? a : v > b ? b : v;
   const COVER = { arrow: 1, pierce: 1, cannon: 1, heavy: 1 }, CV = C.foes.bamboat.cover;
   const ROW = [2.5, 7, -2.4, 9.2, 0.6, 5, -4.7, 8, -0.8], fresh = o => ({ army: 1, foeArmy: 1, hero: {}, foe: {}, fort: 1, foeFort: 1, hard: 2, help: 0, ...o });
@@ -277,9 +291,37 @@ const CLASH = (() => {
       const slow = u.stun > 0 || u.ice > 0; for (let i = 0; i < 2; i++) if (u.sk[i] > 0 && !slow) u.sk[i] -= dt; if (slow || u.kb > 0 || u.wait > 0 || u.busy > 0 || u.flee || this.gap > 0) return; const b = this.t - this.lastDuel > C.boss.duel - 5 && this.bosses.find(b => b.pre <= 0 && b.fail <= 0 && b.sk < 5 && abs(b.x - u.x) < 15);
       if (this.ready(u, 1)) { if (b && (u.held = (u.held || 0) + dt) < 5) return; u.held = 0; return this.cast(u, 1); } if (this.ready(u, 0)) this.cast(u, 0);   // 대장이 곧 스킬을 쓸 것 같으면 필살기를 아껴 맞대결을 노린다
     }
-    cast(u, i, clash) {
+    cast(u, i) {
       const s = u.hero.sk[i], lv = u.hl[i + 1] || 1; u.sk[i] = s.cool * C.grow.cool[lv - 1]; u.busy = min(s.pre + 0.5, 1.2); this.gap = i ? 2 : 0.9; const near = this.t - this.lastCast < 3.6 && this.lastHero !== u.id; this.combo = near ? min(3, this.combo + 1) : 1; this.lastCast = this.t; this.lastHero = u.id;
-      const c = { h: s.id, d: s, t: 0, lane: 0, u, lv, ult: i === 1, x: u.x, z: u.z, k: C.grow.skill[lv - 1] * (1 + (this.combo - 1) * 0.25), hit: new Set(), combo: this.combo }; this.aim(c); this.casts.push(c); this.log.cast[s.id] = (this.log.cast[s.id] || 0) + 1; this.fx.push({ k: 'cast', c, e: u, clash }); if (this.combo > 1) this.fx.push({ k: 'combo', e: u, n: this.combo }); return c;
+      const c = { h: s.id, d: s, t: 0, lane: 0, u, lv, ult: i === 1, x: u.x, z: u.z, k: C.grow.skill[lv - 1] * (1 + (this.combo - 1) * 0.25), hit: new Set(), combo: this.combo }; this.aim(c); this.casts.push(c); this.log.cast[s.id] = (this.log.cast[s.id] || 0) + 1; this.fx.push({ k: 'cast', c, e: u }); if (this.combo > 1) this.fx.push({ k: 'combo', e: u, n: this.combo }); return c;
+    }
+    // 가위바위보에서 이기면 나가는 맞대결 스킬. 필살기는 쓰지 않고 남겨 두되, 바로 이어 나가지는 않게 조금 미룬다
+    strike(u, e) {
+      const s = u.hero.duel, lv = u.lv || 1; u.busy = 1.1; u.sk[0] = max(u.sk[0], 2.5); u.sk[1] = max(u.sk[1], 5); this.gap = 3; this.combo = 1; this.lastCast = this.t; this.lastHero = u.id;
+      const c = { h: s.id, d: s, t: 0, lane: 0, u, lv, ult: true, duel: true, goal: e, x: u.x, z: u.z, k: C.grow.skill[lv - 1], hit: new Set(), combo: 1, at: { x: e.x, z: e.z } }, en = this.en.filter(q => !q.dead).sort((a, b) => b.x - a.x);
+      if (s.id === 'yiD') c.spots = Array.from({ length: 12 }, (_, i) => { if (i === 11 || !en.length) return { x: e.x, z: e.z }; const q = en[i % en.length], j = i >= en.length ? 1 : 0; return { x: cl(q.x + j * (this.R() - 0.5) * 3, XL + 0.5, XR - 1), z: cl(q.z + j * (this.R() - 0.5) * 3.4, ZA - 0.6, ZB + 0.6) }; });
+      if (s.id === 'siminD') c.spots = Array.from({ length: s.n }, (_, i) => ({ x: cl(u.x + (i % 2 ? 1.7 : -0.6), XL + 2, XR - 0.4), z: ZA + 0.4 + i * (ZB - ZA - 0.8) / (s.n - 1) }));
+      if (s.id === 'gwonD') c.rows = [-4, -0.6, 2.6, 5.8, 9]; if (s.id === 'munbuD') c.rows = [-3.4, 0.8, 5, 9]; if (s.id === 'deokD') c.at = { x: max(XL + 1.6, e.x - 1.6), z: e.z };
+      this.casts.push(c); this.log.cast[s.id] = (this.log.cast[s.id] || 0) + 1; this.fx.push({ k: 'cast', c, e: u, clash: true }); return c;
+    }
+    duelHit(c, t, at) {
+      const d = c.d, u = c.u, g = c.goal, en = this.en.filter(e => !e.dead), n = d.dmg * c.k, one = e => !c.hit.has(e.uid) && c.hit.add(e.uid);
+      const hit = (e, last = true) => { this.hurt(e, n, 'hero'); if (e.dead) return; if (last && d.push) this.knock(e, d.push, 0.5); if (last && d.stun) e.stun = max(e.stun, d.stun * (e.d.boss ? 0.4 : 1)); if (d.slow) e.slow = max(e.slow, d.slow); if (d.burn) e.burn = { t: 2.4, dps: d.burn * c.k }; };
+      const beat = () => { if (!g.dead) this.hurt(g, g.max * d.share, 'raw'); this.fx.push({ k: 'land', e: g }); }, sweep = (x, ok = () => true) => { for (const e of en) if (e.x >= x - 0.4 && e.x <= c.x + 1.2 && ok(e) && one(e)) hit(e); }, near = (x, z, r) => { for (const e of en) if (hypot(e.x - x, (e.z - z) * 0.85) <= r + (e.d.w || 0.45) * 0.5) hit(e); };
+      if (c.h === 'yiD') { c.spots.forEach((s, i) => { if (at(0.9 + 0.1 * i)) { this.fx.push({ k: 'hitspot', x: s.x, z: s.z, r: d.r }); near(s.x, s.z, d.r); } }); if (at(2)) beat(); }
+      else if (c.h === 'eoD') { if (t < d.pre || t > 1.75) return; const x = XR - (XR - XL) * min(1, (t - d.pre) / 1.2); for (const e of en) if (e.x >= x && one(e)) { hit(e); if (e === g) beat(); } }
+      else if (c.h === 'jeongunD') { if (at(0.95)) { const a = g.dead ? c.at : g; for (const e of en) if (e.x > a.x && e.x < c.x + 1 && abs(e.z - c.z - (a.z - c.z) * cl((c.x - e.x) / max(1, c.x - a.x), 0, 1)) <= d.half && one(e)) hit(e); for (const e of en) if (hypot(e.x - a.x, (e.z - a.z) * 0.85) <= d.r && one(e)) hit(e); beat(); } }
+      else if (c.h === 'gwonjunD') { if (at(0.8)) { beat(); for (const m of this.men) if (!m.d.still) m.quick = max(m.quick || 0, d.quick + c.lv); } for (let i = 0; i < 4; i++) if (at(1.2 + 0.22 * i)) for (const e of en) hit(e); }
+      else if (c.h === 'jeonggeolD') { [0.9, 1.35, 1.8].forEach((s, i) => { if (at(s)) { for (const e of en) hit(e); if (i === 2) beat(); } }); }
+      else if (c.h === 'gwakD') { if (at(0.9)) { for (const e of en) hit(e); beat(); } }
+      else if (c.h === 'gwonD' || c.h === 'munbuD') { const R = c.h === 'gwonD', s = R ? 0.06 : 0.1; c.rows.forEach((z, i) => { const q = (t - 0.7 - s * i) / (R ? 1.2 : 1.1); if (q > 0 && q < 1.1) sweep(c.x - d.reach * min(1, q), e => abs(e.z - z) <= d.half); }); if (at(1.3)) beat(); }
+      else if (c.h === 'samyeongD') { if (t < 0.8 || t > 1.4) return; sweep(c.x - d.reach * min(1, (t - 0.8) / 0.5)); if (at(1)) beat(); }
+      else if (c.h === 'siminD') { if (at(d.pre)) for (const m of this.men) if (!m.d.still) m.shield = max(m.shield || 0, d.shield + c.lv - 1); [1, 1.45, 1.9].forEach((s, i) => { if (at(s)) { for (const e of en) hit(e); if (i === 2) beat(); } }); }
+      // 씨름: 달려가 샅바를 잡고, 번쩍 들어 메친다. 일본 장수의 모형도 함께 옮긴다
+      else if (c.h === 'deokD') {
+        if (u.dead || t > 1.75) return; u.kb = 0; u.stun = 0; u.safe = max(u.safe || 0, 0.2); u.busy = 0.15; const k = cl((t - 0.05) / 0.35, 0, 1); if (t < 1.1) { c.gx ??= g.x; u.x = c.x + (min(XR, c.gx + 1.3) - c.x) * k; u.z = c.z + (g.z - c.z) * k; }
+        if (!g.dead && t >= 0.5 && t < 1.45) { g.kb = 0; g.air = t < 1.1 ? Math.sin(cl((t - 0.55) / 0.55, 0, 1) * Math.PI / 2) : cl(1 - ((t - 1.1) / 0.3) ** 2, 0, 1); if (t > 1.1) g.x = c.gx + (c.at.x - c.gx) * cl((t - 1.1) / 0.3, 0, 1); } if (at(1.4)) { g.air = 0; near(c.at.x, c.at.z, d.r * (1 + (c.lv - 1) * 0.12)); beat(); }
+      }
     }
     aim(c) { // 스킬이 떨어질 자리 고르기
       const en = this.en.filter(e => !e.dead), lead = (e, t) => min(XR - 2, e.x + (e.stop || e.d.boss ? 0 : e.d.speed * t * 0.8)), u = c.u;
@@ -300,7 +342,7 @@ const CLASH = (() => {
       if (c.h === 'samyeong1') { const l = c.lv > 2 ? [-4.2, -1.2, 1.8, 4.8, 7.8] : c.lv > 1 ? [-3.6, 0.2, 4, 7.8] : [-3, 1.6, 6.2]; c.rows = l; }
     }
     skill(c, dt) {
-      const t0 = c.t; c.t += dt; const d = c.d, t = c.t, at = s => t0 < s && t >= s, en = this.en, dmg = (d.dmg || 0) * c.k; if (c.off) return; if (c.foe) return this.bossSkill(c, t, at);
+      const t0 = c.t; c.t += dt; const d = c.d, t = c.t, at = s => t0 < s && t >= s, en = this.en, dmg = (d.dmg || 0) * c.k; if (c.off) return; if (c.foe) return this.bossSkill(c, t, at); if (c.duel) return this.duelHit(c, t, at);
       if (c.h === 'yi1') c.spots.forEach((s, i) => { if (at(0.75 + 0.16 * i)) { this.fx.push({ k: 'hitspot', x: s.x, z: s.z, r: d.r }); this.area(en, s.x, s.z, d.r * (1 + (c.lv - 1) * 0.12), dmg, 'hero', 0.6); if (s.x < XL + 2) this.hitBase(-1, 25); } });
       else if (c.h === 'yi') { const u = t - d.pre; if (u < 0) return; const x = c.x - (c.x - XL) * min(1, u / 1.4), half = d.half + (c.lv - 1) * 0.5; for (const e of en) if (!e.dead && !c.hit.has(e.uid) && e.x >= x - 3.4 && e.x <= c.x + 1 && abs(e.z - c.z) <= half) { c.hit.add(e.uid); this.hurt(e, dmg, 'ram'); e.burn = { t: 2, dps: 22 * c.k }; if (!e.dead) this.knock(e, 2.6, 0.5); } if (u >= 1.4) { c.off = 1; this.hitBase(-1, 110 * c.k); } }
       else if (c.h === 'eo1') { if (t < d.pre || t > 1.4) return; const x = c.x - d.reach * min(1, (t - d.pre) / 0.8); for (const e of en) if (!e.dead && !c.hit.has(e.uid) && e.x >= x - 0.4 && e.x <= c.x + 0.6) { c.hit.add(e.uid); this.hurt(e, dmg, 'hero'); if (!e.dead) this.knock(e, 3 + c.lv * 0.6, 0.55); } }
@@ -377,7 +419,7 @@ const CLASH = (() => {
     free(u) { return !(u.stun > 0) && !(u.kb > 0) && !(u.wait > 0) && !(u.busy > 0) && !(u.ice > 0) && !u.flee; }
     meet(e, u) { this.lastDuel = this.t; this.duel = { e, u }; u.met = true; this.log.clash++; this.fx.push({ k: 'duel', e, u }); }
     judge(win) {
-      const { e, u } = this.duel; this.duel = null; this.lastDuel = this.t; if (win) { this.log.won++; this.cut(e, true); this.cast(u, 1, true); return; }
+      const { e, u } = this.duel; this.duel = null; this.lastDuel = this.t; if (win) { this.log.won++; this.cut(e, true); this.strike(u, e); return; }
       this.hurt(u, min(u.hp - 1, u.max * 0.3), 'foe'); u.left = 1; this.knock(u, 9, 0.6); u.stun = 2; u.sk[1] = max(u.sk[1], u.hero.sk[1].cool * 0.5); e.sk = 0; e.hp = min(e.max, e.hp + e.max * 0.05); this.fx.push({ k: 'lost', e, u });
     }
     // 첫 번째 스킬
