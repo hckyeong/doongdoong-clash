@@ -45,7 +45,7 @@ const STAGES = (() => {
     land3: stage(false, 5, 'samyeong', 'koni', {
       name: '평양성 탈환', trick: 'siege', goal: '승병과 함께 평양성을 되찾아요!', tip: '적의 성은 벌써 2단계예요. 승병이 오면 함께 나아가요.',
       few: { 1: [1, 1.07, 0.83], 2: [1, 1.13, 1.05] },
-      genLv: [1, 2, 2], ease: [1.1, 1.42, 2.04], base: 900, plan: ['army', 'fort', 'army'],
+      genLv: [1, 2, 2], ease: [1.1, 1.42, 1.97], base: 900, plan: ['army', 'fort', 'army'],
       waves: [[2, 'spear', 2], [8, 'runner', 2], [14, 'ozutsu', 1], [19, 'jochong', 1], [24, 'armor', 1], [29, 'spear', 2], [35, 'runner', 2], [39, 'ozutsu', 1], [45, 'kikko', 1]],
       loop: [50, [8, 12], [[['spear', 2], ['ozutsu', 1]], [['runner', 2], ['jochong', 1]], [['armor', 1], ['ozutsu', 1]], [['runner', 2], ['kikko', 1]]]]
     }),
@@ -68,7 +68,7 @@ const STAGES = (() => {
     sea4: stage(true, 6, 'yi', 'shima', {
       name: '노량해전', trick: 'sparks', goal: '마지막 바닷길에서 적을 물리쳐요!', tip: '적의 배가 모였을 때 불화살을 쏘면 옆 배에도 불이 옮아요!',
       few: { 1: [1, 1.32, 1.1], 2: [1, 1.21, 1.1] },
-      genLv: [2, 2, 3], ease: [1.15, 1.73, 2.08], base: 840, bossT: [36, 55, 74],
+      genLv: [2, 2, 3], ease: [1.15, 1.75, 2.24], base: 840, bossT: [36, 55, 74],
       waves: [[2, 'kobaya', 2], [8, 'seki', 1], [14, 'bamboat', 1], [17, 'kobaya', 2], [22, 'grapple', 1], [27, 'teppo', 1], [32, 'horoku', 1], [37, 'atake', 1], [41, 'bamboat', 1], [44, 'seki', 1]],
       loop: [49, [6, 11], [[['bamboat', 1], ['teppo', 1]], [['kobaya', 2], ['horoku', 1]], [['seki', 1], ['grapple', 1]], [['atake', 1], ['bamboat', 1]], [['grapple', 1], ['kobaya', 2]], [['seki', 1], ['teppo', 1]]]]
     })

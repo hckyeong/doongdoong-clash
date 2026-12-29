@@ -197,6 +197,7 @@ const FXR = (() => {
     if (hit > 0 && hit < .4) bang(c, 480, 230, 165, hit, [GOLD, LEMON], 11, .36);
     const g = back(seg(t, .4, .56)); if (g > .04) { shape(c, spiky(480, 66, 62 * g, 15, 3, .74, 4), INK, 0); shape(c, spiky(480, 62, 57 * g, 15, 3, .74, 3.95), '#5B2BC0', 0); letters(c, TITLE, 480, 66, 78 * g, i => { const w = i < 2 ? 0 : i < 4 ? 1 : 2, on = q > 0 && (w === n), z = on ? sin(PI * min(1, u * 1.15)) : 0; return { dy: -(calm ? 5 : 15) * z, k: 1 + .16 * z, rot: [-.06, .05, -.04, .05, -.03, .08][i], col: on ? WHITE : GOLD }; }, 90); }
     const z = back(seg(t, .62, .8)); if (a.prize && z > .05) { const w = 15 * [...a.prize].length + 78, y = 134; shape(c, [[480 - w * z, y - 21 * z], [480 + w * z, y - 25 * z], [480 + (w - 10) * z, y + 21 * z], [480 - (w - 8) * z, y + 24 * z]], GOLD, 4); word(c, `이기면 ${a.prize}!`, 480, y, 29 * z, WHITE, 0, 29); } // 이기면 나오는 맞대결 스킬
+    const z2 = back(seg(t, .74, .92)); if (a.loss && z2 > .05) { const w = 11 * [...a.loss].length + 58, y = 177; shape(c, [[480 - w * z2, y - 15 * z2], [480 + (w - 6) * z2, y - 18 * z2], [480 + w * z2, y + 16 * z2], [480 - (w - 8) * z2, y + 18 * z2]], '#3A3F6B', 4); word(c, `지면 ${a.loss}`, 480, y, 20 * z2, '#FFD0C8', 0, 20); } // 지면 일본 장수가 쓰는 스킬
   }
 
   // ───────────────────────── 내는 순간. 두 손의 자세를 시간으로 정한다
@@ -295,5 +296,5 @@ const FXR = (() => {
   function draw(c, t, a) {
     if (!a || !(t >= 0)) return; c.save(); if (a.phase === 'show') show(c, min(t, SHOW), a); else if (a.phase === 'end') { if (t <= END) end(c, t, a); } else pick(c, t, a); c.restore();
   }
-  return { draw, hand, show: SHOW, end: END, sleeve: id => { const L = HERO[id] || BOSS[id] || HERO.yi; return { sleeve: L.sl, cuff: L.cf }; } };
+  return { draw, hand, look: bossOf, show: SHOW, end: END, sleeve: id => { const L = HERO[id] || BOSS[id] || HERO.yi; return { sleeve: L.sl, cuff: L.cf }; } };
 })();

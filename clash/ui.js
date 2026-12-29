@@ -57,7 +57,7 @@
   // ---------- 가위바위보: 장수끼리 만나면 시간이 멈춘다. 고르는 시간에는 끝이 없고, 비기면 다시 고른다
   const HANDS = ['가위', '바위', '보']; $('.cl-rps').querySelectorAll('button').forEach((b, i) => { b.onclick = () => throwHand(i); });
   function duel(e) {
-    const u = e.u, b = e.e; rps = { phase: 'pick', b: V.T, a: { phase: 'pick', hero: u.id, form: u.lv, boss: b.id, lvL: b.lv, imgL: snap(bossPic(b), false, {}, '큰', 960), imgR: face(u.id, u.lv), nameL: b.d.name, nameR: u.hero.name, prize: u.hero.duel.name, calm } }; V.event = { F: FXR, d: 1e9, a: rps.a, b: V.T, hold: true }; say('rps_in'); SOUND.duck(1.2); after.push([V.T + 0.6, () => rps?.phase === 'pick' && say('rps_beat')]);
+    const u = e.u, b = e.e; rps = { phase: 'pick', b: V.T, a: { phase: 'pick', hero: u.id, form: u.lv, boss: b.id, lvL: b.lv, imgL: snap(bossPic(b), false, {}, '큰', 960), imgR: face(u.id, u.lv), nameL: b.d.name, nameR: u.hero.name, prize: u.hero.duel.name, loss: b.d.duel?.name, calm } }; V.event = { F: FXR, d: 1e9, a: rps.a, b: V.T, hold: true }; say('rps_in'); SOUND.duck(1.2); after.push([V.T + 0.6, () => rps?.phase === 'pick' && say('rps_beat')]);
   }
   const bossPic = b => size1(b.id + b.lv) ? b.id + b.lv : b.id, pads = () => $('.cl-rps');
   function throwHand(me) {
@@ -193,6 +193,7 @@
     else if (e.k === 'breath') say(e.e.id === 'goldgeo' ? 'gold_breath' : 'geo_breath', { x: pan(e.e.x), v: 0.7 });
     else if (e.k === 'cast') {
       const u = e.e, s = SK[e.c.h], x = pan(u.x), lv = e.c.lv, play = () => say(e.c.h, { x, lv }); if (!e.c.duel) { say('cast', { x, v: e.c.ult ? 0.9 : 0.6 }); play(); return; }
+      if (e.c.foe) { scene(FXH.cutin, FXH.cutin.ult, { foe: true, look: FXR.look(u.id, u.lv), who: u.d.name, name: s.name, ult: true, lv, img: snap(bossPic(u), false, {}, '큰', 960) }); say('ult'); after.push([V.T + 1.5, play]); return; }
       scene(FXH.cutin, FXH.cutin.ult, { hero: u.id, who: u.hero.name, name: s.name, ult: true, lv, form: u.lv, img: face(u.id, u.lv) }); say('ult'); after.push([V.T + 1.5, play]);
     }
   }

@@ -331,14 +331,25 @@ const FXH = (() => {
     const nm = a.name || '', sp = nm.lastIndexOf(' '), rows = sp > 0 ? [nm.slice(0, sp), nm.slice(sp + 1)] : [nm], sz = r => min(132, 420 / max(2.6, [...r].length * .92)), n = t - .2, two = rows.length > 1; rows.forEach((r, i) => title(c, r, 40 + i * 46, (two ? 282 : 350) + i * 136, sz(r), n - i * .13, [WHITE, L.tx], { swipe: [INK, '#2B3568', '#2B3568'] }));
     const g = back(seg(t, .26, .4)), e = 22 * max(0, [...(a.who || '')].length - 3); if (g > .03) { seal(c, a.who || '', 92, two ? 176 : 236, g); pips(c, 176 + e, two ? 172 : 232, lvOf(a.lv), t, 14); } // 이름 도장과 단계 별
   }
+  // 가위바위보에서 이긴 일본 장수의 이름 장면. 왼쪽에 장수, 오른쪽에 스킬 이름. 가운데로 모이는 줄 대신 비스듬히 흐르는 띠를 쓴다. a.look: 눈 자리와 색(fx_rps.js)
+  function foeScene(c, t, a) {
+    const L = a.look, im = a.img, C = L.c, T = a.calm ? 0 : t, ex = 300, ey = 236, A = [[], []]; c.fillStyle = '#12132E'; c.fillRect(-80, -80, W + 160, H + 160);
+    for (let i = 0; i < 20; i++) { const y = -120 + 760 * (i + R(i) * .7) / 20, x = ((R(i + 3) * 1500 + T * (700 + 900 * R(i + 5))) % 1700) - 420, l = 220 + 360 * R(i + 8), h = 4 + 15 * R(i + 11); A[i % 3 ? 0 : 1].push([[x, y], [x + l, y - l * .2], [x + l, y - l * .2 + h], [x, y + h]]); } batch(c, A[0], '#24275A', 0); batch(c, A[1], C[1], 0);
+    const h = outC(seg(t, .04, .26)), P = []; for (let i = 0; i < 20; i++) { const u = i / 19 * h; P.push([mix(-80, 850, u), 420 - 250 * u + 150 * u * u + 40 * sin(u * 3)]); } if (h > .05) brush(c, P, u => 128 * (.75 + .35 * sin(PI * min(1, .1 + u * .8))), { col: C[0], shade: C[1], lite: C[2], dry: 90, seed: 5, lw: 6 });
+    if (has(im)) { const n = outC(seg(t, .06, .26)), s = mix(1.5, 1, n) + .035 * t, hh = L.h * 1.42 * s, w = hh * im.naturalWidth / im.naturalHeight, X = ex - L.eye[0] * w - (1 - n) * 700 + 14 * t, Y = ey - L.eye[1] * hh; c.save(); c.imageSmoothingQuality = 'high'; if (n > 0) { c.drawImage(mini(im, 480, INK), X - 20, Y + 6, w, hh); c.drawImage(im, X, Y, w, hh); }
+      const q = seg(t, .42, .8); if (q > 0 && q < 1) { const z = sin(PI * q ** .6); shape(c, starPts(ex + 26, ey - 4, 58 * z, 4, .18, q * .5), C[2], 4); shape(c, starPts(ex + 26, ey - 4, 34 * z, 4, .18, q * .5), WHITE, 0); } c.restore(); }
+    const D = []; for (let i = 0; i < 16; i++) { const q = (R(i) + (a.calm ? .3 : t) * (.45 + .5 * R(i + 3))) % 1; D.push([-60 + q * 1130, i % 4 ? 540 - 120 * R(i + 8) * sin(q * PI) - 6 : 40 + 70 * R(i + 8), 7 + 15 * R(i + 5)]); } dots(c, D, C[2], 4);
+    const nm = a.name || '', at = [...nm].map((q, i) => q === ' ' ? i : 0).filter(Boolean), sp = at.sort((p, q) => abs(p * 2 + 1 - nm.length) - abs(q * 2 + 1 - nm.length) || p - q)[0] || 0, rows = sp > 0 ? [nm.slice(0, sp), nm.slice(sp + 1)] : [nm], sz = r => min(124, 400 / max(2.6, [...r].length * .92)), wd = r => [...r].reduce((w, q) => w + sz(r) * (q === ' ' ? .28 : max(.8, TYPE.width(q) * .98)), 0), two = rows.length > 1; rows.forEach((r, i) => title(c, r, 915 - (two && !i ? 34 : 0) - wd(r), (two ? 268 : 330) + i * 132, sz(r), t - .2 - i * .13, [WHITE, C[2]], { swipe: [INK, '#2B3568', '#2B3568'] }));
+    const g = back(seg(t, .26, .4)), e = 22 * max(0, [...(a.who || '')].length - 3); if (g > .03) { seal(c, a.who || '', 640 - e / 2, two ? 162 : 222, g); pips(c, 724 + e / 2, two ? 158 : 218, lvOf(a.lv), t, 14); }
+  }
   const cutin = {
     dur: .8, ult: 1.6,
     draw(c, t, a) {
-      if (t < 0 || t > (a.ult ? 1.6 : .8)) return; c.save(); const L = lookOf(a.hero, a.form), C = L.c;
+      if (t < 0 || t > (a.ult ? 1.6 : .8)) return; c.save(); const L = a.foe ? a.look : lookOf(a.hero, a.form), C = L.c, scene = a.foe ? foeScene : ultScene;
       if (a.ult) {
         const k = inC(seg(t, 1.4, 1.6)), o = outC(seg(t, 0, .1));
-        if (t < 1.38) { if (o < 1) { c.beginPath(); c.moveTo(W + 80, -40); c.lineTo(W - (W + 330) * o, -40); c.lineTo(W + 140 - (W + 330) * o, H + 40); c.lineTo(W + 80, H + 40); c.closePath(); c.clip(); } ultScene(c, t, a); }
-        else for (const d of [-1, 1]) { const cut = () => { c.beginPath(); c.moveTo(620, -60); c.lineTo(340, H + 60); }; c.save(); c.translate(d * 700 * k, -d * 90 * k); cut(); c.lineTo(d < 0 ? -900 : W + 900, H + 60); c.lineTo(d < 0 ? -900 : W + 900, -60); c.closePath(); c.clip(); ultScene(c, 1.38 + (t - 1.38) * .3, a); cut(); ink(c, 13, C[3]); cut(); ink(c, 5, WHITE); c.restore(); } // 화면이 갈라진다
+        if (t < 1.38) { if (o < 1 && a.foe) { c.beginPath(); c.moveTo(-80, -40); c.lineTo((W + 330) * o, -40); c.lineTo((W + 330) * o - 140, H + 40); c.lineTo(-80, H + 40); c.closePath(); c.clip(); } else if (o < 1) { c.beginPath(); c.moveTo(W + 80, -40); c.lineTo(W - (W + 330) * o, -40); c.lineTo(W + 140 - (W + 330) * o, H + 40); c.lineTo(W + 80, H + 40); c.closePath(); c.clip(); } scene(c, t, a); }
+        else for (const d of [-1, 1]) { const cut = () => { c.beginPath(); c.moveTo(620, -60); c.lineTo(340, H + 60); }; c.save(); c.translate(d * 700 * k, -d * 90 * k); cut(); c.lineTo(d < 0 ? -900 : W + 900, H + 60); c.lineTo(d < 0 ? -900 : W + 900, -60); c.closePath(); c.clip(); scene(c, 1.38 + (t - 1.38) * .3, a); cut(); ink(c, 13, C[3]); cut(); ink(c, 5, WHITE); c.restore(); } // 화면이 갈라진다
         const q = seg(t, 1.32, 1.42); if (q > 0 && q < 1) { const w = 13 * sin(q * PI) + 2, u = outC(q); shape(c, [[640, -90], [mix(640, 326, u) - w, mix(-90, H + 90, u)], [mix(640, 326, u) + w, mix(-90, H + 90, u)]], WHITE, 4); } c.restore(); return;
       }
       // 작은 컷인: 위쪽의 비스듬한 띠
