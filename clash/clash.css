@@ -33,6 +33,8 @@
 .cl-sk{grid-column:1/-1;position:relative;overflow:hidden;display:grid;place-items:center;height:29px;border:2px solid var(--ink);border-radius:7px;background:#fff;font-size:12px;font-weight:600;line-height:12.5px;text-align:center;letter-spacing:-.06em;word-break:keep-all}.cl-sk u{position:absolute;inset:0;background:#8ceaf4;transform-origin:left;transform:scaleX(var(--k,0))}.cl-sk.ult u{background:#ffb08c}.cl-sk.full u{background:var(--gold)}.cl-sk span{position:relative}
 .cl-gen.hot{background:var(--gold)}
 .cl button.off img{filter:saturate(.3);opacity:.7}
+/* 아직 못 쓰는 병사: 회색 그림, 자물쇠, 처음 쓸 수 있는 전투 이름 */
+.cl-card.shut,.wide-play .cl-card.shut{background:rgba(205,211,224,.72);cursor:default;padding-bottom:22px}.cl-card.shut img{filter:grayscale(1);opacity:.42}.cl-card.shut b{opacity:.62}.cl-card.shut em{display:block;background:#5b6482}.cl-card.shut:active{transform:none}.cl-lock{position:absolute;z-index:1;left:5px;top:4px;width:22px;height:22px}.cl-lock svg{display:block;width:100%;height:100%}.wide-play .cl-card.shut{padding-bottom:2px}.wide-play .cl-card.shut em{background:#5b6482;border-width:2px;font-size:11px;line-height:14px;padding:0 6px}
 .cl-card:active,.cl-gen:active,.cl-grow:active,.cl-drum:active,.cl-gong:active{transform:translateY(3px)}
 /* 북(대포)과 징(후퇴): 같은 크기로 위아래에 둔다 */
 .cl-sig{align-self:center;display:grid;gap:6px;justify-items:center}
