@@ -52,9 +52,10 @@ const STAGE3D = (() => {
   class View {
     constructor(cv) {
       this.cv = cv; this.c = cv.getContext('2d'); this.T = 0; this.pool = {}; this.scene = new THREE.Scene(); this.act = new THREE.Group(); this.scene.add(this.act); this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches; this.soft = false;
-      // 바닥 이펙트는 지형과 캐릭터 사이에 끼운다: 화면을 덮는 투명한 판 한 장을 지형 다음, 캐릭터 앞 순서로 그린다
-      const u = this.ucv = document.createElement('canvas'); u.width = 1280; u.height = 720; this.uc = u.getContext('2d'); const t = this.utex = new THREE.CanvasTexture(u); t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.premultiplyAlpha = true;
-      this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { m: { value: t } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'uniform sampler2D m;varying vec2 u;void main(){gl_FragColor=texture2D(m,u);}', depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor })); this.quad.frustumCulled = false; this.quad.renderOrder = 1; this.plate = plate(); this.shade = shade(); this.scene.add(this.quad, this.plate, this.shade); this.reset();
+      // 바닥 이펙트는 지형과 캐릭터 사이에 끼운다: 지형 다음, 캐릭터 앞 차례에 아무것도 그리지 않는 판(seam)을 두고, 그 차례가 오면 지금까지 그린 지형을 화면에 옮기고 바닥 이펙트를 얹는다.
+      // 2D 그림을 3D 쪽으로 올리는 방식은 iPhone Safari에서 한 장에 10ms가 걸려 쓰지 않는다
+      const u = this.ucv = document.createElement('canvas'); u.width = 1280; u.height = 720; this.uc = u.getContext('2d');
+      this.seam = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false })); this.seam.onBeforeRender = () => this.split?.(); this.seam.frustumCulled = false; this.seam.renderOrder = 1; this.plate = plate(); this.shade = shade(); this.scene.add(this.seam, this.plate, this.shade); this.reset();
     }
     reset() { for (const a of [...(this.live || [])]) this.free(a); this.live = new Set(); this.units = {}; this.foes = new Map(); this.balls = []; this.p = []; this.shake = 0; this.bf = null; this.hero = null; this.heroId = null; this.heroShot = -9; this.heroCast = -9; }
     // 다음 전투의 풍경을 미리 지어 둔다. 화면 비율(k)이 바뀌면 다시 짓는다
@@ -194,13 +195,15 @@ const STAGE3D = (() => {
       if (o.sel) { used = true; for (const s of g.slots) { const ok = g.can(o.sel, s) || (s.u && s.u.id !== o.sel && g.c.units[o.sel].k.includes(s.k)); if (!ok) continue; const k = 1 + 0.06 * sin(T * 6); this.ground(uc, s.x, s.z, 1.42 * k, w.top(s)); uc.fillStyle = 'rgba(255,196,46,.42)'; uc.fill(); uc.lineWidth = 8; uc.strokeStyle = INK; uc.stroke(); uc.lineWidth = 4.5; uc.strokeStyle = GOLD; uc.stroke(); } if (o.over) { const s = o.over, d = g.c.units[o.sel], f = d.hold; this.ground(uc, f ? s.rx : s.x, f ? s.rz : s.z, d.range * (s.k === 'high' ? g.c.high : 1)); uc.fillStyle = 'rgba(255,255,255,.2)'; uc.fill(); uc.setLineDash([12, 9]); uc.lineWidth = 4; uc.strokeStyle = '#fff'; uc.stroke(); uc.setLineDash([]); } }
       if (this.sea) for (const s of g.slots) if (s.u?.d.cling && !(s.u.stun > 0) && g.en.some(e => e.cling > 0 && hypot(e.x - s.x, e.z - s.z) <= s.u.d.cling + 0.3)) { used = true; for (let i = 0; i < 2; i++) { const k = (T * 0.55 + i / 2) % 1; this.ground(uc, s.x, s.z, 1.2 + (s.u.d.cling - 1.2) * k, 0.02); uc.globalAlpha = 0.85 * (1 - k * k); uc.lineWidth = 6 * (1 - k * 0.5); uc.strokeStyle = '#e9fbff'; uc.stroke(); uc.globalAlpha = 1; } }
       if (g.wing) { used = true; const q = g.slots.filter(s => s.k === 'sea').map(s => this.spots[s.id]).sort((a, b) => a[1] - b[1]), P = () => { uc.beginPath(); uc.moveTo(q[0][0], q[0][1]); const m = q[1], a = q[0], b = q[2] || q[1]; uc.quadraticCurveTo(m[0] * 1.1 - (a[0] + b[0]) * 0.05 + 40, m[1], b[0], b[1]); }; uc.lineCap = 'round'; P(); uc.lineWidth = 17; uc.strokeStyle = `rgba(233,251,255,${0.5 + 0.18 * sin(T * 4)})`; uc.stroke(); P(); uc.setLineDash([3, 26]); uc.lineDashOffset = -T * 40; uc.lineWidth = 7; uc.strokeStyle = GOLD; uc.stroke(); uc.setLineDash([]); }
-      for (const [F, q, e] of L) { uc.save(); F.under(uc, q, e); uc.restore(); } this.quad.visible = used; if (used) this.utex.needsUpdate = true;
+      for (const [F, q, e] of L) { uc.save(); F.under(uc, q, e); uc.restore(); } this.seam.visible = used;
       // 3D 한 장
       w.update(T); if (r.domElement.width !== W || r.domElement.height !== H) r.setSize(W, H, false); const sm = r.shadowMap, C = this.lens || cam; sm.autoUpdate = false; this.bake(r, W, H, C);
       // 많이 느린 기기(soft)는 그림자 그림을 한 번 비워 두고 더 만들지 않는다. 햇빛의 그림자를 아예 끄면 모든 재질의 셰이더를 다시 만드느라 1초 넘게 멈춘다
       if (!this.soft) { this.bare = false; sm.needsUpdate = !TK.lite || this.turn++ % 2 === 0; } else { sm.needsUpdate = !this.bare; if (!this.bare) sm.render([this.lt.userData.sun], NONE, C); this.bare = true; }
-      r.render(this.scene, C); sm.autoUpdate = true;
-      c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; const j = this.calm ? 0 : this.shake, sx = j > 0.2 ? sin(T * 91) * j * S : 0, sy = j > 0.2 ? cos(T * 77) * j * 0.7 * S : 0; if (sx || sy) { c.fillStyle = w.bg; c.fillRect(0, 0, W, H); } c.drawImage(r.domElement, sx, sy); c.setTransform(S, 0, 0, S, F.x * S + sx, F.y * S + sy);
+      c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; const j = this.calm ? 0 : this.shake, sx = j > 0.2 ? sin(T * 91) * j * S : 0, sy = j > 0.2 ? cos(T * 77) * j * 0.7 * S : 0; if (sx || sy) { c.fillStyle = w.bg; c.fillRect(0, 0, W, H); }
+      // 지형까지 그린 때: 화면에 옮기고 바닥 이펙트를 얹은 뒤, 색만 투명하게 지운다. 깊이는 남아서 캐릭터는 그대로 나무와 성벽에 가려진다
+      this.split = () => { const q = r.state.buffers.color, gl = r.getContext(); c.drawImage(r.domElement, sx, sy); c.drawImage(this.ucv, sx, sy, W, H); q.setMask(true); q.setClear(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); };
+      r.render(this.scene, C); this.split = null; sm.autoUpdate = true; c.drawImage(r.domElement, sx, sy); c.setTransform(S, 0, 0, S, F.x * S + sx, F.y * S + sy);
       this.above(g, E, L, o); c.setTransform(S, 0, 0, S, F.x * S, F.y * S);
     }
     above(g, E, L, o) {
