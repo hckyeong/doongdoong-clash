@@ -284,7 +284,7 @@ const SOUND = (() => {
   }
   let ac,on=false,master,ambient,music,scene=null,moodLevel=0,timer,beat=0,next=0,until=0,warming=false,preview;
   const buses={}, active=new Set();
-  const gains={무기:.64,타격:.55,장수:.52,대장:.77,화면:.73,배경:.22};
+  const gains={무기:.64,타격:.55,장수:.52,대장:.77,화면:.73,배경:.22,음악:.5}, tune={map:.95,sea:.5,land:.5};   // tune: 곡마다 크기. 싸움터에서는 효과음보다 작게 깐다
   // 맨 끝에서 부드럽게 포화시켜 여러 포성이 한꺼번에 나도 출력을 제한한다.
   function boot(){
     const Audio=window.AudioContext||window.webkitAudioContext;
@@ -300,7 +300,7 @@ const SOUND = (() => {
       g.gain.value=value;
       g.connect(master);
     }
-    if(typeof BGM==='function') music=BGM(ac,buses.배경,syncMusic);
+    if(typeof BGM==='function') music=BGM(ac,buses.음악,syncMusic);
     return true;
   }
   // 일꾼을 쓸 수 없는 곳에서는 예전처럼 빈 시간마다 하나씩 만든다.
@@ -317,7 +317,7 @@ const SOUND = (() => {
     if(!on) return;
     const t=ac.currentTime;
     until=Math.max(until,t+sec);
-    for(const key of ['무기','타격','배경','화면']){
+    for(const key of ['무기','타격','배경','음악','화면']){
       const p=buses[key].gain;
       p.cancelScheduledValues(t);
       p.setTargetAtTime(gains[key]*.34,t,.021);
@@ -404,6 +404,7 @@ const SOUND = (() => {
   // 전투 곡이 준비될 때까지만 열두 칸 장단을 대신 울린다.
   function syncMusic(){
     const level=on&&scene?(scene==='map'?1:moodLevel):0;
+    if(level&&gains.음악!==tune[scene]){ gains.음악=tune[scene]; buses.음악.gain.setTargetAtTime(gains.음악,ac.currentTime,.12); }
     const playing=music?.(level?scene:null,level);
     if(!level||scene==='map'||playing){
       if(!timer) return;

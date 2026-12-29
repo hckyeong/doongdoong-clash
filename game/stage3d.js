@@ -197,7 +197,7 @@ const STAGE3D = (() => {
       // 체력 막대, 별, 물음표
       for (const v of E.units) { const u = v.s.u; if (u.lv > 1) for (let i = 0; i < u.lv; i++) star5(c, v.x + (i - (u.lv - 1) / 2) * 17, v.y + 15, 8, 0, GOLD, 2.5); if (u.max && u.hp < u.max && u.down <= 0) bar(c, v.x, v.y - v.h - 10, u.hp / u.max, '#5fcf6a', 44); if (u.down > 0) bar(c, v.x, v.y - v.h * 0.8, 1 - u.down / u.d.back, '#8ceaf4', 44); }
       const hide = this.owns() ? this.bf.e : null; for (const v of E.foes) { const e = v.e; if (e.look > 0) text(c, '?', v.x + 6, v.y - v.h - 6 + sin(T * 10 + e.uid) * 3, 28, '#fff27a', 6); if (e.hp < e.max && !e.d.boss && e !== hide) bar(c, v.x, v.y - v.h - (e.look > 0 ? 34 : 9), e.hp / e.max, '#ff5a4d', e.id === 'atake' ? 62 : 30); }
-      for (const e of this.p) this.part(c, e, t - e.b - (e.wait || 0), E, hud);
+      for (const e of this.p) if (!e.top) this.part(c, e, t - e.b - (e.wait || 0), E, hud);
       for (const [F, q, e] of L) { c.save(); F.over(c, q, e); c.restore(); }
     }
     part(c, e, a, E, hud) {

@@ -27,6 +27,7 @@ const CLASHVIEW = (() => {
   { const old = M3_UNITS.build; for (const f of ['keep', 'skeep', 'fort', 'camp']) for (const i of [1, 2, 3]) if (M3_UNITS.size[f + i]) M3_UNITS.size['@' + f + i] = M3_UNITS.size[f + i] * 0.82; M3_UNITS.build = id => { if (id[0] !== '@') return old(id); const g = old(id.slice(1)), o = new THREE.Group(); g.rotation.y = 0.55; o.add(g); return o; }; }
   const step = (f, lv) => HAS(f + lv) ? f + lv : HAS(f + (lv - 1)) ? f + (lv - 1) : HAS(f + 1) ? f + 1 : f;   // 성과 진영의 단계 모형
   const tall = u => (u.turtle > 0 ? TALL.geobuk : TALL[u.id] || 2.3) * [1, 1.06, 1.13][(u.lv || 1) - 1] * (u.hero || u.d.boss ? 1 : 0.88) * UP * TX;
+  const RANK = k => { const f = FXRANK[k], no = () => { }; f.under ||= no; f.over ||= no; return f; };
   const FXS = () => ({ yi1: FXH.yi1, gwak1: FXH.gwak1, eo1: FXH2.eo1, na1: FXH2.na1, gwon1: FXH2.gwon1, samyeong1: FXH2.samyeong1, ...(typeof FXH3 === 'undefined' ? {} : FXH3), ...(typeof FXH4 === 'undefined' ? {} : FXH4), ...(typeof FXH5 === 'undefined' ? {} : FXH5), ...(typeof FXD1 === 'undefined' ? {} : FXD1), ...(typeof FXD2 === 'undefined' ? {} : FXD2), ...(typeof FXD3 === 'undefined' ? {} : FXD3), rain: FXF.rain, quake: FXF.quake, ...FXJS, ...FXJL, ...(typeof FXJS2 === 'undefined' ? {} : FXJS2), ...(typeof FXJL2 === 'undefined' ? {} : FXJL2), ...FX_JOSEON }), HIT = () => ({ ...FXH.hit, ...FXH2.hit, ...(typeof FXH3 === 'undefined' ? {} : FXH3.hit), ...(typeof FXH4 === 'undefined' ? {} : FXH4.hit) }), far = H => H.type === 'rocket' || H.type === 'snipe';
 
   // 일본 장수 얼굴(위쪽 막대 아래의 동그라미)
@@ -51,8 +52,10 @@ const CLASHVIEW = (() => {
 
   // 윗줄 도안은 처음 한 번만 읽고 그림과 글꼴이 준비되면 저장한 판을 갱신한다.
   let hudVersion = 0;
+  // 새 그림이나 글꼴이 도착하면 고정 판을 다시 그리게 한다.
   function refreshHud() { hudVersion++; }
   document.fonts?.addEventListener('loadingdone', refreshHud);
+  TIER.sheet.addEventListener('load', refreshHud);
   const icons = {
     swords: '<path d="m3 3 7 2 17 18-4 4L5 10Z" fill="#b4c6e8"/><path d="m7 6 12 13" stroke="#fff" stroke-width="2"/><path d="m19 24 5-5m-2 6 5 5 3-3-5-5Z" fill="#ff674b"/><path d="m29 3-7 2L4 23l5 5 18-18Z" fill="#e2f5ff"/><path d="m25 7-14 14" stroke-width="2" stroke="#fff"/><path d="m6 22-5 5 4 4 5-5Z" fill="#ff5844"/><rect x="2" y="20" width="14" height="4" rx="2" fill="#ffc22e" transform="rotate(45 9 22)"/><rect x="16" y="20" width="14" height="4" rx="2" fill="#ffc22e" transform="rotate(-45 23 22)"/>',
     shield: '<path d="M16 1C11 5 7 5 3 5v9q0 10 13 17 13-7 13-17V5q-6 .4-13-4Z" fill="#ffd456"/><path d="M16 6q-4 3-9 3v5q0 7.5 9 12.3 9-4.8 9-12.3V9q-5 0-9-3Z" fill="#1166e1" stroke-width="1.7"/><path d="M16 7v18q-8-4-8-11v-4Z" fill="#69d6ff" stroke="none"/><path d="M10 12v3l1 2" stroke-width="2" stroke="#fff" fill="none"/>',
@@ -155,7 +158,7 @@ const CLASHVIEW = (() => {
     c.stroke(); c.restore(); c.fillStyle = INK; c.fillRect(w / 2 - 1.5, 34, 3, 10);
     if (rally) star5(c, rally < 0 ? w - 5 : 5, 39, 7, 0, GOLD, 1.5);
   }
-  // 적장 얼굴 둘레에 체력을 그리고 대기 중이거나 물리친 장수도 구분한다.
+  // 적장 얼굴 왼쪽 위에 문장을 붙이고 체력과 등장 여부를 표시한다.
   function portrait(c, q, d) {
     const im = face(q.id), r = d / 2, on = q.s === 1;
     box(c, 0, 0, d, d, r, INK);
@@ -167,11 +170,12 @@ const CLASHVIEW = (() => {
     if (im.naturalWidth) c.drawImage(im, 2, 2, d - 4, d - 4);
     if (!on) { c.fillStyle = '#1a2140ad'; c.fillRect(0, 0, d, d); }
     c.restore();
-    if (!q.s) label(c, '?', r, r, 18, d, '#fff', 'center', 3);
+    if (!q.s) label(c, '?', r + 2, r + 1, 17, d, '#fff', 'center', 3);
     if (q.s === 2) {
       c.beginPath(); c.moveTo(r - 6, r); c.lineTo(r - 1, r + 5); c.lineTo(r + 7, r - 5);
       c.strokeStyle = '#83ff95'; c.lineWidth = 3.5; c.stroke();
     }
+    TIER.draw(c, q.id, 0, 0, d * .49);
     const lv = on ? q.e.lv : 0;
     if (lv > 1) for (let i = 0; i < lv; i++) star5(c, r + (i - (lv - 1) / 2) * 9, d - 3, 4.5, 0, '#ffaf76', 1.2);
   }
@@ -324,7 +328,7 @@ const CLASHVIEW = (() => {
         else if (e.k === 'plate') { const u = e.e, n = u.plates; fx(FX_JAPAN.kuki.dropDur, (c, q) => { const im = snap(u.id), [x, y] = this.at(u); FX_JAPAN.kuki.drop(c, x + im.dx * TX, y + im.dy * TX, im.tall * TX, q, max(0, n)); }); jolt(2); }
         else if (e.k === 'land') jolt(9); else if (e.k === 'news') this.shout = { s: e.s, b: t, col: e.good ? GOLD : '#ff9a8a' }; else if (e.k === 'spot') { const [x, y] = this.spot(e); add('ring', 0.5, { x, y, r: e.r || 2 }); puff(x, y - 8, 6, sea ? '#e9fbff' : '#fff', 90, 1.1); }
         else if (e.k === 'cut') { const was = this.bfs.find(f => f.e === e.e && !f.fail); this.bfs = [...this.bfs.filter(f => f.e !== e.e), { id: e.e.id, e: e.e, b: t, fail: true, cutT: was ? t - was.b : 1.4 }]; jolt(6); if (!e.clash) this.shout = { s: e.e.d.say, b: t }; }
-        else if (e.k === 'cast') { const u = e.e, [x, y] = this.at(u); u.cast = t; u.big = !!e.c.ult; const big = e.c.ult; if (!e.c.duel) say(`${SK[e.c.h].name}!`, this.keepIn(x, big ? 120 : 90), max((this.frame ? this.frame.t : 156) + 40, y - this.high(u) - (big ? 30 : 14)), big ? GOLD : '#fff', big ? 36 : 27, big ? 1.5 : 1.3); }
+        else if (e.k === 'cast') { const u = e.e, [x, y] = this.at(u); u.cast = t; u.big = !!e.c.ult; const big = e.c.ult; if (!e.c.duel) { say(`${SK[e.c.h].name}!`, this.keepIn(x, big ? 120 : 90), max((this.frame ? this.frame.t : 156) + 40, y - this.high(u) - (big ? 52 : 46)), big ? GOLD : '#fff', big ? 36 : 27, big ? 1.5 : 1.3); this.p.at(-1).top = 1; } }
         else if (e.k === 'combo') { const [x, y] = this.at(e.e), X = this.keepIn(x, 130), a = { y: max((this.frame ? this.frame.t : 156) + 34, y - this.high(e.e) - 92), n: e.n }; fx(FXH.combo.dur, (c, q) => this.slid(c, X, x => FXH.combo.draw(c, q, { ...a, x }))); }
         // 끝까지 지켜서 이겼을 때: 적 진영은 그대로 두고, 남은 적이 달아나고 우리 성에 축포가 터진다
         else if (e.k === 'kept') { for (const u of e.fled) { const [x, y] = this.at(u); puff(x, y - 20, 10, '#fff', 140, 1.4); } for (let i = 0; i < 10; i++) { const [X, Y] = px(XR + 1 + (h01(i) - 0.5) * 7, 3 + h01(i + 3) * 3.4, Z0 + (h01(i + 7) - 0.5) * 8); add('ring', 0.5, { x: X, y: Y, r: 2.2, wait: i * 0.16 }); puff(X, Y, 10, ['#ffc42e', '#ff6a7c', '#8ceaf4', '#fff'][i % 4], 150, 1.5, i * 0.16); } this.shout = { s: '성을 지켜 냈다!', col: GOLD, b: t }; }
@@ -372,7 +376,7 @@ const CLASHVIEW = (() => {
     }
     fxList(g, E) {
       const l = [], F = FXS(); for (const c of g.casts) {
-        const f = F[c.h]; if (!f || c.t > f.dur || (c.foe && c.off && c.t < c.d.pre)) continue; const u = c.u || c.e, [x, y] = px(c.x, this.world.laneY, c.z), h = c.u ? tall(u) : TALL[u.id] * UP * TX, e = { ...E, lv: c.lv || 1, lane: this.laneAt(c.z), caster: [x, y], from: [x, y], hero: { x, y: c.u ? y - this.lift(u) : y, h, img: c.u ? snap(model(u), true) : null } };
+        const f = F[c.h]; if (!f || c.t > f.dur || (c.foe && c.off && c.t < c.d.pre)) continue; const u = c.u || c.e, [x, y] = px(c.x, this.world.laneY, c.z), h = c.u ? tall(u) : TALL[u.id] * UP * TX, e = { ...E, lv: c.lv || 1, lane: this.laneAt(c.z), caster: [x, y], from: [x, y], hero: { x, y: c.u ? y - this.lift(u) : y, h, img: c.u ? snap(model(u), true) : null, k: c.u ? 1.08 * [1, 1.06, 1.13][lvOf(u) - 1] : 1 } };
         if (c.foe) { const im = snap(u.id), [X, Y] = this.at(u); e.boss = { x: X + im.dx * TX, y: Y + im.dy * TX, h: im.tall * TX, img: im }; if (c.spots) e.spots = c.spots.map(s => { const p = this.spot(s); return { x: p[0], y: p[1], rx: s.r * this.WX, ry: s.r * TZ }; }); if (c.h === 'quake') { e.from = [x, y]; e.to = px(c.x + c.d.len, this.world.laneY, c.z); }
           if (u.air > 0) e.boss.y -= u.air * LEAP * UP * TX; if (c.h === 'hop') { const p = this.spot(c.at); e.at = { x: p[0], y: p[1], rx: c.at.r * this.WX, ry: c.at.r * TZ }; }
           if (c.h === 'hook') e.hooks = c.hooks.map(h => { const a = px(h.x0, this.world.laneY, h.z0), b = this.at(h.u); return { x0: a[0], y0: a[1], x: b[0], y: b[1], h: tall(h.u) }; }); if (c.h === 'stab') { e.from = px(c.x + 0.6, this.world.laneY, c.z); e.to = px(c.x + c.d.len, this.world.laneY, c.z); e.half = c.d.half * TZ; }
@@ -381,7 +385,7 @@ const CLASHVIEW = (() => {
           if (c.h === 'shell') { e.rx = c.d.r * this.WX; e.ry = c.d.r * TZ; } const b = e.boss; if (c.h === 'bolt') { e.chain = c.chain.map(v => { const p = this.at(v); return { x: p[0], y: p[1], h: tall(v) }; }); e.from = [b.x + b.h * 0.3, b.y - b.h * 0.9]; } if (c.h === 'sleep' || c.h === 'koma') e.from = [b.x + b.h * 0.25, b.y - b.h * 0.5]; if (c.h === 'drum') e.from = [b.x - b.h * 0.1, b.y - b.h * 0.5]; }
         else { if (c.spots) { e.spots = c.spots.map(s => this.spot(s)); e.decoys = e.spots; } if (c.at) e.target = this.spot(c.at); if (c.rows) e.rows = c.rows.map(z => px(c.x, this.world.laneY, z)[1]); if (c.d.reach) e.reach = c.d.reach * (c.h === 'gwak1' ? 1 + (c.lv - 1) * 0.1 : 1) * this.WX - (c.h === 'eo1' || c.h === 'samyeong1' ? 34 : 0); if (c.h === 'na1') e.units = E.units.slice().sort((a, b) => a.e.hp / a.e.max - b.e.hp / b.e.max).slice(0, 5); if (c.h === 'yi' || c.h === 'na') e.img = this.pics(c.lv); if (c.h === 'gwon1' && c.spots) e.spots = c.spots.map(s => this.spot(s));
           if (c.goal && c.duel) { const G = c.goal, p = this.at(G); e.goal = { x: p[0], y: p[1], h: tall(G) }; e.x0 = px(XL, 0, Z0)[0]; e.x1 = px(XR, 0, Z0)[0]; } if (c.h === 'jeongun1' || c.h === 'deok' || c.h === 'deokD') { const p = this.at(u); e.hero.x = p[0]; e.hero.y = p[1] - this.lift(u); } if (c.d.half) e.half = c.d.half * TZ; if (c.d.r) { const k = 1 + (c.lv - 1) * 0.12; e.rx = c.d.r * k * this.WX; e.ry = c.d.r * k * TZ; } if (c.h === 'simin') e.castle = px(XR + 1.7, 0, Z0); if (c.h === 'munbu1') { const m = 'stele' + (c.lv > 1 ? c.lv : ''); e.stele = HAS(m) ? snap(m, true) : null; } if (c.h === 'gwonjun') e.reach = min(c.d.reach, c.x - XL) * this.WX; if (c.h === 'eo') e.TX = this.WX; if (c.h === 'jeonggeol1') e.units = E.units.filter(v => v.e !== u).slice(0, 7); }
-        l.push([f, c.t, e]);
+        l.push([f, c.t, e]); if (!c.foe && e.lv > 1 && FXRANK[c.h]) l.push([RANK(c.h), c.t, e]);   // 2단계와 3단계는 새 그림을 덧그린다
       }
       for (const f of this.bfs) { const J = f.fail ? flop(f.id) : FX_JAPAN[f.id], t = g.t - f.b; l.push(f.fail ? [J, t * J.dur / CLASH.C.boss.fail, this.bossEnv(g, E, f)] : [J, t, this.bossEnv(g, E, f)]); }
       const fires = g.fires.filter(q => !q.quiet), low = this.q.filter(q => q.under), aim = g.en.filter(u => u.aim > 0 && u.at), hot = g.rally[-1] > 0 ? E.units : g.rally[1] > 0 ? E.foes : []; if (fires.length || low.length || aim.length || hot.length || this.scars.length || this.big > 0) l.unshift([{ under: c => { if (this.big > 0) { c.fillStyle = `rgba(26,33,64,${0.26 * this.big})`; c.fillRect(-VW, -VH, VW * 4, VH * 4); } for (const s of this.scars) { c.save(); FXM.draw(s.kind, c, g.t - s.b, s.a); c.restore(); } this.heat(c, g, hot); for (const q of low) { c.save(); q.draw(c, g.t - q.b); c.restore(); } for (const q of fires) { const [x, y] = this.spot(q); c.save(); FXF.burn.draw(c, q.max - q.left, { x, y, rx: q.r * this.WX, ry: q.r * TZ, left: q.left, sea: this.sea, calm: this.calm }); c.restore(); } }, over: c => { for (const u of aim) { const sq = this.men.get(u.uid), m = sq?.[0].m.userData.muzzle || [1.1, 1.2, 0], a = px(u.x, this.world.laneY + m[1], u.z + (u.d.fig?.[0][1] || 0), (u.d.fig?.[0][0] || 0) + m[0]), b = px(u.at[0], this.world.laneY + 0.8, u.at[1]); c.save(); FXF.aim.draw(c, 1 - u.aim / u.d.aim, { x: a[0], y: a[1], tx: b[0], ty: b[1], calm: this.calm }); c.restore(); } } }, 0, E]); return l;
@@ -398,6 +402,7 @@ const CLASHVIEW = (() => {
       if (typeof FXH3 !== 'undefined') for (const v of E.units) if (v.e.quick > 0) { c.save(); FXH3.quick(c, this.calm ? 0 : t, { x: v.x, y: v.y, h: v.h, k: min(1, v.e.quick / 0.5), calm: this.calm }); c.restore(); }
       { const K = SPELL(), B2 = CLASH.C.boss2, on = (w, v, k) => { if (!K[w]) return; c.save(); K[w](c, this.calm ? 0 : t, { x: v.x, y: v.y, h: v.h, k: cl(k), calm: this.calm }); c.restore(); }; for (const v of E.units) { if (v.e.blind > 0) on('ink', v, v.e.blind / B2.ink.time); if (v.e.stun > 0 && (v.e.why === 'yarn' || v.e.why === 'sleep')) on(v.e.why, v, v.e.stun / B2[v.e.why].stun); else if (v.e.stun > 0 && v.e.why === 'hook') on('hook', v, v.e.stun / CLASH.C.foes.grapple.hold); } for (const v of E.foes) { if (v.e.fury > 0) on('fury', v, v.e.fury / B2.drum.time); if (v.e.net > 0) on('net', v, v.e.net / v.e.net0); if (v.e.burn?.t0) on('burn', v, v.e.burn.t / v.e.burn.t0); } }
       for (const v of E.units) if (v.e.hero) { const w = 58, x = v.x - w / 2, y = v.y - v.h - 16; c.fillStyle = INK; c.fillRect(x - 3, y - 3, w + 6, 13); c.fillStyle = '#fff'; c.fillRect(x, y, w, 7); c.fillStyle = '#3f8cff'; c.fillRect(x, y, w * cl(v.e.hp / v.e.max), 7); v.e.sk.forEach((s, i) => { if (!v.e.hl[i + 1]) return; const k = cl(1 - s / v.e.hero.sk[i].cool), X = v.x - 9 + i * 18; c.beginPath(); c.arc(X, y - 11, 7, 0, 7); c.fillStyle = INK; c.fill(); c.beginPath(); c.moveTo(X, y - 11); c.arc(X, y - 11, 5, -PI / 2, -PI / 2 + k * PI * 2); c.closePath(); c.fillStyle = k >= 1 ? GOLD : i ? '#ff8a5c' : '#8ceaf4'; c.fill(); }); }
+      for (const e of this.p) if (e.top) this.part(c, e, t - e.b, E, o?.hud || 1);   // 스킬 이름은 이펙트와 체력 막대에 가리지 않게 맨 위에
       if (!this.event) { this.heads(g); this.hud(g); }
       const v = this.event; if (v) { const q = T - v.b; if (q > v.d) this.event = null; else if (q >= 0) this.full(c, k => v.F.draw(k, q, v.a)); }
     }

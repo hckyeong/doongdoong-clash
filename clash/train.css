@@ -44,6 +44,7 @@
 .tn-who{grid-column:1/-1;display:flex;gap:max(8px,.8em);justify-content:center}.tn-who>div{display:flex;justify-content:center;gap:max(3px,.4em);max-width:max-content}
 .cl .tn-who button{position:relative;flex:0 1 auto;width:clamp(44px,3.9em,100px);aspect-ratio:1;min-height:44px;padding:0;border:3px solid var(--ink);border-radius:.8em;background:#8fd4ff}.cl .tn-who .land button{background:#a7e3a6}
 .tn-who img{display:block;width:100%;height:100%;object-fit:cover;border-radius:.55em}.cl .tn-who [aria-pressed=true]{background:#ffe39a;box-shadow:0 0 0 3px var(--gold)}.cl .tn-who div .shut{background:#8b97b4;cursor:default}.tn-who .shut img{filter:brightness(0);opacity:.32}.tn-who .tn-lock{position:absolute;left:50%;top:50%;width:45%;height:auto;transform:translate(-50%,-50%)}
+.tn-who .tr-mark{position:absolute;left:-.3em;bottom:-.25em;width:48%;height:auto}
 .tn-up{display:none;position:absolute;right:-.35em;top:-.45em;width:1.65em;height:1.65em}.tn-who .can .tn-up{display:block}
 .tn-msg{position:absolute;left:50%;top:.35em;transform:translate(-50%,-8px);padding:.4em 1.1em .5em;border-radius:.9em;background:var(--ink);border:2px solid #6f86d6;color:#fff;font:400 1.3em/1.2 Jua,"Malgun Gothic",sans-serif;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:3}.tn-msg.on{opacity:1;transform:translate(-50%,0)}
 /* 좁은 폰: 글 자리를 넓힌다 */

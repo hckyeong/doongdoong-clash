@@ -15,6 +15,7 @@
   // 카드 맨 아래 띠: 모자란 군량(밤색) 또는 남은 시간(시계). 좁은 폰에서는 '군량'을 빼고 '3 부족'만 보인다
   const lack = c => `<span><s>군량 </s>${Math.max(1, c - Math.floor(g.food))} 부족</span>`, soon = t => `${ic('clock')}<span>${Math.ceil(t)}초 뒤</span>`, band = (b, s) => put(b.querySelector('.cl-why'), s), mark = (b, o) => { for (const k in o) b.classList.toggle(k, !!o[k]); };
 
+  // 전투마다 병사 카드와 장수의 자개 틀을 한 번만 만든다.
   function build() {
     const row = $('.cl-cards'), hr = $('.cl-gens'); row.textContent = hr.textContent = ''; cards = {}; shut = {}; gens = {}; pips.length = 0; $('.cl-pips').textContent = '';
     // 병사 카드는 값이 싼 것부터 비싼 것 차례로 놓는다. 이 전투에서 아직 못 쓰는 병사도 제자리에 잠긴 카드로 보여 주고, 처음 쓸 수 있는 전투를 적는다. 모두 여섯 칸까지
@@ -24,7 +25,7 @@
       const b = el('button', 'cl-card', `<span class="cl-art"><img alt=""></span><span class="cl-cool"></span><i class="cl-cost">${d.cost}</i><em>추천</em>${ic('spark', 's1')}${ic('spark', 's2')}<b class="cl-nm">${n}</b><span class="cl-why"></span>`, row); cards[u] = { b, lv: 0 };
       b.title = `${d.name}: ${d.job} (${i + 1}번 키)`; b.onclick = () => { manual(); act(g.send(u), 'place', { x: 0.8 }); }; });
     // 장수 카드: 군량으로 부른다. 나와 있거나 쉬는 동안에는 체력, 스킬 차오름, 남은 시간만 보인다. 강화는 싸움 밖에서 모은 별로 한다
-    g.team.forEach((h, i) => { const d = C.heroes[h], b = el('button', 'cl-card cl-gen', `<span class="cl-face"><img src="${W}face_${h}.webp" alt=""></span><i class="cl-cost">${d.cost}</i><span class="cl-pw"><i>${ic('lock')}</i><i>${ic('lock')}</i></span><b class="cl-nm">${d.name}</b><span class="cl-skn">${short(d.sk[0].name)}</span><span class="cl-why"></span><span class="cl-hp"></span>`, hr); gens[h] = { b };
+    g.team.forEach((h, i) => { const d = C.heroes[h], b = el('button', 'cl-card cl-gen', `<span class="cl-face"><img src="${W}face_${h}.webp" alt=""></span>${TIER.frame(h, 'fight')}<i class="cl-cost">${d.cost}</i><span class="cl-pw"><i>${ic('lock')}</i><i>${ic('lock')}</i></span><b class="cl-nm">${d.name}</b><span class="cl-skn">${short(d.sk[0].name)}</span><span class="cl-why"></span><span class="cl-hp"></span>`, hr); gens[h] = { b };
       b.title = `${d.name} (${i + 7}번 키)`; b.onclick = () => { manual(); const s = g.hs[h]; if (!s.u) act(!(s.cool > 0) && g.call(h), 'cast', { x: 0.8 }); }; });
     root.style.setProperty('--n', 2 + slots.length + g.team.length); root.style.setProperty('--g', g.team.length);
     for (const b of root.querySelectorAll('[data-s]')) b.setAttribute('aria-pressed', b.dataset.s === (camp ? 'camp' : map ? 'map' : '')); for (const b of root.querySelectorAll('[data-h]')) b.setAttribute('aria-pressed', +b.dataset.h === GROWTH.own.hard); fortLv = troopLv = 0; txt($('.cl-where'), C.stages[id].name);
@@ -40,7 +41,7 @@
   const uncover = () => { if (!cover) return; const c = cover; cover = null; c.classList.add('off'); setTimeout(() => c.remove(), 360); root.classList.remove('cl-covered'); $('.cl-bar').inert = false; run(seen && !document.hidden); };
   $('.cl-bar').inert = true; for (const b of cover.querySelectorAll('[data-go]')) b.onclick = () => { say('drum'); toMap(); };
   // 소리는 켜짐이 기본. 브라우저가 첫 누르기 전에는 소리를 막으므로, 어디든 처음 누를 때 켠다. 끄기를 고르면 다시 켜지 않는다
-  let want = true; const label = () => { const s = SOUND.on ? '소리 끄기' : '소리 켜기', b = $D('.wd-snd'); $D('.cl-snd').textContent = s; b.setAttribute('aria-label', s); b.title = s; b.classList.toggle('off', !SOUND.on); }, bgm = () => SOUND.loop(camp || !seen || hold > 1 ? null : id.startsWith('sea') ? 'sea' : 'land');
+  let want = true; const label = () => { const s = SOUND.on ? '소리 끄기' : '소리 켜기', b = $D('.wd-snd'); $D('.cl-snd').textContent = s; b.setAttribute('aria-label', s); b.title = s; b.classList.toggle('off', !SOUND.on); }, bgm = () => SOUND.loop(!seen || hold > 1 ? null : cover || camp || map || pick || g?.over ? 'map' : id.startsWith('sea') ? 'sea' : 'land');   // 첫 화면, 지도, 이야기, 도감에서는 느긋한 곡, 싸움터에서는 바다와 육지의 곡
   const wake = e => { if (want && !SOUND.on && !document.hidden && navigator.userActivation?.hasBeenActive !== false && !e?.target.closest?.('.cl-snd,.wd-snd')) SOUND.set(true); label(); };
   $D('.cl-snd').onclick = $D('.wd-snd').onclick = () => { want = SOUND.set(!SOUND.on); label(); if (want) say('drum'); };
   for (const t of ['pointerup', 'keydown', 'click']) addEventListener(t, wake, t !== 'click');
@@ -63,10 +64,10 @@
     else if (rps.phase === 'end' && q > FXR.end) { if (rps.a.result === 'draw') { rps.phase = 'pick'; rps.b = V.T; rps.a = { ...rps.a, phase: 'pick' }; V.event = { F: FXR, d: 1e9, a: rps.a, b: V.T, hold: true }; return; } const win = rps.a.result === 'win'; rps = null; V.event = null; pads().hidden = true; g.judge(win); }
   }
 
-  function toCamp(u) { uncover(); camp = true; $('.cl-field').hidden = true; run(false); SOUND.loop(null); SOUND.mood(0); say('open'); CAMP.open(u); build(); }
+  function toCamp(u) { uncover(); camp = true; $('.cl-field').hidden = true; run(false); bgm(); SOUND.mood(0); say('open'); CAMP.open(u); build(); }
   // 전투 지도 → 전투 이야기(교육 자료와 퀴즈) → 장수 고르기 → 싸움
   const leave = () => { if (camp) { camp = false; CAMP.close(); $('.cl-field').hidden = false; run(seen && !document.hidden); } };
-  function toMap() { uncover(); leave(); $('.cl-end').hidden = true; auto = false; map = pick = true; rps = null; pads().hidden = true; if (V) V.event = null; build(); ui(); say('open'); SOUND.mood(0); MARCH.open($('.cl-team'), { go: story, camp: () => toCamp() }); }
+  function toMap() { uncover(); leave(); $('.cl-end').hidden = true; auto = false; map = pick = true; rps = null; pads().hidden = true; if (V) V.event = null; build(); ui(); say('open'); bgm(); SOUND.mood(0); MARCH.open($('.cl-team'), { go: story, camp: () => toCamp() }); }
   function story(s) { map = pick = true; ahead(s); MARCH.brief($('.cl-team'), s, { go: b => { bonus = b || 0; start(s, false); }, back: toMap }); }
   // again: 장수를 다시 고르지 않고 바로 싸운다. 자동사냥은 골라 둔 장수로 싸운다
   function start(s, a, again) {
@@ -109,7 +110,7 @@
   }
   function finish() {
     ended = -Infinity; const won = g.over === 'win', next = ROAD[(ROAD.indexOf(id) + 1) % ROAD.length], box = $('.cl-end'); if (auto) { start(next, true); return; } const r = GROWTH.reward(g), act = a => { box.hidden = true; if (a === 'camp') toCamp(); else if (a === 'map') toMap(); else if (a === 'next') { toMap(); story(next); } else start(id, false, a === 'again'); };
-    SOUND.mood(0); say(won ? 'win' : 'lose'); if (won) { REWARD.win(box, g, r, act); return; }
+    SOUND.mood(0); say(won ? 'win' : 'lose'); { const f = g; setTimeout(() => { if (g === f) bgm(); }, 2800); } if (won) { REWARD.win(box, g, r, act); return; }
     const lost = () => { const n = GROWTH.HERO.free; box.innerHTML = `<div class="kt-panel cl-lost"><h3 class="kt-ribbon">우리 성이 무너졌다!</h3><div class="kt-in"><p class="cl-big">추천 병사를 먼저 보내 보세요.</p><p>${GROWTH.own.hard > 2 ? '' : '다음 판은 적이 조금 약해져요. '}물리친 적에게서 군량 ${g.log.got}을 얻었어요.</p>${n ? `<p>남은 별 <span class="kt-stars">${ic('star')}${n}</span> 장수를 키우고 다시 싸울 수 있어요.</p>` : ''}<div class="cl-btns"><button type="button" class="btn on" data-a="again">다시 하기</button>${n ? '<button type="button" class="btn green" data-a="train">장수 강화</button>' : ''}<button type="button" class="btn" data-a="team">장수 고르기</button><button type="button" class="btn" data-a="map">전투 지도</button></div></div></div>`; box.hidden = false;
       box.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { if (b.dataset.a !== 'train') return act(b.dataset.a); const t = $('.cl-team'); say('open'); box.hidden = true; t.hidden = false; TRAIN.open(t, null, () => { t.textContent = ''; t.hidden = true; lost(); }); }); };   // 별로 장수를 키우고 닫으면 이 화면으로 돌아온다
     lost();

@@ -30,6 +30,17 @@
 .cp-row:nth-child(even) h3{color:#ffdf87}
 #camp .cp-one{display:flex;text-align:left;align-items:center;gap:.32em;min-height:clamp(44px,9.5cqh,112px);font:400 clamp(14px,1.63cqw,29px)/1.15 Jua,sans-serif;letter-spacing:-.035em;border-radius:.7em;background:linear-gradient(#fff,#d6e5fd);border:clamp(2px,.23cqw,4px) solid #0f1735;box-shadow:inset 0 -4px #93abda,0 2px #081233;padding:2px 3px 4px}
 #camp .cp-one.on{color:#282039;background:linear-gradient(#fff0a2,#ffc52e);box-shadow:inset 0 -4px #e88d15,0 0 0 2px #ffcc32,0 3px #0b1537}
+/* 작은 명단에는 티어 이름을, 큰 모습 아래에는 기본 능력치를 둔다. */
+#camp .cp-pick .cp-one.face{padding-bottom:.71em}
+.cp-one .tr-mini{position:absolute;bottom:.23em;left:6%;width:88%;grid-template-columns:repeat(3,1fr);gap:3px;font-size:inherit}
+.cp-one .tr-mini i{height:.31em;border:none;background:#ffffff40}
+#camp .cp-one.face{position:relative;color:#fff;background:linear-gradient(135deg,#424970,#121028 64%);box-shadow:inset 0 2px #7383aa,0 2px #081233}
+#camp .cp-one.face.on{box-shadow:0 0 0 2px #ffda38,inset 0 2px #fff7ad}
+#camp .cp-one.face small{display:flex;align-items:center;gap:.12em;font-size:max(13px,.8em);color:#d1f4ff}
+#camp .cp-one.face .tr-mark{width:1.42em;height:1.2em}
+#camp .cp-pick.jp .cp-one.face{background:linear-gradient(135deg,#d94f46,#721020 66%)}
+.cp-stage h3:has(.tr-mark){display:flex;align-items:center;justify-content:center;gap:.2em;top:1%;font-size:clamp(14px,1.7cqw,28px)}
+.cp-show .tr-stats{margin-top:var(--gap)}
 .cp-one img,.cp-one .chest{width:34%;aspect-ratio:1;flex:none;object-fit:contain}
 .cp-one.face img,.cp-one.rel img{object-fit:cover;border:2px solid var(--ink);border-radius:.5em}
 .cp-one.rel img{border:3px solid #b06a34}.cp-one.mt2 img{border-color:#8f9db3}.cp-one.mt3 img{border-color:#e0a100}
@@ -104,6 +115,8 @@
   .cp-real figcaption{line-height:1.25;letter-spacing:-.025em}
   .cp-zoom{height:clamp(100px,28cqh,130px)}
   .cp-stage canvas{max-height:46cqh}
+  .cp-stage:has(.tr-mark) canvas{max-height:32cqh;margin-top:10px}
+  .cp-show .tr-stats{font-size:13px;line-height:1.1;gap:1px;margin-top:4px}
   .cp-forms{margin-top:6px}
   .cp-forms img{height:1.9em}
   .cp-zoom svg{width:1.65em}
@@ -120,6 +133,8 @@
   .cp-forms img{display:none}
   .cp-stage canvas{aspect-ratio:1}
   .cp-stage:before{bottom:14%}
+  .cp-stage:has(.tr-mark):before{bottom:9%}
+  .cp-stage.foe:has(.tr-mark) canvas{max-height:26cqh}
   .cp-tale,.cp-skill{grid-template-columns:1fr}
   .cp-pick{gap:5px}
   #camp .cp-one{gap:3px;padding-inline:2px}
@@ -129,6 +144,7 @@
   .cp-bar h2{font-size:18px}
   .cp-top{gap:4px}
   .cp-row h3{font-size:14px}
+  #camp .cp-one.face{gap:2px;letter-spacing:-.07em}
   .cp-life h2{font-size:20px}
 }
 @container camp (max-width:590px){

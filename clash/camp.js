@@ -35,7 +35,19 @@ const CAMP = (() => {
   const FORT = { keep: ['우리 성', '성벽 궁수가 가까운 적을 쏴요', '성 화포가 넓게 쾅 터져요', '신기전 일곱 발이 한꺼번에 날아가요'], fort: ['일본 바다 진영', '조총 망루가 가까운 배를 쏴요', '큰 통 대포가 넓게 터져요', '불화살이 네 곳에 떨어져요'], camp: ['일본 육지 진영', '조총 망루가 가까운 병사를 쏴요', '큰 통 대포가 넓게 터져요', '불화살이 네 곳에 떨어져요'] };
   const root = document.querySelector('#camp'), el = (tag, cls, html, parent) => { const e = document.createElement(tag); if (tag === 'button') e.type = 'button'; if (cls) e.className = cls; if (html) e.innerHTML = html; parent && parent.append(e); return e; };
   const has = m => [M3_UNITS, M3_HEROES, M3_FOES, M3_BOSSES].some(l => l.size[m]), our = id => !!(C.heroes[id] || C.units[id]) || id === 'keep', name = (id, lv) => { const m = C.heroes[id] ? lv > 1 ? id + lv : id + 'A' : FORT[id] ? id + lv : lv > 1 ? id + lv : id; return has(m) ? m : has(id) ? id : 'foot'; }, shot = (id, lv, ...a) => FORT[id] ? snap('@' + name(id, lv), false, ...a) : snap(name(id, lv), our(id), ...a), big = (id, lv) => shot(id, lv, {}, '큰', 960);
-  const JSK = { waki: [['뱃길 돌격', '배들이 한꺼번에 돌진해요', '판옥선 둘'], ['불화살 비', '배가 많이 모인 세 곳에 불이 떨어져요']], todo: [['찰떡 세례', '떡이 붙은 배는 못 움직여요', '궁수 배 셋'], ['토끼 뜀', '폴짝 뛰어 우리 배 한가운데에 내려앉아요']], kuki: [['쇠배 변신', '쇠판 세 장을 둘러요', '화포 배 둘'], ['갈고리 낚시', '뒤쪽 배 세 척을 앞으로 끌어가요']], kuru: [['문어 먹물', '먹물을 뒤집어쓴 배는 느리게 쏴요', '진천뢰 배 둘'], ['소용돌이', '배를 가운데로 빨아들였다가 튕겨 내요']], shima: [['털실 공 굴리기', '털실에 감긴 배는 못 움직여요', '궁수 배 셋'], ['고양이 일곱 마리', '고양이들이 배 일곱 척을 덮쳐요']], kame: [['등딱지 뱅글뱅글', '등딱지에 숨어 빙글빙글 부딪혀요', '판옥선 둘'], ['물기둥 퐁퐁', '물기둥 네 개가 배를 띄워요']], kuroda: [['물소 뿔 돌진', '뿔로 밀고 들어와요', '보병 둘'], ['땅 가르기', '갈라진 땅 위의 병사가 다쳐요']], kato: [['호랑이 부르기', '호랑이가 성문까지 달려요', '궁수 셋'], ['가지창 찌르기', '한 줄로 길게 세 번 찔러요']], hide: [['황금 부채', '병사 다섯을 더 불러요', '화포 둘'], ['황금 나막신', '커다란 나막신이 세 곳을 쿵쿵 밟아요']], koni: [['졸음 가루', '모여 있는 병사가 쿨쿨 자요', '비격진천뢰 둘'], ['왕주판 쓸기', '병사를 튕겨 내고 군량도 조금 가져가요']], uki: [['대장 북 둥둥둥', '일본군이 힘을 얻어 빨리 때려요', '화포 둘'], ['왕팽이', '커다란 팽이가 다섯 곳을 통통 튀어요']], tachi: [['귤 굴리기', '귤을 밟은 병사가 넘어져요', '궁수 셋'], ['번개 여섯 갈래', '가까운 병사부터 여섯 명에게 옮겨 붙어요']] };
+  const JSK = { waki: [['뱃길 돌격', '배들이 한꺼번에 돌진해요', '판옥선 둘'], ['불화살 비', '배가 많이 모인 세 곳에 불이 떨어져요']], todo: [['찰떡 세례', '떡이 붙은 배는 못 움직여요', '궁수 배 셋'], ['토끼 뜀', '폴짝 뛰어 우리 배 한가운데에 내려앉아요']], kuki: [['쇠배 변신', '쇠판 세 장을 둘러요', '화포 배 둘'], ['갈고리 낚시', '뒤쪽 배 세 척을 앞으로 끌어가요']], kuru: [['문어 먹물', '먹물을 뒤집어쓴 배는 느리게 쏴요', '진천뢰 배 둘'], ['소용돌이', '배를 가운데로 빨아들였다가 튕겨 내요']], shima: [['털실 공 굴리기', '털실에 감긴 배는 못 움직여요', '궁수 배 셋'], ['고양이 일곱 마리', '고양이들이 배 일곱 척을 덮쳐요']], kame: [['등딱지 뱅글뱅글', '등딱지에 숨어 빙글빙글 부딪혀요', '판옥선 둘'], ['물기둥 퐁퐁', '물기둥 네 개가 배를 밀어내요']], kuroda: [['물소 뿔 돌진', '뿔로 밀고 들어와요', '보병 둘'], ['땅 가르기', '갈라진 땅 위의 병사가 다쳐요']], kato: [['호랑이 부르기', '호랑이가 성문까지 달려요', '궁수 셋'], ['가지창 찌르기', '한 줄로 길게 세 번 찔러요']], hide: [['황금 부채', '병사 다섯을 더 불러요', '화포 둘'], ['황금 나막신', '커다란 나막신이 세 곳을 쿵쿵 밟아요']], koni: [['졸음 가루', '모여 있는 병사가 쿨쿨 자요', '비격진천뢰 둘'], ['왕주판 쓸기', '병사를 튕겨 내고 군량도 조금 가져가요']], uki: [['대장 북 둥둥둥', '일본군이 힘을 얻어 빨리 때려요', '화포 둘'], ['왕팽이', '커다란 팽이가 다섯 곳을 통통 튀어요']], tachi: [['귤 굴리기', '귤을 밟은 병사가 넘어져요', '궁수 셋'], ['번개 여섯 갈래', '가까운 병사부터 여섯 명에게 옮겨 붙어요']] };
+  // 도감과 영상 창에서 이름과 단계별 설명을 함께 쓴다. 기본 공격은 영상 목록에서 뺀다.
+  function skills(u) {
+    const h = C.heroes[u];
+    if (!h) return (JSK[u] || []).map(([name, text, block], i) => ({
+      id: C.foes[u].skills[i], kind: i ? '두 번째 스킬' : '첫 번째 스킬', name, text, hint: block ? '막는 방법 · ' + block : ''
+    }));
+    const list = h.sk.map(({ id }, i) => ({
+      id, kind: i ? '필살기' : '스킬', name: TREE[u][i + 1][0], levels: TREE[u][i + 1].slice(1), slot: i + 1
+    }));
+    if (h.duel) list.push({ id: h.duel.id, kind: '맞대결', name: h.duel.name, text: DUEL[u][0], hint: '가위바위보에서 이기면 나와요' });
+    return list;
+  }
   // 여덟 전투에 나오는 것을 바다와 육지로 모은다. 진짜 자료가 있는 것만 보여 준다
   const of = side => { const L = ROAD.filter(i => i.startsWith(side)).map(i => C.stages[i]), all = f => [...new Set(L.flatMap(f))].filter(q => PEOPLE[q] || THINGS[q]); return { cards: all(S => S.cards).sort((a, b) => C.units[a].cost - C.units[b].cost), heroes: L[0].heroes, gens: all(S => S.gens), foes: all(S => [...S.waves.map(w => w[1]), ...S.loop[2].flat().map(w => w[0])]) }; }, S1 = of('sea'), S2 = of('land'), label = id => (C.heroes[id] || C.units[id] || C.foes[id])?.name || FORT[id][0], shorten = id => label(id).replace('비격진천뢰', '진천뢰').replace('일본 ', '');
   // 갈래 안에서 같은 줄에 놓일 두 무리를 차례로 묶는다.
@@ -80,7 +92,7 @@ const CAMP = (() => {
   // 도감 안의 단추만 처리해 출처 링크는 원래 동작을 유지한다.
   function act(e) {
     const b = e.target.closest('button');
-    if (!b) return;
+    if (!b || b.dataset.demo) return;
     const { t, u, view, form } = b.dataset;
     if (form) return grade(+form);
     if (b.matches('.cp-map')) return window.__clash.toMap();
@@ -124,12 +136,13 @@ const CAMP = (() => {
   }
   // 모형을 그릴 수 없는 기기에서는 장수 얼굴이나 실제 자료 사진을 보여 준다.
   function still(u) { return W + (PEOPLE[u] ? 'face_' : 'real_') + u + '.webp'; }
-  // 왼쪽 두 열에 초상과 이름 또는 획득한 유물의 테두리를 표시한다.
+  // 왼쪽 두 열에 장수 문장과 이름 또는 획득한 유물의 테두리를 표시한다.
   function turn(n, u = last4[n]) {
     tab = n;
     select('[data-t]', 't', n);
     const box = $('.cp-pick');
     box.replaceChildren();
+    box.classList.toggle('jp', n === 1);
     box.scrollTop = 0;
     for (const [t, list] of TABS[n][1]) {
       const row = el('div', 'cp-row', `<h3>${t}</h3>`, box);
@@ -139,7 +152,8 @@ const CAMP = (() => {
         const pic = r && !r.grade ? REWARD.CHEST : `<img src="${src}" alt="">`;
         const name = r ? REWARD.place(q).split(' ')[0] : shorten(q);
         const cls = r ? 'rel mt' + r.grade : PEOPLE[q] ? 'face' : 'unit';
-        el('button', 'cp-one ' + cls, `${pic}<span>${name}</span>`, row).dataset.u = q;
+        const tier = C.tier[q] ? `<small>${TIER.mark(q)}${TIER.name(q)}</small>` : '';
+        el('button', 'cp-one ' + cls, `${pic}<span>${name}${tier}</span>${tier ? TIER.stats(q, true) : ''}`, row).dataset.u = q;
       }
     }
     $('.cp-main').hidden = n === 3;
@@ -178,6 +192,9 @@ const CAMP = (() => {
       <figcaption><p>${P.pic.cap}</p><small>${credit(P.pic)}</small></figcaption>`;
     $('.cp-forms').innerHTML = [1, 2, 3].map(i => `<button class="btn" type="button" data-form="${i}"><img src="${shot(id, i)?.toDataURL() || still(id)}" alt="">${i}단계</button>`).join('');
     select('[data-form]', 'form', lv);
+    $('.cp-stage h3').innerHTML = C.tier[id] ? `${TIER.mark(id)} ${TIER.name(id)}` : '게임 속 모습';
+    $('.cp-show .tr-stats')?.remove();
+    if (C.tier[id]) $('.cp-stage').insertAdjacentHTML('afterend', TIER.stats(id));
     $('.cp-stage').classList.toggle('foe', !jo);
     $('.cp-stage').classList.toggle('land', jo && !S1.cards.includes(id) && !S1.heroes.includes(id));
     if (!img) {
@@ -211,7 +228,9 @@ const CAMP = (() => {
     box.replaceChildren();
     select('[data-view]', 'view', tale ? 'story' : 'skill');
     if (tale) { const T = el('div', 'cp-tale', ASK[man ? 'man' : 'thing'].map((q, i) => `<div><h3>${q}</h3><p>${[P.who, P.war, P.look, P.see][i]}</p></div>`).join(''), box); el('p', 'cp-src', `<b>더 읽어 보기</b> ${P.src.map(([t, a]) => link(a, t)).join(' · ')}`, T); return; }
-    const S = el('div', 'cp-skill', '', box), part = (n, kind, name, more) => el('div', `cp-branch b${n}`, `<div class="cp-kind">${kind}</div>${name ? `<h3>${name}</h3>` : ''}${more}`, S), K = C.foe;
+    const S = el('div', 'cp-skill', '', box), K = C.foe;
+    // 기술을 펼친 장수의 칸에만 첫 그림을 붙인다.
+    const part = (n, kind, name, more) => el('div', `cp-branch b${n}`, `<div class="cp-kind">${kind}</div>${name ? `<h3>${name}</h3>` : ''}${man && n ? DEMO.button(id, n - 1, 'cp-film') : ''}${more}`, S);
     if (h) {
       const mine = GROWTH.roster(S1.heroes.includes(id) ? 'sea1' : 'land1').some(r => r.h === id && r.open);
       const levels = mine && GROWTH.HERO.lv(id);
@@ -263,5 +282,5 @@ const CAMP = (() => {
   }
   // 지정한 시간만큼 모형과 효과를 진행한다.
   function step(d) { now += d; paint(); }
-  return { UNIT, TREE, big, open, close, step, grade, get id() { return id; } };
+  return { UNIT, TREE, skills, big, open, close, step, grade, get id() { return id; } };
 })();

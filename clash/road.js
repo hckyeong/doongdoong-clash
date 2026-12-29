@@ -113,7 +113,7 @@ const MARCH = (() => {
           <h3 class="kt-ribbon">${FLAG}전투 지도</h3>
           <span class="kt-stars" aria-label="모은 별 ${GROWTH.total}개">${star(1)}${GROWTH.total} / ${GROWTH.all}</span>
           <button type="button" class="btn blue mr-train">장수 강화<span class="kt-stars" aria-label="남은 별 ${GROWTH.HERO.free}개">${star(1)}${GROWTH.HERO.free}</span></button>
-          <div class="mr-hard" role="group" aria-label="적의 힘"><span class="kt-out">적의 힘</span>${HARD.map((h, i) => `<button type="button" class="btn" data-k="${i+1}" aria-pressed="${GROWTH.own.hard === i+1}">${h}</button>`).join('')}</div>
+          <div class="mr-hard" role="group" aria-label="적의 힘"><span class="kt-out">적의 힘</span>${HARD.map((h, i) => `<button type="button" class="btn" data-k="${i+1}" aria-pressed="${GROWTH.own.hard === i+1}">${h}${REWARD.plus(i+1)}</button>`).join('')}</div>
           <button type="button" class="btn mr-camp">${BOOK}도감</button>
         </div>
         <div class="mr-main"><div class="mr-feature" aria-live="polite"></div>${chart()}</div>

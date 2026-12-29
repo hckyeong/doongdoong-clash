@@ -16,34 +16,42 @@ const REWARD = (() => {
   const info = id => (typeof BATTLES !== 'undefined' && BATTLES[id]) || { name: C.stages[id].name, date: '' }, relic = id => RELICS[id] || { img: '', name: '유물', kid: '', credit: '' };
   // 두 화면이 같이 쓰는 조각: 리본, 별 셋, 원판 위의 장수, 반짝이는 점. 전신 그림은 창을 먼저 그린 뒤 하나씩 이어서 채운다
   const sash = t => `<div class="rw-sash"><i></i><i></i><h2 class="kt-ribbon">${t}</h2></div>`, trio = n => `<span class="rw-three" role="img" aria-label="별 ${n}개">${[1, 2, 3].map(i => star(i <= n)).join('')}</span>`;
-  const stand = (h, cls = '') => { const lv = GROWTH.HERO.form(h), src = BODY[h + lv]; return `<div class="rw-stand lv${lv} ${cls}"><i></i><img ${src ? `src="${src}"` : `data-h="${h}"`} decoding="sync" alt="${C.heroes[h].name} ${lv}단계 모습" draggable="false"></div>`; };
+  // 고르기 무대에만 장수별 영상 단추를 얹는다.
+  const stand = (h, cls, film) => { const lv = GROWTH.HERO.form(h), src = BODY[h + lv]; return `<div class="rw-stand lv${lv} ${cls}"><i></i><img ${src ? `src="${src}"` : `data-h="${h}"`} decoding="sync" alt="${C.heroes[h].name} ${lv}단계 모습" draggable="false">${film}</div>`; };
   const glints = l => `<div class="rw-glints" aria-hidden="true">${l.map(([x, y, w]) => `<i style="left:${x}%;top:${y}%;--w:${w}"></i>`).join('')}</div>`, field = id => `<div class="rw-bg ${id.startsWith('sea') ? 'sea' : 'land'}" style="background-image:url(${W}field_${id}.webp)"></div>`;
   const fill = root => setTimeout(() => { const im = root.isConnected && root.querySelector('img[data-h]'); if (!im) return; im.src = body(im.dataset.h); delete im.dataset.h; im.classList.add('in'); fill(root); }, 40);
   // 가운데에 맨 먼저 고른 장수, 그다음은 왼쪽과 오른쪽. 왼쪽 장수는 가운데를 보게 돌려세운다
-  const line = (l, cls = () => '') => (l.length > 2 ? [l[1], l[0], l[2]] : l).map((h, i) => stand(h, `${h === l[0] ? 'top' : ''}${i === 0 && l.length > 1 ? ' turn' : ''} ${cls(h)}`)).join('');
-  const starNow = () => `<b class="rw-num">${icon('star')}${GROWTH.HERO.free}</b>`, grow = l => l.some(h => GROWTH.HERO.ready(h));
+  const line = (l, cls = () => '', film = () => '') => (l.length > 2 ? [l[1], l[0], l[2]] : l).map((h, i) => stand(h, `${h === l[0] ? 'top' : ''}${i === 0 && l.length > 1 ? ' turn' : ''} ${cls(h)}`, film(h))).join('');
+  const plus = k => k > 1 ? `<i class="st-plus" aria-label="이기면 별 ${GROWTH.extra(k)}개 더">${icon('star')}+${GROWTH.extra(k)}</i>` : '', cost = () => `<b class="rw-num">${icon('star')}${GROWTH.PULL}</b>`, starNow = () => `<b class="rw-num">${icon('star')}${GROWTH.HERO.free}</b>`, grow = l => l.some(h => GROWTH.HERO.ready(h));
 
   // ---------- 장수 고르기: 셋까지. 고른 수만큼 일본 장수도 나온다. go: 싸우러, back: 전투 지도로(없으면 단추도 없다)
   function pick(box, id, go, back) {
-    let L = GROWTH.roster(id), fresh = [], came = null, full = false; const sea = id.startsWith('sea'), b = info(id), bonus = typeof MARCH !== 'undefined' ? MARCH.bonus : 0, keep = () => GROWTH.team(id, L.map(r => r.h).filter(h => sel.includes(h)));
+    let L = GROWTH.roster(id), fresh = [], came = null, full = false, poor = false; const sea = id.startsWith('sea'), b = info(id), bonus = typeof MARCH !== 'undefined' ? MARCH.bonus : 0, keep = () => GROWTH.team(id, L.map(r => r.h).filter(h => sel.includes(h)));
     const load = () => { const t = GROWTH.team(id), a = L.find(r => r.lead)?.h; return t.includes(a) ? [a, ...t.filter(h => h !== a)] : [...t]; }; let sel = load(), see = sel[0];   // see: 지금 보고 있는 장수
     const pull = () => { keep(); GACHA.open(box, id, l => { fresh = l; L = GROWTH.roster(id); sel = load(); see = l[l.length - 1] || see; draw(); }); };
     const pips = h => { const n = GROWTH.HERO.lv(h).reduce((a, v) => a + v, 0) - 2; return n > 0 ? `<span class="pk-pips" role="img" aria-label="${n}번 키웠어요">${'<i class="on"></i>'.repeat(n)}${'<i></i>'.repeat(Math.max(0, 7 - n))}</span>` : ''; };
-    const one = ({ h, open, lead, lend }) => { const d = C.heroes[h], on = sel.includes(h); return open || lend ? `<button type="button" class="pk-one" data-g="${h}" aria-pressed="${on}"><span class="pk-face"><img src="${W}face_${h}.webp" alt="" draggable="false">${pips(h)}${lead ? `<em>${lend ? '이번에 함께해요' : '이 전투의 장수'}</em>` : ''}</span><b>${d.name}</b><small>${ROLE[h]}</small>${on ? icon('check', 'pk-ok') : ''}${fresh.includes(h) ? '<span class="pk-new">새로 왔어요</span>' : ''}</button>` : `<div class="pk-one shut"><span class="pk-face"><u aria-hidden="true">?</u><em>뽑으면 와요</em></span><b>${icon('lock')}누구지?</b><small>${ROLE[h]}</small></div>`; };
+    // 좁은 카드에서는 긴 설명을 한 줄로 줄인다.
+    const role = h => {
+      const short = { gwon: '신기전 쏘기', gwonjun: '멀리서 맞히기', munbu: '의병 부르기' }[h];
+      return short ? `<small><span>${ROLE[h]}</span><span>${short}</span></small>` : `<small>${ROLE[h]}</small>`;
+    };
+    // 아직 안 뽑은 장수의 카드에는 자개 무늬를 넣지 않는다.
+    const one = ({ h, open, lead, lend }) => { const d = C.heroes[h], on = sel.includes(h); return open || lend ? `<button type="button" class="pk-one" data-g="${h}" aria-pressed="${on}"><span class="pk-face"><img src="${W}face_${h}.webp" alt="" draggable="false">${pips(h)}${lead ? `<em>${lend ? '이번에 함께해요' : '이 전투의 장수'}</em>` : ''}</span>${TIER.frame(h, 'pick')}<b>${d.name}</b>${role(h)}${on ? icon('check', 'pk-ok') : ''}${fresh.includes(h) ? '<span class="pk-new">새로 왔어요</span>' : ''}</button>` : `<div class="pk-one shut"><span class="pk-face"><u aria-hidden="true">?</u><em>뽑으면 와요</em></span><b>${icon('lock')}누구지?</b>${role(h)}</div>`; };
+    // 아래 얼굴 카드의 고르기와 빼기는 그대로 둔다.
     const draw = focus => {
       const hard = GROWTH.own.hard, n = GROWTH.pulls(id), more = L.some(r => !r.open), m = GROWTH.metal(id), d = relic(id), up = grow(L.filter(r => r.open || r.lend).map(r => r.h));
-      const tip = sel.length >= GROWTH.MAX && L.length > sel.length ? '바꾸려면 고른 장수를 먼저 눌러요.' : sel.length < GROWTH.MAX ? `아래 얼굴을 누르면 함께 가요. ${GROWTH.MAX}명까지 돼요.` : '', tell = n ? '새 장수를 뽑을 수 있어요!' : more ? '이기면 새 장수를 뽑아요.' : `${sea ? '바다' : '육지'} 장수를 모두 모았어요.`;
+      const tip = sel.length >= GROWTH.MAX && L.length > sel.length ? '바꾸려면 고른 장수를 먼저 눌러요.' : sel.length < GROWTH.MAX ? `아래 얼굴을 누르면 함께 가요. ${GROWTH.MAX}명까지 돼요.` : '', tell = poor ? `별이 ${GROWTH.PULL - GROWTH.HERO.free}개 모자라요. 이기면 별을 모아요.` : n ? `별 ${GROWTH.PULL}개로 새 장수를 뽑아요!` : more ? '별을 모아 새 장수를 뽑아요.' : `${sea ? '바다' : '육지'} 장수를 모두 모았어요.`;
       box.innerHTML = `<div class="pk rw"><div class="rw-in">${field(id)}
-        <div class="pk-stage" data-n="${sel.length}">${line(sel, h => h === came ? 'come' : '')}${glints([[4, 46, 15], [24, 30, 9], [30, 58, 18], [37, 14, 15], [61, 9, 9], [66, 44, 22], [79, 18, 9], [96, 38, 11], [90, 70, 15], [13, 76, 9]])}</div>
+        <div class="pk-stage" data-n="${sel.length}">${line(sel, h => h === came ? 'come' : '', h => DEMO.button(h, null, 'pk-film'))}${glints([[4, 46, 15], [24, 30, 9], [30, 58, 18], [37, 14, 15], [61, 9, 9], [66, 44, 22], [79, 18, 9], [96, 38, 11], [90, 70, 15], [13, 76, 9]])}</div>
         <div class="pk-top">${back ? `<button type="button" class="btn pk-back">${icon('map')}지도</button>` : ''}<div><h3 class="kt-out">${b.name}</h3><p>${b.date.replace(/ \d+일.*$/, '')}</p></div></div>
-        <div class="pk-row"><p class="pk-tip${full ? ' no' : ''}" role="status">${tell} <b>${tip}</b></p>${n ? `<button type="button" class="btn blue pk-pull">${BAG}장수 뽑기 <b>${n}번</b></button>` : ''}<button type="button" class="btn pk-train${up ? ' green can' : ''}" aria-label="장수 강화, 남은 별 ${GROWTH.HERO.free}개">장수 강화${starNow()}</button></div>
+        <div class="pk-row"><p class="pk-tip${full || poor ? ' no' : ''}" role="status">${tell} <b>${poor ? '' : tip}</b></p>${more ? `<button type="button" class="btn pk-pull${n ? ' blue can' : ''}" ${n ? '' : 'aria-disabled="true" '}aria-label="장수 뽑기, 별 ${GROWTH.PULL}개">${BAG}장수 뽑기${cost()}</button>` : ''}<button type="button" class="btn pk-train${up ? ' green can' : ''}" aria-label="장수 강화, 남은 별 ${GROWTH.HERO.free}개">장수 강화${starNow()}</button></div>
         <div class="kt-panel pk-side">${sash('장수 고르기')}<div class="kt-in"><div class="pk-team"><span>우리 장수 <b>${sel.length} / ${GROWTH.MAX}</b></span><p>일본 장수도 ${sel.length}명</p></div>
-          <div class="pk-hard" role="group" aria-label="적의 힘">${[1, 2, 3].map(k => `<button type="button" class="btn${k === hard ? ' on' : ''}" data-k="${k}" aria-pressed="${k === hard}">${HARD[k - 1]}${trio(GROWTH.best(id, k))}</button>`).join('')}</div>
+          <div class="pk-hard" role="group" aria-label="적의 힘">${[1, 2, 3].map(k => `<button type="button" class="btn${k === hard ? ' on' : ''}" data-k="${k}" aria-pressed="${k === hard}" title="이기면 별 ${k > 1 ? `${GROWTH.extra(k)}개 더` : '셋까지'}"><span>${HARD[k - 1]}${plus(k)}</span>${trio(GROWTH.best(id, k))}</button>`).join('')}</div>
           <div class="pk-prize mt${m}">${m && d.img ? `<img src="${W}${d.img}.webp" alt="">` : icon('closed')}<div><h4>${d.name}</h4><p>${m >= hard ? `<b>${METAL[m]}테두리</b>로 모았어요` : `${HARD[hard - 1]}에서 이기면 <b>${METAL[hard]}테두리</b>`}</p></div></div>
           ${bonus ? `<p class="pk-bonus">퀴즈 상! 시작 군량 <b>+${bonus}</b></p>` : ''}<button type="button" class="btn on pk-go">${icon('swords')}싸우기</button></div></div>
         <div class="kt-panel pk-rack" style="--n:${L.length}">${L.map(one).join('')}</div></div></div>`;
-      const root = box.firstChild, $ = q => root.querySelector(q); came = null; full = false; bags(box); fill(root);
-      if ($('.pk-pull')) $('.pk-pull').onclick = () => { SOUND.play('pick'); pull(); }; if ($('.pk-back')) $('.pk-back').onclick = () => { keep(); SOUND.play('close'); back(); };
+      const root = box.firstChild, $ = q => root.querySelector(q); came = null; full = poor = false; bags(box); fill(root);
+      if ($('.pk-pull')) $('.pk-pull').onclick = () => { if (!GROWTH.pulls(id)) { SOUND.play('no'); poor = true; draw('.pk-pull'); return; } SOUND.play('pick'); pull(); }; if ($('.pk-back')) $('.pk-back').onclick = () => { keep(); SOUND.play('close'); back(); };
       $('.pk-train').onclick = () => { keep(); SOUND.play('pick'); TRAIN.open(box, see, () => { box.hidden = false; draw('.pk-train'); }); };
       root.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { const h = b.dataset.g, i = sel.indexOf(h); see = h; if (i >= 0 ? sel.length < 2 : sel.length >= GROWTH.MAX) { SOUND.play('no'); full = i < 0; if (full) draw(`[data-g="${h}"]`); return; } if (i >= 0) { sel.splice(i, 1); see = sel[0]; } else { sel.push(h); came = h; } SOUND.play('pick'); draw(`[data-g="${h}"]`); });
       root.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { GROWTH.hard(+b.dataset.k); SOUND.play('pick'); draw(`[data-k="${b.dataset.k}"]`); });
@@ -54,17 +62,17 @@ const REWARD = (() => {
   // ---------- 이긴 뒤: 함께 싸운 장수가 서 있고 별이 하나씩 켜진다. 상자가 흔들리다 열리면 유물 카드가 나온다. 단추는 상자가 열리기 전에도 누를 수 있다
   const paper = () => `<div class="wn-paper" aria-hidden="true">${Array.from({ length: 54 }, (_, i) => `<i style="left:${(i * 37.7 + Math.sin(i) * 4 + 100) % 100}%;top:${(i * 23.3 + Math.cos(i) * 9 + 100) % 88}%;background:${['#ffdf27', '#fe6553', '#77f4ff', '#f58edf', '#74fb9e'][i % 5]};--r:${i * 77 % 185}deg;--s:${(0.5 + i % 5 * 0.18).toFixed(2)};--d:${(i * 0.37 % 1.6).toFixed(2)}s"></i>`).join('')}</div>`;
   function win(box, g, r, act) {
-    const id = g.id, b = info(id), next = ROAD[ROAD.indexOf(id) + 1], R = r.relic, d = relic(R.id), up = R.grade > r.had, n = GROWTH.pulls(id), all = GROWTH.RELIC.length, cut = g.log.cut > 0, safe = g.stars - 1 - cut > 0, btn = (a, t, cls = '') => `<button type="button" class="btn ${cls}" data-a="${a}">${t}</button>`;
-    const did = cut && safe ? '성도 지키고 일본 장수의 스킬도 막았어요!' : cut ? '일본 장수의 스킬을 막았어요!' : safe ? '우리 성을 튼튼하게 지켰어요!' : '끝까지 버텨서 이겼어요!', hint = !cut ? '일본 장수의 <b>스킬을 막으면</b> 별 하나 더!' : !safe ? '우리 성의 힘을 <b>60% 이상</b> 남기면 별 하나 더!' : n && r.pulls > 1 ? '별 셋이라 <b>장수 뽑기를 한 번 더</b> 해요!' : '별 셋을 모두 받았어요!';
+    const id = g.id, b = info(id), next = ROAD[ROAD.indexOf(id) + 1], R = r.relic, d = relic(R.id), up = R.grade > r.had, all = GROWTH.RELIC.length, cut = g.log.cut > 0, safe = g.stars - 1 - cut > 0, btn = (a, t, cls = '') => `<button type="button" class="btn ${cls}" data-a="${a}">${t}</button>`;
+    const did = cut && safe ? '성도 지키고 일본 장수의 스킬도 막았어요!' : cut ? '일본 장수의 스킬을 막았어요!' : safe ? '우리 성을 튼튼하게 지켰어요!' : '끝까지 버텨서 이겼어요!', hint = !cut ? '일본 장수의 <b>스킬을 막으면</b> 별 하나 더!' : !safe ? '우리 성의 힘을 <b>60% 이상</b> 남기면 별 하나 더!' : '별 셋을 모두 받았어요!';
     const draw = again => {
-      const free = GROWTH.HERO.free;
+      const free = GROWTH.HERO.free, n = GROWTH.pulls(id);
       box.innerHTML = `<div class="wn rw"><div class="rw-in">${field(id)}${paper()}
-        <div class="wn-l">${sash(`${b.name} · ${HARD[GROWTH.own.hard - 1]}`)}<div class="wn-head"><h1>이겼다!</h1><div class="wn-stars" role="img" aria-label="별 ${g.stars}개">${[1, 2, 3].map(i => `<span>${star(0)}${i <= g.stars ? icon('star', 'on') : ''}</span>`).join('')}</div>${r.more ? `<b class="wn-more">별 +${r.more}</b>` : ''}</div>
+        <div class="wn-l">${sash(`${b.name} · ${HARD[GROWTH.own.hard - 1]}`)}<div class="wn-head"><h1>이겼다!</h1><div class="wn-stars" role="img" aria-label="별 ${g.stars}개">${[1, 2, 3].map(i => `<span>${star(0)}${i <= g.stars ? icon('star', 'on') : ''}</span>`).join('')}</div>${r.more ? `<b class="wn-more">별 +${r.more}${r.extra ? ` <small>${HARD[GROWTH.own.hard - 1]} 상 +${r.extra}</small>` : ''}</b>` : ''}</div>
           <div class="wn-team" data-n="${g.team.length}">${line(g.team)}<button type="button" class="wn-box" aria-label="보물 상자 열기"><span class="shut">${icon('closed')}</span><span class="open">${icon('open')}${glints([[0, 38, 16], [15, 0, 12], [79, 11, 14], [56, 46, 14], [91, 49, 19]])}</span></button></div>
           <div class="wn-why"><p>${did}</p><p>${hint}</p></div>${b.after ? `<div class="wn-real"><h3>진짜로는?</h3><p>${b.after}</p></div>` : ''}</div>
         <div class="wn-r"><p class="wn-got"><span>${!up ? '이미 모은 유물' : r.had ? `<b>${METAL[R.grade]}테두리</b>로 바뀌었어요!` : `<b>첫 승리!</b> ${METAL[R.grade]}테두리 유물`}</span><span>${GROWTH.relics === all ? '<b>모두 모았어요!</b>' : `모은 유물 <b>${GROWTH.relics} / ${all}</b>`}</span></p>
           <div class="wn-slot"><div class="wn-back" aria-hidden="true">?</div><figure class="wn-card mt${R.grade}"><div><h2>${d.name}</h2><span class="ph"><img src="${W}${d.img}.webp" alt="${d.name} 사진"></span><figcaption><p>${d.kid}</p><small>${d.credit}</small></figcaption></div></figure></div></div>
-        <div class="wn-go">${btn('map', `${icon('map')}지도 보기`, next ? '' : 'on')}${btn('again', '다시 하기')}${n ? btn('team', `${BAG}장수 뽑기 <b>${n}번</b>`, 'blue') : ''}${free ? btn('grow', `장수 강화${starNow()}`, grow(g.team) ? 'green' : '') : ''}${next ? btn('next', `다음 전투로${icon('play')}`, 'on next') : ''}</div></div></div>`;
+        <div class="wn-go">${btn('map', `${icon('map')}지도 보기`, next ? '' : 'on')}${btn('again', '다시 하기')}${n ? btn('team', `${BAG}장수 뽑기${cost()}`, 'blue') : ''}${free ? btn('grow', `장수 강화${starNow()}`, grow(g.team) ? 'green' : '') : ''}${next ? btn('next', `다음 전투로${icon('play')}`, 'on next') : ''}</div></div></div>`;
       const root = box.firstChild, card = root.querySelector('.wn-r'), $ = q => root.querySelector(q); bags(box); fill(root); $('.wn-go .on').focus({ preventScroll: true });
       root.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
         if (b.dataset.a !== 'grow') { jump = b.dataset.a === 'team' && n > 0; act(b.dataset.a); return; }
@@ -73,5 +81,5 @@ const REWARD = (() => {
       const open = () => { if (seen || !root.isConnected) return; seen = true; root.classList.add('got', 'pop'); SOUND.play('evolve', { lv: R.grade }); }; $('.wn-box').onclick = open; if (seen) root.classList.add('got'); if (again) root.classList.add('done'); return open;
     }; let seen = !up; box.hidden = false; const open = draw(); if (!seen) setTimeout(open, 2300); for (let i = 0; i < g.stars; i++) setTimeout(() => SOUND.play('star', { lv: i + 1 }), 500 + i * 260);
   }
-  return { ROLE, HARD, METAL, CHEST, LOCK, star, card, body, pick, win, place };
+  return { plus, ROLE, HARD, METAL, CHEST, LOCK, star, card, body, pick, win, place };
 })();

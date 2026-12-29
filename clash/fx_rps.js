@@ -141,7 +141,13 @@ const FXR = (() => {
     if (o.burst) o.burst(); const im = pic.im;
     if (has(im)) { const h = pic.h, w = h * im.naturalWidth / im.naturalHeight, by = pic.y + h * .5; c.translate(pic.x, by); c.rotate(pic.rot || 0); c.scale(pic.sx || 1, pic.sy || 1); const X = -L.eye[0] * w, Y = pic.y - by - L.eye[1] * h; c.imageSmoothingQuality = 'high'; c.drawImage(mini(im, 480, INK), X + d * 11, Y + 7, w, h); c.drawImage(im, X, Y, w, h); } c.restore();
   }
-  const nameTag = (c, d, s, y = PB - 22) => word(c, s || '', d < 0 ? 98 : W - 98, y, min(40, 200 / max(3, [...(s || '')].length)), WHITE, -.03) || word(c, d < 0 ? '일본군' : '우리 편', d < 0 ? 98 : W - 98, y - 40, 22, d < 0 ? '#ffb9a8' : '#a6e6ff', -.03);
+  // 양쪽 이름 옆에 각 장수의 자개 문장을 붙인다.
+  function nameTag(c, d, a) {
+    const left = d < 0, x = left ? 110 : W - 110, s = (left ? a.nameL : a.nameR) || '';
+    word(c, s, x, PB - 22, min(40, 175 / max(3, s.length)), WHITE, -.03);
+    word(c, left ? '일본군' : '우리 편', x, PB - 62, 22, left ? '#ffb9a8' : '#a6e6ff', -.03);
+    TIER.draw(c, left ? a.boss : a.hero, x - d * (min(175, 40 * s.length) / 2 + 25) - 21, PB - 40, 42);
+  }
   const veil = (c, k) => { c.fillStyle = `rgba(14,20,52,${(.82 * k).toFixed(3)})`; c.fillRect(-60, -60, W + 120, H + 120); };
   const clipTop = (c, f) => { c.save(); c.beginPath(); c.rect(-60, -60, W + 120, PB + 57); c.clip(); f(); c.restore(); }; // 아래쪽 단추 자리는 비운다
   // 손 하나 놓기. lean 0 똑바로, PI/2면 가운데를 가리킨다
@@ -150,6 +156,7 @@ const FXR = (() => {
 
   // ───────────────────────── 고르는 동안
   const BEAT = .42, TITLE = '가위바위보!';
+  // 고를 때 두 장수의 이름과 문장을 보여 준다.
   function pick(c, t, a) {
     const HL = heroOf(a.hero, a.form), BL = bossOf(a.boss, a.lvL), inn = seg(t, 0, .35) ** 2.2, off = (1 - inn) * 660, hit = t - .35, calm = a.calm, bnc = hit > 0 ? 30 * sin(PI * seg(hit, 0, .13)) : 0, T = calm ? 0 : t;
     veil(c, .5 + .5 * seg(t, 0, .12)); const j = calm || hit < 0 || hit > .3 ? 0 : sin(hit * 90) * 12 * (1 - hit / .3); c.translate(j, j * .5);
@@ -157,7 +164,7 @@ const FXR = (() => {
     clipTop(c, () => {
       for (const d of [1, -1]) { const L = d > 0 ? HL : BL, k = calm ? 0 : (d > 0 ? 1 : -1) * .035 * sin(q * PI); c.save(); c.translate(d * (off + bnc), 0); panel(c, d, 480, PT, PB, L, d > 0 ? a.hero : a.boss, T, figure(d, L, d > 0 ? a.imgR : a.imgL, { rot: k, sx: 1 + sq * .4, sy: 1 - sq * .5 })); c.restore(); }
       for (const d of [1, -1]) { const L = d > 0 ? HL : BL, x = 480 + d * (128 + off + bnc), y = 292 - amp * up; if (sq > .045 && q > .05) { const Z = []; for (let i = 0; i < 6; i++) { const b = -PI * .1 + i / 5 * PI * 1.2, r = 92 + 60 * outC(seg(land, 0, .2)); Z.push(spin(x, 285, [[r, 0], [r + 9, -5], [r + 44 * (sq / .16), 0], [r + 9, 5]], b)); } batch(c, Z, LEMON, 3); }
-        put(c, d, L, { kind: 1, x, y, s: 188, lean: .3 + (calm ? 0 : .1 * sin(PI * u) - .5 * sq), sx: 1 + sq, sy: 1 - sq }); nameTag(c, d, d > 0 ? a.nameR : a.nameL); }
+        put(c, d, L, { kind: 1, x, y, s: 188, lean: .3 + (calm ? 0 : .1 * sin(PI * u) - .5 * sq), sx: 1 + sq, sy: 1 - sq }); nameTag(c, d, a); }
     });
     if (hit > 0 && hit < .4) bang(c, 480, 230, 165, hit, [GOLD, LEMON], 11, .36);
     const g = back(seg(t, .4, .56)); if (g > .04) { shape(c, spiky(480, 66, 62 * g, 15, 3, .74, 4), INK, 0); shape(c, spiky(480, 62, 57 * g, 15, 3, .74, 3.95), '#5B2BC0', 0); letters(c, TITLE, 480, 66, 78 * g, i => { const w = i < 2 ? 0 : i < 4 ? 1 : 2, on = q > 0 && (w === n), z = on ? sin(PI * min(1, u * 1.15)) : 0; return { dy: -(calm ? 5 : 15) * z, k: 1 + .16 * z, rot: [-.06, .05, -.04, .05, -.03, .08][i], col: on ? WHITE : GOLD }; }); }
@@ -187,6 +194,7 @@ const FXR = (() => {
     if (w.wrap) { put(c, wd, L(wd), w, { open: .5, ...o }); put(c, -wd, L(-wd), l); put(c, wd, L(wd), w, { part: 'front' }); } else { put(c, -wd, L(-wd), l); put(c, wd, L(wd), w, o); }
   }
   const NAMES = ['가위', '바위', '보'], ACTS = ['싹둑!', '콩!', '포옥!'];
+  // 손을 펼칠 때 각 장수의 문장을 이름 옆에 유지한다.
   function show(c, t, a) {
     const HL = heroOf(a.hero, a.form), BL = bossOf(a.boss, a.lvL), calm = a.calm, T = calm ? 0 : t, P = poses(t, a), draw = a.result === 'draw' || !a.result, wd = a.result === 'lose' ? -1 : 1, at = draw ? ACT + .11 : ACT + [.27, .26, .2][P[wd].kind], m = t - at, pull = io(seg(t, 0, .2)) * (1 - inC(seg(t, .22, HIT)));
     veil(c, 1); const j = calm ? 0 : (t > HIT && t < HIT + .22 ? sin(t * 95) * 11 * (1 - (t - HIT) / .22) : m > 0 && m < .2 ? sin(m * 95) * 9 * (1 - m / .2) : 0); c.translate(j, j * .6);
@@ -197,7 +205,7 @@ const FXR = (() => {
         if (m > 0) { const z2 = back(seg(m, 0, .1)), bx = 480 - (draw ? 0 : wd * [24, 78, 24][P[wd].kind]); shape(c, spiky(bx, 240, 165 * z2, 13, 9, .66, 1.12), draw ? SKY : GOLD, 5); shape(c, spiky(bx, 240, 128 * z2, 13, 9, .66, 1.12), draw ? FOAM : LEMON, 0); }
       }
       if (t > .22 && t < HIT) { const S = []; for (const d of [1, -1]) for (let i = 0; i < 6; i++) { const y = P[d].y - 80 + i * 32, x = P[d].x + d * (60 + 40 * R(i)); S.push([[x, y], [x + d * (150 + 90 * R(i + 3)), y + 30 - 7], [x + d * (150 + 90 * R(i + 3)), y + 30 + 7]]); } batch(c, S, WHITE, 0); } // 쑥 나올 때의 바람 줄
-      hands(c, P, a); for (const d of [1, -1]) nameTag(c, d, d > 0 ? a.nameR : a.nameL);
+      hands(c, P, a); for (const d of [1, -1]) nameTag(c, d, a);
       if (t > HIT) { const z = back(seg(t, HIT + .04, HIT + .16)) * (1 - inC(seg(t, ACT + .02, ACT + .12))); if (z > .05) for (const d of [1, -1]) word(c, NAMES[P[d].kind], 480 + d * 66, 358, 52 * z, d > 0 ? GOLD : WHITE, d * .05); }
       if (m > 0) spatter(c, m, P, wd, draw); if (!draw && m > .06) { const L = wd > 0 ? BL : HL, x = wd > 0 ? 172 : 788, g = back(seg(m, .06, .2)); for (const [dx, dy, s] of [[92, -46, 24], [-96, -20, 20], [112, 14, 15]]) sweat(c, x + dx, L.y + dy + (calm ? 0 : 5 * sin(t * 18 + dx)), s * g, dx * .004); }
     });
@@ -216,6 +224,7 @@ const FXR = (() => {
   // ───────────────────────── 끝
   const mixP = (p, q, k) => { const o = { ...p }; for (const n of ['x', 'y', 's', 'lean', 'open', 'limp', 'sx', 'sy']) o[n] = mix(p[n], q[n] === undefined ? p[n] : q[n], k); return o; };
   function confetti(c, t, n = 34) { const Q = [[], [], [], []], C = [GOLD, SKY, WHITE, '#FF7E98']; for (let i = 0; i < n; i++) { const y = -60 + ((R(i) * 640 + t * (330 + 260 * R(i + 4))) % 640), x = R(i + 8) * W + 26 * sin(t * 6 + i), s = 1 + .8 * R(i + 2), f = cos(t * 8 + i * 2); Q[i % 4].push(spin(x, y, [[-9, -6 * f], [9, -6 * f], [9, 6 * f], [-9, 6 * f]], i + t * 3, s)); } Q.forEach((q, i) => batch(c, q, C[i], 3)); }
+  // 승부가 나면 장수와 함께 이름과 문장을 옮긴다.
   function end(c, t, a) {
     const HL = heroOf(a.hero, a.form), BL = bossOf(a.boss, a.lvL), calm = a.calm, T = calm ? 0 : t + 1, P = poses(1.3, a), res = a.result, tt = 1.3 + t, out = 1 - inC(seg(t, 1.12, 1.3));
     const jt = calm ? 0 : t > .08 && t < .3 ? sin(t * 95) * 11 * (.3 - t) / .22 : 0;
@@ -225,7 +234,7 @@ const FXR = (() => {
       if (win) { // 대장 판이 날아가고 우리 장수가 화면을 채운다
         const xb = 454 + pre - 640 * k, top = mix(PT, -24, k), bot = mix(PB, H + 24, k), hx = mix(788, 672, k), hy = mix(HL.y, 252, k) - 24 * hop, z = mix(1, 1.42, k), gx = 262, gy = 346;
         panel(c, 1, xb, top, bot, HL, a.hero, T, { im: a.imgR, x: hx, y: hy, h: HL.h * z, sx: 1 + .05 * (1 - hop) * k, sy: 1 + .05 * hop, rot: calm ? 0 : .04 * sin(t * 9) * k }, { burst: () => { const g = back(seg(t, .16, .36)); if (g > .04) { shape(c, spiky(hx, 262, 330 * g, 15, 7, .72, 1.05), HL.c[2], 0); shape(c, spiky(hx, 262, 270 * g, 15, 7, .72, 1.05), HL.c[3] === GOLD ? GOLD : LEMON, 5); shape(c, spiky(hx, 262, 224 * g, 15, 7, .74, 1.05), LEMON, 0); } } });
-        const fy = seg(t, .1, .8), fk = fy * (1.4 + .8 * fy); if (fy < 1) { c.save(); c.translate(-660 * fk + pre, -170 * fk + 150 * fk * fk); c.rotate(-.42 * fk); panel(c, -1, 454, PT, PB, BL, a.boss, T, figure(-1, BL, a.imgL, { x: 160, rot: -.1 - .3 * fy })); put(c, -1, BL, P[-1]); sweat(c, 268, BL.y - 46, 26); sweat(c, 70, BL.y - 16, 22); nameTag(c, -1, a.nameL); c.restore(); }
+        const fy = seg(t, .1, .8), fk = fy * (1.4 + .8 * fy); if (fy < 1) { c.save(); c.translate(-660 * fk + pre, -170 * fk + 150 * fk * fk); c.rotate(-.42 * fk); panel(c, -1, 454, PT, PB, BL, a.boss, T, figure(-1, BL, a.imgL, { x: 160, rot: -.1 - .3 * fy })); put(c, -1, BL, P[-1]); sweat(c, 268, BL.y - 46, 26); sweat(c, 70, BL.y - 16, 22); nameTag(c, -1, a); c.restore(); }
         const S = [], q = seg(t, .1, .6); if (q > 0 && q < 1) for (let i = 0; i < 14; i++) S.push(spin(430 - 620 * q * (.3 + .8 * R(i + 4)), PT + 340 * R(i) - 220 * q * (.4 + R(i + 7)) + 420 * q * q, [[-22, -10], [4, -22], [24, 2], [2, 18]], i + q * 9 * (i % 2 ? 1 : -1), 1.2 * (1 - q * .5))); batch(c, S, BL.c[0], 3.5);
         if (t > .2 && !calm) confetti(c, t); else if (calm) confetti(c, .5, 24);
         const p = mixP(P[1], { x: gx, y: gy - 22 * hop, s: 300, lean: .1 + (calm ? 0 : .13 * sin(t * 11)), open: 1, limp: 0, sx: 1, sy: 1 }, back(seg(t, .1, .36))); p.wrap = false; put(c, 1, HL, p, { glow: t > .24 ? GOLD : null });
@@ -245,7 +254,7 @@ const FXR = (() => {
     // 비김: 튕겨 난 손이 덜덜 떨다가 다시 주먹을 쥔다
     const off = inC(seg(t, 1.1, 1.3)) * 660, re = io(seg(t, .62, .8)), PP = poses(tt, a); veil(c, 1 - .5 * seg(t, 1.12, 1.3));
     clipTop(c, () => { for (const d of [1, -1]) { const L = d > 0 ? HL : BL; c.save(); c.translate(d * off, 0); panel(c, d, 480, PT, PB, L, d > 0 ? a.hero : a.boss, T, figure(d, L, d > 0 ? a.imgR : a.imgL, { rot: d * .09 * (1 - re), sy: 1 + .05 * boing(t - .62, 24, 6) })); sweat(c, (d < 0 ? 172 : 788) + d * 98, L.y - 34 + (calm ? 0 : 5 * sin(t * 16)), 23 * (1 - re)); c.restore(); }
-      for (const d of [1, -1]) { const p = mixP(PP[d], { x: 480 + d * 128, y: 292 - (calm ? 0 : 30 * abs(sin(max(0, t - .8) * 14))), s: 188, lean: .3, sx: 1, sy: 1, limp: 0 }, re); p.x += d * off + (calm ? 0 : 5 * sin(t * 60) * (1 - seg(t, .1, .5))); if (re > .4) p.kind = 1; put(c, d, d > 0 ? HL : BL, p); if (off < 1) nameTag(c, d, d > 0 ? a.nameR : a.nameL); } });
+      for (const d of [1, -1]) { const p = mixP(PP[d], { x: 480 + d * 128, y: 292 - (calm ? 0 : 30 * abs(sin(max(0, t - .8) * 14))), s: 188, lean: .3, sx: 1, sy: 1, limp: 0 }, re); p.x += d * off + (calm ? 0 : 5 * sin(t * 60) * (1 - seg(t, .1, .5))); if (re > .4) p.kind = 1; put(c, d, d > 0 ? HL : BL, p); if (off < 1) nameTag(c, d, a); } });
     const o = 1 - inC(seg(t, 1.12, 1.28)), v = back(seg(t, .02, .16)) * o, w = back(seg(t, .42, .58)) * o; if (v > .05) { shape(c, spiky(480, 82, 66 * v, 15, 3, .76, 3.6), BLUE, 5); letters(c, '비겼다!', 480, 86, 104 * v, i => ({ dy: calm ? 0 : -10 * abs(sin(t * 9 - i * .7)) * (1 - re), rot: [-.07, .05, -.05, .08][i], col: WHITE })); }
     if (w > .05) { shape(c, spiky(480, 458, 62 * w, 15, 8, .76, 4), FLAG, 5); letters(c, '한 번 더!', 480, 462, 86 * w, i => ({ dy: calm ? 0 : -9 * abs(sin(t * 10 - i * .6)), rot: [-.05, 0, .05, 0, -.04, .08][i] })); }
   }

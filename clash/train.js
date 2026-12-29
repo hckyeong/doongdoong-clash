@@ -29,13 +29,14 @@ const TRAIN = (() => {
 
   const GLINT = [[4, 44, 1], [30, 70, .7], [52, 52, 1.1], [62, 10, 1.1], [92, 60, 1], [90, 12, 1.3], [70, 74, 1.2]].map(([x, y, k]) => `<i style="left:${x}%;top:${y}%;--k:${k}"></i>`).join('');
 
+  // 강화 창을 열고 만난 장수만 문장과 함께 보여 준다.
   function open(box, h, done) {
     const all = ['sea1', 'land1'].map(s => GROWTH.roster(s)), mine = all.flat().filter(r => r.open).map(r => r.h); if (!h || !mine.includes(h)) h = mine.find(x => G.ready(x)) || mine[0]; let form = 0, timer = 0, note = 0;
     box.innerHTML = `<div class="tn" role="dialog" aria-label="장수 강화"><div class="tn-in kt-panel">
       <div class="tn-top"><span class="kt-stars tn-free">${STAR}남은 별 <b></b></span><h3 class="kt-ribbon">장수 강화</h3><button type="button" class="btn on tn-x">닫기</button></div>
-      <div class="tn-l"><div class="tn-look"><p class="tn-say"></p><div class="tn-stage"></div></div><div class="tn-back"><p>싸움에서 이기면 별을 모아요. <br>쓴 별은 언제든 돌려받아요.</p><button type="button" class="btn tn-undo"></button></div></div>
+      <div class="tn-l"><div class="tn-look"><p class="tn-say"></p><div class="tn-stage"></div></div><div class="tn-back"><p>싸움에서 이기면 별을 모아요. <br>강화에 쓴 별은 돌려받아요.</p><button type="button" class="btn tn-undo"></button></div></div>
       <div class="tn-r">${[0, 1, 2].map(i => `<div class="tn-row"><div class="tn-pic"></div><div class="tn-txt"></div><button type="button" class="btn tn-buy" data-i="${i}"></button></div>`).join('')}</div>
-      <div class="tn-who" role="group" aria-label="장수 바꾸기">${all.map((l, k) => `<div class="${k ? 'land' : 'sea'}" role="group" aria-label="${k ? '육지' : '바다'} 장수" style="flex:${l.length}">${l.map(r => { const n = C.heroes[r.h].name; return r.open ? `<button type="button" data-g="${r.h}" title="${n}"><img src="${W}face_${r.h}.webp" alt="${n}">${UP}</button>` : `<button type="button" class="shut" data-g="${r.h}" aria-disabled="true" aria-label="아직 못 만난 장수"><img src="${W}face_${r.h}.webp" alt="">${LOCK}</button>`; }).join('')}</div>`).join('')}</div>
+      <div class="tn-who" role="group" aria-label="장수 바꾸기">${all.map((l, k) => `<div class="${k ? 'land' : 'sea'}" role="group" aria-label="${k ? '육지' : '바다'} 장수" style="flex:${l.length}">${l.map(r => { const n = C.heroes[r.h].name; return r.open ? `<button type="button" data-g="${r.h}" title="${n}"><img src="${W}face_${r.h}.webp" alt="${n}">${TIER.mark(r.h)}${UP}</button>` : `<button type="button" class="shut" data-g="${r.h}" aria-disabled="true" aria-label="아직 못 만난 장수"><img src="${W}face_${r.h}.webp" alt="">${LOCK}</button>`; }).join('')}</div>`).join('')}</div>
       <p class="tn-msg" role="status"></p></div></div>`; box.hidden = false;
     const root = box.querySelector('.tn'), $ = q => root.querySelector(q), $$ = q => [...root.querySelectorAll(q)], put = (e, s) => { if (e._s !== s) { e._s = s; e.innerHTML = s; } };
     const tell = s => { const m = $('.tn-msg'); m.textContent = s; m.classList.add('on'); clearTimeout(note); note = setTimeout(() => m.classList.remove('on'), 2200); }, again = (e, c) => { e.classList.remove(c); void e.offsetWidth; e.classList.add(c); };
@@ -43,7 +44,7 @@ const TRAIN = (() => {
 
     // 왼쪽: 지금 모습과 다음 모습. 다 크면 하나만 크게
     function stage() {
-      const L = G.lv(h), f = form = H.form(L), left = (f < 2 ? 2 : 5) - H.ups(L), n = C.heroes[h].name, end = f > 2; $('.tn-look').classList.toggle('one', end); $('.tn-look').classList.remove('evo');
+      const L = G.lv(h), f = form = H.form(L), left = (f < 2 ? 2 : 5) - H.ups(L), n = TIER.name(h) + ' ' + C.heroes[h].name, end = f > 2; $('.tn-look').classList.toggle('one', end); $('.tn-look').classList.remove('evo');
       put($('.tn-say'), end ? `<span>${n}, <b>다 큰 모습</b>이에요!</span>` : `<span>${n},</span> <span>${NUM[left]} 번 더 키우면 <b>${f + 1}단계 모습</b>!</span>`);
       put($('.tn-stage'), end ? stand(3, 'now') + `<em class="nx">3단계 모습</em><div class="tn-glint" aria-hidden="true">${GLINT}</div>` : stand(f, 'now') + NEXT + stand(f + 1, 'next') + `<em>지금 ${f}단계</em><em class="nx">다음 ${f + 1}단계</em><div class="tn-glint" aria-hidden="true">${GLINT}</div>`);
     }
@@ -63,11 +64,12 @@ const TRAIN = (() => {
       const u = $('.tn-undo'); put(u, `별 돌려받기${used ? `<span class="pr">${STAR}${used}</span>` : ''}`); used ? u.removeAttribute('aria-disabled') : u.setAttribute('aria-disabled', 'true'); u.setAttribute('aria-label', used ? `별 돌려받기, 이 장수에게 쓴 별 ${used}개를 모두 돌려받아요` : '별 돌려받기, 아직 쓴 별이 없어요');
       for (const b of $$('[data-g]')) { const g = b.dataset.g; b.classList.toggle('can', !b.classList.contains('shut') && G.ready(g)); b.setAttribute('aria-pressed', g === h); }
     }
-    function pick(x) { clearTimeout(timer); h = x; const f = H.form(G.lv(h)); $$('.tn-pic').forEach((e, i) => put(e, art(h, i, f))); stage(); fresh(); }
+    // 장수를 바꾸면 스킬 그림과 영상 단추도 함께 바꾼다.
+    function pick(x) { clearTimeout(timer); h = x; const f = H.form(G.lv(h)); $$('.tn-pic').forEach((e, i) => put(e, art(h, i, f) + (i ? DEMO.button(h, i - 1, 'tn-film') : ''))); stage(); fresh(); }
     const close = () => { clearTimeout(timer); clearTimeout(note); SOUND.play('close'); root.remove(); box.hidden = true; done?.(); };
 
     $('.tn-x').onclick = close; root.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
-    for (const b of $$('[data-g]')) b.onclick = () => { if (b.classList.contains('shut')) { SOUND.play('no'); tell('아직 못 만난 장수예요. 싸움에서 이기면 뽑을 수 있어요.'); return; } if (b.dataset.g !== h) { SOUND.play('pick'); pick(b.dataset.g); } };
+    for (const b of $$('[data-g]')) b.onclick = () => { if (b.classList.contains('shut')) { SOUND.play('no'); tell(`아직 못 만난 장수예요. 싸우기 전에 별 ${GROWTH.PULL}개로 뽑아요.`); return; } if (b.dataset.g !== h) { SOUND.play('pick'); pick(b.dataset.g); } };
     $$('.tn-buy').forEach((b, i) => b.onclick = () => {
       const was = H.form(G.lv(h)), l = G.lv(h)[i], c = G.cost(h, i); if (!G.up(h, i)) { SOUND.play('no'); if (c) tell(`별이 ${c - G.free}개 모자라요. 싸움에서 이기면 별을 모아요.`); return; }
       const now = H.form(G.lv(h)), row = b.closest('.tn-row'), more = now > was; more ? SOUND.play('evolve', { lv: now }) : l ? SOUND.play('learn', { lv: l + 1 }) : SOUND.play('unit_up', { lv: 3 });

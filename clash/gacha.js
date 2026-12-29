@@ -61,8 +61,13 @@ const GACHA = (() => {
   // 장수 뒤의 연꽃 무늬. 햇살처럼 뻗는 살은 쓰지 않는다
   function bloom(c, x, y, R, n, f, a) { c.save(); c.translate(x, y); c.rotate(a); c.beginPath(); for (let i = 0; i < n; i++) { const b = i / n * TAU; c.moveTo(cos(b) * R * 0.82 + R * 0.27, sin(b) * R * 0.82); c.arc(cos(b) * R * 0.82, sin(b) * R * 0.82, R * 0.27, 0, TAU); } c.moveTo(R * 0.86, 0); c.arc(0, 0, R * 0.86, 0, TAU); c.fillStyle = f; c.fill(); c.restore(); }
 
-  const bits = (n, x, y, v, cols, kind = 0, up = 0) => { if (calm) n = 0; for (let i = 0; i < n; i++) { const a = random() * TAU, q = v * (0.35 + random() * 0.75); S.bits.push({ x, y, vx: cos(a) * q, vy: sin(a) * q - up, g: kind ? 150 : 520, life: kind ? 3.4 : 0.9 + random() * 0.5, b: 0, r: kind ? 6 + random() * 5 : 4 + random() * 7, col: cols[floor(random() * cols.length)], rot: random() * 6, kind }); } };
-  function drawBits(c) { for (const p of S.bits) { const k = cl((p.life - p.b) * 3); c.save(); c.translate(p.x, p.y); c.rotate(p.rot + p.b * 5); if (p.kind) { c.scale(1, cos(p.b * 7 + p.rot)); box(c, -p.r, -p.r * 0.6, p.r * 2, p.r * 1.2, 2, p.col, 2.5); } else dot(c, 0, 0, p.r * k, p.col, 3 * k); c.restore(); } }
+  // 연출에 쓸 조각을 만들고 동작 줄이기를 켜면 건너뛴다.
+  const bits = (n, x, y, v, cols, kind = 0, up = 0) => { if (calm) n = 0; for (let i = 0; i < n; i++) { const a = random() * TAU, q = v * (0.35 + random() * 0.75); S.bits.push({ x, y, vx: cos(a) * q, vy: sin(a) * q - up, g: kind ? 150 : 520, life: kind === 2 ? 1.2 : kind ? 3.4 : 0.9 + random() * 0.5, b: 0, r: kind ? 6 + random() * 5 : 4 + random() * 7, col: cols[floor(random() * cols.length)], rot: random() * 6, kind }); } };
+  // 자개 별빛은 짧게 반짝이고 색종이는 천천히 떨어진다.
+  function drawBits(c) { for (const p of S.bits) { const k = cl((p.life - p.b) * 3); c.save(); c.translate(p.x, p.y); c.rotate(p.rot + p.b * 5); if (p.kind === 2) {
+      const r = p.r * (1 + .5 * cos(17 * p.b)) * cl(1 - p.b / 1.2);
+      c.scale(r, r); c.beginPath(); c.moveTo(0, -1.6); c.quadraticCurveTo(.12, -.1, 1, 0); c.quadraticCurveTo(.12, .1, 0, 1.6); c.quadraticCurveTo(-.12, .1, -1, 0); c.quadraticCurveTo(-.12, -.1, 0, -1.6); pen(c, p.col, 0);
+    } else if (p.kind) { c.scale(1, cos(p.b * 7 + p.rot)); box(c, -p.r, -p.r * 0.6, p.r * 2, p.r * 1.2, 2, p.col, 2.5); } else dot(c, 0, 0, p.r * k, p.col, 3 * k); c.restore(); } }
 
   // 새 장수의 그림: 도감에서 쓰는 3D 모습. 3D를 못 쓰는 기기에서는 얼굴 그림
   function figure(h) {
@@ -71,20 +76,24 @@ const GACHA = (() => {
     x.drawImage(im, p, p); x.globalCompositeOperation = 'source-in'; x.fillStyle = L.c[2]; x.fillRect(0, 0, m.width, m.height); for (let i = 0; i < 16; i++) y.drawImage(m, cos(i / 16 * TAU) * p * 0.8, sin(i / 16 * TAU) * p * 0.8); x.fillStyle = INK; x.fillRect(0, 0, m.width, m.height); y.drawImage(m, 0, 0); return { im, dark: d, p };
   }
 
-  // ---------- 한 화면 그리기
+  // 복주머니와 그림자를 그린 뒤 전신 카드 뒤에 색종이를 뿌린다.
   function paint() {
     const { cv, c, st, t, T } = S, w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; const r = min(2, devicePixelRatio || 1), pw = Math.round(w * r), ph = Math.round(h * r); if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
     const k = min(h / 540, w / 700), W = w / k, H = h / k, X = W / 2, Y = H - 74, z = min(0.86, (H - 130) / 482), T0 = calm ? 0 : T; Object.assign(S, { W, H }); c.setTransform(r * k, 0, 0, r * k, 0, 0); c.lineCap = 'round';
     const L = S.h && FXH.lookOf(S.h, 1).c;
-    if (st === 'who' || st === 'new' || (st === 'open' && t > 0.14)) {
-      const cx = W * 0.275, fy = H - 46, q = st === 'open' ? 0 : t, on = st === 'new', im = S.fig.im, iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height; c.fillStyle = L[1]; c.fillRect(0, 0, W, H);
-      const g = st === 'open' ? 0 : on ? 1 + 0.16 * (1 - out(cl(t / 0.5))) : 0.72 * back(cl(q / 0.35)); if (g > 0) { bloom(c, cx, H * 0.48, 262 * g, 12, L[0], T0 * 0.1); bloom(c, cx, H * 0.48, 205 * g, 12, on ? L[2] : L[1], -T0 * 0.14); if (on) bloom(c, cx, H * 0.48, 150, 8, '#fff6dc', T0 * 0.1); }
-      c.fillStyle = INK; c.globalAlpha = 0.28; c.fillRect(0, fy - 4, W, H); c.globalAlpha = 1; c.beginPath(); c.ellipse(cx, fy, 176, 32, 0, 0, TAU); pen(c, L[0], 6); c.beginPath(); c.ellipse(cx, fy - 7, 160, 24, 0, 0, TAU); pen(c, on ? GOLD : L[1], 5);
-      if (iw && st !== 'open') { const s = min((H - 92) / ih, W * 0.53 / iw), up = on ? 1 + 0.13 * sin(cl(t / 0.28) * PI) : back(cl(q / 0.32)), bob = on ? sin(T0 * 2) * 4 : 0, jig = on ? 0 : sin(T0 * 30) * 2.4 * cl(q); c.save(); c.translate(cx + jig, fy + 2 + bob); c.scale(s * (2 - up) ** 0.5, s * up); c.imageSmoothingQuality = 'high';
-        if (S.fig.dark && !on) c.drawImage(S.fig.dark, -iw / 2 - S.fig.p, -ih - S.fig.p); else { if (S.fig.dark && t < 0.3) c.drawImage(S.fig.dark, -iw / 2 - S.fig.p, -ih - S.fig.p); c.save(); c.beginPath(); c.rect(-iw / 2, -ih * out(cl(t / 0.26)), iw, ih); c.clip(); c.drawImage(im, -iw / 2, -ih, iw, ih); c.restore(); } c.restore(); }
-      if (!on && st === 'who') for (let i = 0; i < 3; i++) { const a = back(cl((q - 0.12 - i * 0.16) / 0.25)); if (a > 0) say(c, '?', W * (0.6 + i * 0.12), H * (0.5 - (i % 2) * 0.1) + sin(T0 * 6 + i) * 8, 120 * a, L[2], 14); }
-      if (!on && st === 'who') say(c, '누구지?', W * 0.72, H * 0.74, 54 * back(cl(q / 0.3)), '#fff', 11);
-      if (on && t < 0.22) { c.globalAlpha = 1 - t / 0.22; c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
+    if (st === 'new') {
+      c.clearRect(0, 0, W, H);
+    } else if (st === 'who' || (st === 'open' && t > .14)) {
+      const cx = W * .275, fy = H - 46, q = st === 'open' ? 0 : t, im = S.fig.im, iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height;
+      c.fillStyle = L[1]; c.fillRect(0, 0, W, H);
+      const g = .72 * back(cl(q / .35)); if (g > 0) { bloom(c, cx, H * .48, 262 * g, 12, L[0], T0 * .1); bloom(c, cx, H * .48, 205 * g, 12, L[1], -T0 * .14); }
+      c.fillStyle = INK; c.globalAlpha = .28; c.fillRect(0, fy - 4, W, H); c.globalAlpha = 1; c.beginPath(); c.ellipse(cx, fy, 176, 32, 0, 0, TAU); pen(c, L[0], 6); c.beginPath(); c.ellipse(cx, fy - 7, 160, 24, 0, 0, TAU); pen(c, L[1], 5);
+      if (iw && st === 'who') {
+        const s = min((H - 92) / ih, W * .53 / iw), up = calm ? 1 : back(cl(q / .32)), jig = sin(T0 * 30) * 2.4 * cl(q); c.save(); c.translate(cx + jig, fy + 2); c.scale(s * (2 - up) ** .5, s * up); c.imageSmoothingQuality = 'high';
+        if (S.fig.dark) c.drawImage(S.fig.dark, -iw / 2 - S.fig.p, -ih - S.fig.p); else c.drawImage(im, -iw / 2, -ih, iw, ih); c.restore();
+      }
+      if (st === 'who') for (let i = 0; i < 3; i++) { const a = back(cl((q - .12 - i * .16) / .25)); if (a > 0) say(c, '?', W * (.6 + i * .12), H * (.5 - (i % 2) * .1) + sin(T0 * 6 + i) * 8, 120 * a, L[2], 14); }
+      if (st === 'who') say(c, '누구지?', W * .72, H * .74, 54 * back(cl(q / .3)), '#fff', 11);
     } else {
       yard(c, W, H, T0); const turn = st === 'turn' ? t : 9, a = st === 'wait' ? (calm ? 0 : sin(T * 3) * 0.12) : turn < 0.8 ? out(turn / 0.8) * TAU : 0, m = calm ? 0 : st === 'turn' ? sin(cl(t / 0.95) * PI) : st === 'drop' ? 0.12 : 0; machine(c, X, Y, z, a, m, T0);
       if (st === 'wait' && !calm) { const q = (T * 0.9) % 1; c.globalAlpha = 1 - q; c.beginPath(); c.arc(X, Y - 146 * z, (44 + q * 34) * z, 0, TAU); c.lineWidth = 7; c.strokeStyle = '#fff'; c.stroke(); c.globalAlpha = 1; }
@@ -98,10 +107,10 @@ const GACHA = (() => {
     drawBits(c);
   }
 
-  // ---------- 흐름
+  // 복주머니가 열릴 때 구름학은 자개 조각을 더 뿌린다.
   function go(st) {
     S.st = st; S.t = 0; S.n = -1; S.root.dataset.st = st; const { W = 960, H = 540 } = S;
-    if (st === 'turn') SOUND.play('gacha_turn'); else if (st === 'drop') SOUND.play('gacha_drop'); else if (st === 'open') { SOUND.play('gacha_open'); }
+    if (st === 'turn') SOUND.play('gacha_turn'); else if (st === 'drop') SOUND.play('gacha_drop'); else if (st === 'open') { SOUND.play('gacha_open'); if (CLASH.C.tier[S.h] === 1) bits(24, W / 2, H * .54, 570, ['#72fcea', '#ffc5e6', '#fff9c0', '#a9caff'], 2, 150); }
     else if (st === 'who') { SOUND.play('gacha_who'); const L = FXH.lookOf(S.h, 1).c; bits(34, W * 0.275, H * 0.5, 460, [L[0], L[2], '#fff', GOLD]); }
     else if (st === 'new') { SOUND.play('gacha_new'); bits(46, W * 0.275, H * 0.42, 520, FIVE, 1, 260); result(); }
   }
@@ -111,18 +120,21 @@ const GACHA = (() => {
   }
   function loop(now) { if (!live()) { raf = 0; S = null; return; } raf = requestAnimationFrame(loop); const dt = S.last ? min(0.05, (now - S.last) / 1000) : 0; S.last = now; step(dt); if (S) paint(); }
   const live = () => !!S && S.root.isConnected && !S.box.hidden, $ = q => S.root.querySelector(q);
-  function count() { const n = GROWTH.pulls(S.id); $('.gc-n b').textContent = `${n}번`; return n; }
+  const STAR = n => `<span class="gc-star"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#rw-star"/></svg>${n}</span>`;   // 뽑기는 모은 별로 한다
+  function count() { $('.gc-n b').innerHTML = STAR(GROWTH.HERO.free); return GROWTH.pulls(S.id); }
   function begin() { if (!GROWTH.pulls(S.id)) return; const h = GROWTH.pull(S.id); S.h = h; S.fig = figure(h); S.fresh.push(h); S.bits = []; count(); $('.gc-card').hidden = true; $('.gc-go').hidden = true; go('turn'); }
+  // 전신 카드 옆에서 두 스킬을 소개하고 각 칸을 누르면 영상을 연다.
   function result() {
     const d = CLASH.C.heroes[S.h], n = count(), b = $('.gc-card'), T = CAMP.TREE[S.h], left = GROWTH.roster(S.id).filter(r => !r.open).length;
-    b.innerHTML = `<div class="rw-sash"><i></i><i></i><h2 class="kt-ribbon">새 장수가 왔어요!</h2></div><div class="kt-in"><h3>${d.name}</h3><p class="gc-role">${REWARD.ROLE[S.h]}</p><ul>${d.sk.map((k, i) => `<li><b>${k.name}</b>${T[i + 1][1]}</li>`).join('')}</ul><div class="gc-btns">${n ? `<button type="button" class="btn on" data-g="more">한 번 더 뽑기</button>` : ''}<button type="button" class="btn${n ? '' : ' on'}" data-g="done">장수 고르기</button></div>${left ? '' : '<p class="gc-all">장수를 모두 모았어요!</p>'}</div>`; b.hidden = false;
+    $('.gc-hero').innerHTML = `${TIER.frame(S.h, 'large', S.id.startsWith('sea'))}<img src="${REWARD.body(S.h, 1)}" alt=""><b>${TIER.name(S.h)}</b><h3>${d.name}</h3><p>${REWARD.ROLE[S.h]}</p>`;
+    b.innerHTML = `<div class="rw-sash"><i></i><i></i><h2 class="kt-ribbon">새 장수가 왔어요!</h2></div><div class="kt-in">${TIER.stats(S.h)}<ul>${d.sk.map((k, i) => `<li><b>${k.name}</b>${T[i + 1][1]}${DEMO.button(S.h, i, 'gc-film')}</li>`).join('')}</ul><div class="gc-btns">${n ? `<button type="button" class="btn on" data-g="more">또 뽑기 ${STAR(GROWTH.PULL)}</button>` : ''}<button type="button" class="btn${n ? '' : ' on'}" data-g="done">장수 고르기</button></div>${left ? '' : '<p class="gc-all">장수를 모두 모았어요!</p>'}</div>`; b.hidden = false;
     b.querySelector('[data-g=done]').onclick = close; const m = b.querySelector('[data-g=more]'); if (m) m.onclick = begin; (m || b.querySelector('[data-g=done]')).focus({ preventScroll: true });
   }
   function press() { if (!S) return; if (S.st === 'wait') begin(); else if (S.st === 'tap' && S.t > 0.15) go('open'); }
   function close() { const s = S; if (!s) return; S = null; cancelAnimationFrame(raf); raf = 0; s.done(s.fresh); }
   // box: 창을 그릴 자리, id: 싸움터, done(새로 온 장수들): 뽑기를 마치면 부른다
   function open(box, id, done) {
-    const sea = id.startsWith('sea'); box.innerHTML = `<div class="gc-box"><div class="gc" data-st="wait"><canvas aria-hidden="true"></canvas><div class="gc-top"><h3>${sea ? '바다' : '육지'} 장수 뽑기</h3><span class="gc-n">남은 뽑기 <b></b></span><button type="button" class="btn gc-x">돌아가기</button></div><p class="gc-note">꽝이 없어요.<br>아직 없는 장수가 나와요.</p><button type="button" class="btn on gc-go">손잡이 돌리기</button><div class="gc-card kt-panel" role="status" hidden></div></div></div>`;
+    const sea = id.startsWith('sea'); box.innerHTML = `<div class="gc-box"><div class="gc" data-st="wait"><canvas aria-hidden="true"></canvas><div class="gc-top"><h3>${sea ? '바다' : '육지'} 장수 뽑기</h3><span class="gc-n">남은 별 <b></b></span><button type="button" class="btn gc-x">돌아가기</button></div><p class="gc-note">꽝이 없어요.<br>아직 없는 장수가 나와요.</p><button type="button" class="btn on gc-go">손잡이 돌리기 ${STAR(GROWTH.PULL)}</button><div class="gc-hero"></div><div class="gc-card kt-panel" role="status" hidden></div></div></div>`;
     const root = box.querySelector('.gc'), cv = root.querySelector('canvas'); S = { box, id, done, root, cv, c: cv.getContext('2d'), st: 'wait', t: 0, T: 0, bits: [], fresh: [], h: null }; count();
     cv.onclick = press; root.querySelector('.gc-go').onclick = e => { e.stopPropagation(); press(); }; root.querySelector('.gc-x').onclick = () => { SOUND.play('pick'); close(); }; root.onkeydown = e => { if (S?.st === 'tap' && (e.key === ' ' || e.key === 'Enter') && e.target !== root.querySelector('.gc-x')) { e.preventDefault(); press(); } };
     root.querySelector('.gc-go').focus({ preventScroll: true }); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
