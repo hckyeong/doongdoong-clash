@@ -21,11 +21,11 @@
   }
   // 그래픽 장치가 정말로 다 그릴 때까지 기다리며 층마다 잰다. 한 점을 읽으면 앞의 그리기가 모두 끝난다
   function layers() {
-    const { V, g } = window.__clash, r = STAGE3D.renderer(), gl = r.getContext(), C = V.lens || STAGE3D.cam, sm = r.shadowMap, p = new Uint8Array(4), fin = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p), run = (f, n = 24) => { f(); const t = now(); for (let i = 0; i < n; i++) f(); return (now() - t) / n; }, o = {}, c = V.c, put = () => c.drawImage(r.domElement, 0, 0), done = () => c.getImageData(0, 0, 1, 1), color = r.state.buffers.color;
+    const { V, g } = window.__clash, r = STAGE3D.renderer(), gl = r.getContext(), C = V.lens || STAGE3D.cam, sm = r.shadowMap, p = new Uint8Array(4), fin = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p), run = (f, n = 24) => { f(); const t = now(); for (let i = 0; i < n; i++) f(); return (now() - t) / n; }, o = {}, c = V.c, put = () => c.drawImage(r.domElement, 0, 0), done = () => c.getImageData(0, 0, 1, 1), land = () => c.drawImage(V.land, 0, 0);
     V.draw(g); sm.autoUpdate = false; V.split = null; const d3 = shadow => () => { sm.needsUpdate = shadow; r.render(V.scene, C); fin(); };
     o['3D만'] = run(d3(false)); o['3D + 그림자'] = run(d3(true)); V.act.visible = false; o['3D에서 병사 뺌'] = run(d3(false)); V.act.visible = true; sm.needsUpdate = false; c.setTransform(1, 0, 0, 1, 0, 0);
-    V.seam.visible = false; o['3D를 화면으로 옮기기까지'] = run(() => { r.render(V.scene, C); put(); done(); });
-    V.seam.visible = true; V.split = () => { put(); c.drawImage(V.ucv, 0, 0, V.cv.width, V.cv.height); color.setMask(true); color.setClear(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }; o['바닥 이펙트까지(새 방식)'] = run(() => { r.render(V.scene, C); put(); done(); }); V.split = null;
+    o['배경 깔고 병사 얹기'] = run(() => { land(); r.render(V.scene, C); put(); done(); });
+    V.split = () => V.lc.drawImage(r.domElement, 0, 0); o['배경도 다시 찍는 장면'] = run(() => { land(); r.render(V.scene, C); put(); done(); }); V.split = null;
     o['한 장 모두'] = run(() => { V.draw(g); V.c.getImageData(0, 0, 1, 1); }); sm.autoUpdate = true; return o;
   }
   async function go() {
