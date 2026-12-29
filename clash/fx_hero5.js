@@ -13,7 +13,7 @@ const FXH5 = (() => {
   const back = k => k <= 0 ? 0 : k >= 1 ? 1 : 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2;
   const life = (t, a, b, i = .15, o = .25) => t < a || t > b ? 0 : min(back(seg(t, a, a + i)), 1 - inC(seg(t, b - o, b)));
   const R = i => { const v = sin(i * 127.1 + 11.7) * 43758.5453; return v - floor(v); };
-  const lvOf = v => cl(round(v || 1), 1, 3), wide = lv => [1, 1.16, 1.34][lvOf(lv) - 1], at = p => !p ? null : Array.isArray(p) ? p : [p.x, p.y];
+  const lvOf = v => cl(round(v || 1), 1, 3), wide = lv => [1, 1.15, 1.3][lvOf(lv) - 1], at = p => !p ? null : Array.isArray(p) ? p : [p.x, p.y];
   const HOME = { x: 620, y: 360, h: 88 }, hero = e => e.hero || HOME;
 
   // ───────────────────────── 그리기 도우미 (fx_hero4.js에서 옮겨 적음)
@@ -132,15 +132,15 @@ const FXH5 = (() => {
     tip(e, p) { const f = (e.foes || []).find(f => abs(f.x - p[0]) < 30 && abs(f.y - p[1]) < 18); return f ? [f.x, f.y - (f.h || 60) * .74] : [p[0], p[1]]; },
     under(c, t, e) {
       const { x, y } = hero(e), lv = lvOf(e.lv), S = wide(lv), g = life(t, 0, 1.35, .16, .3);
-      if (g > .04) { ring(c, x, y + 2, 47 * S * g, 19 * S * g, 6, HERB); ring(c, x, y + 2, 34 * S * g, 13 * S * g, 4, GOLD); }
+      if (g > .04) { ring(c, x, y + 2, 42 * S * g, 17 * S * g, 5, HERB); if (lv > 1) ring(c, x, y + 2, 31 * S * g, 12 * S * g, 4, GOLD); }
       (e.spots || []).map(at).forEach((p, i) => {
         const T = t - pin(i), m = life(T, -.5, .02, .15, .05), q = 1.5 - .5 * outC(seg(T, -.5, -.05)); if (m > .04) { ring(c, p[0], p[1], 27 * S * q * m, 11 * S * q * m, 4.5, GOLD); oval(c, p[0], p[1], 9 * m, 4 * m, HERB, 2.4); } // 콕 꽂힐 자리
-        for (const [d, r, col] of [[0, 62, GOLD], [.07, 46, WHITE]].concat(lv > 2 ? [[.13, 82, HERB3]] : [])) { const k = seg(T, d, d + .4); if (k > 0 && k < 1) ring(c, p[0], p[1] + 1, (12 + r * outC(k)) * S, (5 + r * .4 * outC(k)) * S, 9 * (1 - k), col); }
+        for (const [d, r, col] of [[0, 46, GOLD]].concat(lv > 1 ? [[.07, 40, WHITE]] : [])) { const k = seg(T, d, d + .4); if (k > 0 && k < 1) ring(c, p[0], p[1] + 1, (12 + r * outC(k)) * S, (5 + r * .4 * outC(k)) * S, 9 * (1 - k), col); }
       });
     },
     over(c, t, e) {
-      const { x, y, h } = hero(e), lv = lvOf(e.lv), S = wide(lv), z = h / 88, P = (e.spots || []).map(at), n = P.length, L = .86 * S ** .8, calm = e.calm;
-      const b0 = seg(t, .02, .3); if (b0 > 0 && b0 < 1) leaves(c, x, y - h * .8, t, .6, 5 + lv, 58 * z, 40, .6, 3);
+      const { x, y, h } = hero(e), lv = lvOf(e.lv), S = wide(lv), z = h / 88, P = (e.spots || []).map(at), n = P.length, L = .68 * S ** .6, calm = e.calm;
+      const b0 = seg(t, .02, .3); if (b0 > 0 && b0 < 1) leaves(c, x, y - h * .8, t, .6, 2 + lv, 50 * z, 34, .55, 3);
       P.map((p, i) => [p, i]).sort((a, b) => a[0][1] - b[0][1]).forEach(([p, i]) => {
         const T = t - pin(i), s = this.tip(e, p), j = i - (n - 1) / 2, H = [x - 8 + j * 31 * S ** .6, y - h * 1.2 + j * j * 4], U = [s[0], s[1] - 105], tilt = j * .13;
         if (T < 0) {
@@ -153,9 +153,9 @@ const FXH5 = (() => {
         const out = seg(t, 1.6 + i * .02, 1.8 + i * .02), amp = (calm ? .05 : .27) * Math.exp(-T * 3.6), a = amp * sin(T * 58), q = .24 * Math.exp(-T * 16) * cos(T * 40);
         const v = .55 * max(0, 1 - T * 1.9); if (v > .08 && !calm) for (const d of [-1, 1]) for (let k = 0; k < 2; k++) { const r = (112 + 4 * k) * L, g = .2 + k * .12 + .07 * sin(T * 46), Q = path(u => { const w = d * g + (u - .5) * .02 * d, m = r - (u * 34 + k * 6) * L; return [s[0] + sin(w) * m, s[1] - cos(w) * m]; }, 6); brush(c, Q, u => (2.7 - k * .7) * sin(PI * min(1, .1 + u * .85)) * min(1, v * 3), { col: WHITE, lw: 2.2 }); }
         if (out < 1) needle(c, s[0], s[1] - 32 * outC(out), L * (1 - inC(out)) * (1 + .1 * sin(PI * out)), a, lv, q, sin(T * 24) * Math.exp(-T * 2.6) * 1.5);
-        const b = seg(T, 0, .17); if (b < 1) { const r = (calm ? 30 : 47) * S * (b < .25 ? .8 + b : 1.05 - .75 * inC(b)); burst(c, s[0], s[1], r, 9, .17 + i, [GOLD, LEMON, WHITE], .86); }
-        const k = seg(T, .03, .3); if (k > 0 && k < 1) { const M = []; for (let m = 0; m < 6; m++) { const g = PI + (m < 3 ? .1 + m * .34 : PI - .1 - (m - 3) * .34), r0 = (24 + 36 * outC(k)) * S, r1 = r0 + 20 * S * (1 - k) * (.7 + .5 * R(m + i * 3)); M.push(spin(s[0], s[1], [[r0, -3.4 * (1 - k)], [r1, 0], [r0, 3.4 * (1 - k)]], g)); } batch(c, M, WHITE, 2.6); }
-        crumbs(c, s[0], s[1] + 6, 17 * S, T - .04, { col: HERB, col2: GOLD, n: 4 + lv, sd: i * 5, v: 58 * S }); leaves(c, s[0], s[1], T - .06, .6, 2 + lv, 46 * S, 26 * S, .46 * S, i * 11);
+        const b = seg(T, 0, .17); if (b < 1) { const r = (calm ? 26 : 36) * S * (b < .25 ? .8 + b : 1.05 - .75 * inC(b)); burst(c, s[0], s[1], r, 9, .17 + i, [GOLD, LEMON, WHITE], .86); }
+        const k = seg(T, .03, .3); if (k > 0 && k < 1) { const M = []; for (let m = 0; m < 4; m++) { const g = PI + (m < 2 ? .2 + m * .5 : PI - .2 - (m - 2) * .5), r0 = (24 + 36 * outC(k)) * S, r1 = r0 + 20 * S * (1 - k) * (.7 + .5 * R(m + i * 3)); M.push(spin(s[0], s[1], [[r0, -3.4 * (1 - k)], [r1, 0], [r0, 3.4 * (1 - k)]], g)); } batch(c, M, WHITE, 2.6); }
+        crumbs(c, s[0], s[1] + 6, 17 * S, T - .04, { col: HERB, col2: GOLD, n: 2 + lv, sd: i * 5, v: 50 * S }); leaves(c, s[0], s[1], T - .06, .6, 1 + lv, 46 * S, 26 * S, .46 * S, i * 11);
         ouch(c, s[0], s[1] + 1, T, life(T, .08, 1.87 - pin(i), .14, .16), S ** .5);
         if (out > 0) twinkle(c, [0, 1, 2].map(m => [s[0] + (m - 1) * 17, s[1] - (50 + 26 * R(m + i)) * L - 18 * out, 12 * sin(PI * out)]));
       });
@@ -210,14 +210,14 @@ const FXH5 = (() => {
     list: e => (e.units || []).slice(0, 18), go: i => .7 + .05 * (i % 12) + .03 * floor(i / 12), // i번째 병사에게 책장이 떠나는 때. 0.38초 뒤에 닿는다
     // 책의 자리와 크기: 머리 위로 떠올라 화면 안에 머문다
     pos(t, e) {
-      const { x, y, h } = hero(e), s = [1, 1.12, 1.24][lvOf(e.lv) - 1], r = back(seg(t, .04, .4)), H = e.W || 960, by = max(y - h * 1.12 - 78 * s, 92 * s), hop = e.calm ? 0 : 4 * sin(t * 5), jab = e.calm ? 0 : .13 * (1 - seg(t, .7, .86)) * (t > .7 ? 1 : 0), off = seg(t, 2.42, 2.76);
+      const { x, y, h } = hero(e), s = [.74, .8, .86][lvOf(e.lv) - 1], r = back(seg(t, .04, .4)), H = e.W || 960, by = max(y - h * 1.12 - 78 * s, 92 * s), hop = e.calm ? 0 : 4 * sin(t * 5), jab = e.calm ? 0 : .13 * (1 - seg(t, .7, .86)) * (t > .7 ? 1 : 0), off = seg(t, 2.42, 2.76);
       return { x: cl(mix(x + 20, x - 6, r), 122 * s, H - 122 * s), y: mix(y - h * .5, by, r) + hop - 26 * inC(off), s: s * (.25 + .75 * r) * (1 + jab) * (1 - inC(off)) * (t < .02 ? 0 : 1), o: min(back(seg(t, .44, .72)), 1 - io(seg(t, 2.34, 2.56))), a: e.calm ? 0 : .5 * (1 - r) + .07 * sin(t * 34) * seg(t, .28, .42) * (1 - seg(t, .46, .56)) + .025 * sin(t * 3.4) };
     },
     under(c, t, e) {
       const { x, y } = hero(e), lv = lvOf(e.lv), S = wide(lv), g = life(t, 0, 2.5, .16, .3);
-      for (let i = 0; i < 3 + (lv > 1 ? 1 : 0); i++) { // 약초 잎을 싣고 퍼지는 고리
-        const k = seg(t, .7 + i * .17, 1.65 + i * .17); if (k <= 0 || k >= 1) continue; const o = outC(k), rx = (36 + 265 * o) * S, ry = rx * .42; ring(c, x, y + 2, rx, ry, (i ? 11 : 17) * (1 - k), [HERB, WHITE, GOLD, HERB3][i]);
-        if (i % 2 === 0) for (let j = 0, n = 12 + 2 * lv; j < n; j++) { const a = (j + i * .4) / n * TAU + k * .8; leaf(c, x + cos(a) * rx, y + 2 + sin(a) * ry, .95 * S * min(1, k * 6) * (1 - inC(k)), a + 1.9 + .5 * sin(t * 9 + j), j % 3 ? j % 3 - 1 : i ? 2 : 1, 2.8); }
+      for (let i = 0; i < (lv > 1 ? 2 : 1); i++) { // 약초 잎을 싣고 퍼지는 고리
+        const k = seg(t, .7 + i * .17, 1.65 + i * .17); if (k <= 0 || k >= 1) continue; const o = outC(k), rx = (36 + 215 * o) * S, ry = rx * .42; ring(c, x, y + 2, rx, ry, (i ? 8 : 11) * (1 - k), [HERB, GOLD][i]);
+        if (i % 2 === 0) for (let j = 0, n = 8 + 2 * lv; j < n; j++) { const a = (j + i * .4) / n * TAU + k * .8; leaf(c, x + cos(a) * rx, y + 2 + sin(a) * ry, .95 * S * min(1, k * 6) * (1 - inC(k)), a + 1.9 + .5 * sin(t * 9 + j), j % 3 ? j % 3 - 1 : i ? 2 : 1, 2.8); }
       }
       if (g > .04) { ring(c, x, y + 2, 56 * S * g, 23 * S * g, 7, HERB); ring(c, x, y + 2, 41 * S * g, 16 * S * g, 4.5, GOLD); }
       this.list(e).forEach((u, i) => { const T = t - this.go(i) - .38, h = u.h || 62, m = life(T, 0, 1.15, .14, .3); if (m < .04) return; c.save(); c.globalAlpha = .45; oval(c, u.x, u.y, h * .48 * m, h * .2 * m, HERB3); c.restore(); ring(c, u.x, u.y, h * .48 * m, h * .2 * m, 3.4, HERB); const q = seg(T, 0, .36); if (q < 1) ring(c, u.x, u.y, h * (.4 + .5 * outC(q)), h * (.17 + .2 * outC(q)), 6 * (1 - q), WHITE); wrap(c, u.x, u.y, h, T, false); });
@@ -230,15 +230,15 @@ const FXH5 = (() => {
     over(c, t, e) {
       const { x, y, h } = hero(e), lv = lvOf(e.lv), S = wide(lv), B = this.pos(t, e), calm = e.calm, mouth = [B.x, B.y - 24 * B.s];
       // 처음: 등 뒤의 책이 잎 소용돌이를 타고 떠오른다
-      for (let i = 0; i < 8 + 2 * lv; i++) { const q = seg(t, .02 + i * .025, .5 + i * .025); if (q > 0 && q < 1) { const a = i * 2.1 + q * 7, r = (52 - 20 * q) * S; leaf(c, x + cos(a) * r, y - q * h * 1.5 + sin(a) * r * .34, .62 * S * sin(PI * q), a + 1.8, i % 3, 2.6); } }
+      for (let i = 0; i < 4 + 2 * lv; i++) { const q = seg(t, .02 + i * .025, .5 + i * .025); if (q > 0 && q < 1) { const a = i * 2.1 + q * 7, r = (52 - 20 * q) * S; leaf(c, x + cos(a) * r, y - q * h * 1.5 + sin(a) * r * .34, .62 * S * sin(PI * q), a + 1.8, i % 3, 2.6); } }
       // 책 둘레의 약초 화환과 금빛 고리
       const w = back(seg(t, .68, .92)) * (1 - inC(seg(t, 2.2, 2.45)));
-      if (w > .04) { const rx = 146 * B.s * w, ry = 101 * B.s * w; if (lv > 1) ring(c, B.x, B.y, rx, ry, lv > 2 ? 7 : 5, GOLD); for (let j = 0, n = 14 + 4 * lv; j < n; j++) { const a = j / n * TAU + (calm ? 0 : t * .5); leaf(c, B.x + cos(a) * rx, B.y + sin(a) * ry, (.82 + .1 * lv) * w * (j % 2 ? 1 : .82), a + PI / 2 + (j % 2 ? .55 : -.55), j % (lv > 2 ? 4 : 7) === 3 ? 2 : j % 2, 2.8); } }
-      for (let j = 0, n = 12; j < n; j++) { const b = seg(t, .68 + (j % 3) * .02, 1.16 + (j % 4) * .04), a = (j + .5) / n * TAU, o = outC(b); if (b > 0 && b < 1) cloud(c, B.x + cos(a) * (96 + 74 * o) * B.s, B.y + sin(a) * (66 + 46 * o) * B.s, (calm ? 17 : 25) * S ** .6 * sin(PI * min(1, .34 + b * .66)), { col: j % 3 ? MINT : WHITE, shade: HERB3, line: HERB, flip: cos(a) > 0, lobes: PUFF }); } // 활짝! 책 뒤에서 약 김이 뭉게뭉게
-      for (const [i, col] of [[0, WHITE], [1, HERB3]]) { const k = seg(t, .72 + i * .08, 1.12 + i * .1); if (k > 0 && k < 1) ring(c, B.x, B.y, (90 + 150 * outC(k)) * S, (62 + 100 * outC(k)) * S, 12 * (1 - k), col); }
+      if (w > .04 && lv > 1) { const rx = 146 * B.s * w, ry = 101 * B.s * w; if (lv > 2) ring(c, B.x, B.y, rx, ry, 5, GOLD); for (let j = 0, n = 10 + 3 * lv; j < n; j++) { const a = j / n * TAU + (calm ? 0 : t * .5); leaf(c, B.x + cos(a) * rx, B.y + sin(a) * ry, (.82 + .1 * lv) * w * (j % 2 ? 1 : .82), a + PI / 2 + (j % 2 ? .55 : -.55), j % (lv > 2 ? 4 : 7) === 3 ? 2 : j % 2, 2.8); } }
+      for (let j = 0, n = 5 + lv; j < n; j++) { const b = seg(t, .68 + (j % 3) * .02, 1.16 + (j % 4) * .04), a = (j + .5) / n * TAU, o = outC(b); if (b > 0 && b < 1) cloud(c, B.x + cos(a) * (96 + 74 * o) * B.s, B.y + sin(a) * (66 + 46 * o) * B.s, (calm ? 14 : 18) * S ** .6 * sin(PI * min(1, .34 + b * .66)), { col: j % 3 ? MINT : WHITE, shade: HERB3, line: HERB, flip: cos(a) > 0, lobes: PUFF }); } // 활짝! 책 뒤에서 약 김이 뭉게뭉게
+      { const k = seg(t, .72, 1.1); if (k > 0 && k < 1) ring(c, B.x, B.y, (90 + 90 * outC(k)) * B.s, (62 + 62 * outC(k)) * B.s, 7 * (1 - k), HERB3); }
       const F = []; for (let i = 0; i < 9 + lv; i++) { const s = .66 + i * (i < 6 ? .085 : .15); F.push(seg(t, s, s + .34)); } book(c, B.x, B.y, B.s, B.a, B.o, F);
       // 넘어가는 책에서 사방으로 흩날리는 책장
-      for (let i = 0, n = 5 + 3 * lv; i < n; i++) { const q = seg(t, .72 + i * .07, 1.55 + i * .08); if (q <= 0 || q >= 1) continue; const a = -PI * (.04 + .92 * ((i * .618) % 1)), r = (92 + 105 * R(i + 2)) * S * outC(q); page(c, B.x + cos(a) * r * 1.35 + 14 * sin(q * 9 + i), mouth[1] + sin(a) * r * .55 + 120 * q * q, (.8 + .3 * R(i)) * S ** .5 * min(1, q * 7) * (1 - inC(q)), a + 1.4 + q * 3 * (i % 2 ? 1 : -1), q * 10 + i); }
+      for (let i = 0, n = 2 + 2 * lv; i < n; i++) { const q = seg(t, .72 + i * .07, 1.55 + i * .08); if (q <= 0 || q >= 1) continue; const a = -PI * (.04 + .92 * ((i * .618) % 1)), r = (92 + 105 * R(i + 2)) * S * outC(q); page(c, B.x + cos(a) * r * 1.35 + 14 * sin(q * 9 + i), mouth[1] + sin(a) * r * .55 + 120 * q * q, (.8 + .3 * R(i)) * S ** .5 * min(1, q * 7) * (1 - inC(q)), a + 1.4 + q * 3 * (i % 2 ? 1 : -1), q * 10 + i); }
       // 병사에게 날아가 감싸는 책장
       const U = this.list(e).map((u, i) => [u, i]).sort((p, q) => p[0].y - q[0].y);
       for (const [u, i] of U) { const uh = u.h || 62, T = t - this.go(i) - .38; wrap(c, u.x, u.y, uh, T, true);
@@ -254,7 +254,7 @@ const FXH5 = (() => {
         leaves(c, p[0], p[1] - 14, T, .66, 4 + lv, 64 * s, 58 * s, .54 * s, i * 13);
         const v = life(T, .1, 1.3, .18, .2); if (v > .05) sprout(c, p[0], p[1] - 66 * s ** .5 - 5 * outC(seg(T, .1, .3)), .6, v, false, calm ? 0 : .3 * sin(t * 8 + i)); // 머리 위에 돋은 새싹
       });
-      const A = []; for (let i = 0; i < 8 + 4 * lv; i++) { const q = seg(t, .78 + i * .09, 1.35 + i * .09); if (q > 0 && q < 1) A.push([B.x + (R(i + 4) - .5) * 330 * S, B.y + (R(i + 21) - .5) * 210 * S - 24 * q, 13 * S ** .5 * sin(PI * q)]); } twinkle(c, A);
+      const A = []; for (let i = 0; i < 3 + 3 * lv; i++) { const q = seg(t, .78 + i * .09, 1.35 + i * .09); if (q > 0 && q < 1) A.push([B.x + (R(i + 4) - .5) * 330 * S, B.y + (R(i + 21) - .5) * 210 * S - 24 * q, 13 * S ** .5 * sin(PI * q)]); } twinkle(c, A);
       const z = seg(t, 2.52, 2.8); if (z > 0 && z < 1) { leaves(c, B.x, B.y, z * .5, .5, 9, 80 * S, 26, .7 * S, 5); twinkle(c, [[B.x, B.y, 30 * S * sin(PI * z)]], LEMON); }
     }
   };

@@ -82,7 +82,7 @@
   function warm() {
     const gens = g.gens.map(q => q.id), { S, foes, at, more } = cast(id, g.team, gens, Object.fromEntries([...g.team.map(h => [h, g.form(h)]), ...gens.map(h => [h, g.genLv])]));
     const put = l => { const A = [...new Set(l)].map(i => V.actor(i)); A.forEach(a => a.o.position.set(0, 0, 1)); for (const m of ['base', 'flash']) { A.forEach(a => TK.setMat(a.o, m)); V.draw(g); } A.forEach(a => V.free(a)); }; put(at(1)); g.team.forEach(h => face(h, g.form(h))); gens.forEach(h => snap(bossPic({ id: h, lv: g.genLv }), false, {}, '큰', 960)); for (const f of foes) snap(f, false);
-    queue = more.flatMap(m => [stock(m), () => snap(m, S.cards.some(u => m.startsWith(u)) || g.team.some(h => m.startsWith(h)))]); prep();
+    queue = [...V.rehearse(id, g.own, g.team), ...more.flatMap(m => [stock(m), () => snap(m, S.cards.some(u => m.startsWith(u)) || g.team.some(h => m.startsWith(h)))])]; prep();
   }
   // 싸우지 않는 동안(첫 화면, 전투 지도, 이야기, 장수 고르기)에 남은 준비를 몰아서 한다. 싸움이 시작되면 idle이 한가한 장면에서만 하나씩 이어서 한다
   let timer = 0; const prep = () => { clearTimeout(timer); timer = setTimeout(function work() { if (!queue.length || !V || document.hidden || camp || (raf && !pick)) return; const t = performance.now(); do queue.shift()(); while (queue.length && performance.now() - t < 8); timer = setTimeout(work, 20); }, 80); };
@@ -134,7 +134,7 @@
   function show(e) {
     if (auto && e.k === 'unitup') V.told({ id: CLASHVIEW.model({ id: C.stages[id].cards[1], lv: e.lv, d: C.units[C.stages[id].cards[1]] }), s: `병사 모두 ${e.lv}단계!`, t: g.t });
     else if (e.k === 'duel') duel(e);
-    else if (e.k === 'echo') say('rank_echo', { x: pan(e.x), v: 0.8 });
+    else if (e.k === 'echo') say(e.h === 'na1' || e.h === 'heojun' ? 'rank_mend' : 'rank_echo', { x: pan(e.x), v: 0.8 });
     else if (e.k === 'finish') say(e.h + '_end', { x: pan(e.x) });
     else if (e.k === 'breath') say(e.e.id === 'goldgeo' ? 'gold_breath' : 'geo_breath', { x: pan(e.e.x), v: 0.7 });
     else if (e.k === 'cast') {

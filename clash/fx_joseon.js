@@ -133,11 +133,11 @@ const FX_JOSEON = (() => {
     c.beginPath(); poly(c, B); fill(c, FIRE); dots(c, balls, FIRE, 0); c.beginPath(); poly(c, body(L * .86, W * .68, .5)); fill(c, GOLD); dots(c, hot, GOLD, 0); c.beginPath(); poly(c, body(L * .62, W * .4, 1)); fill(c, LEMON);
   }
   // 2단계부터 옆 대포도 함께 쏜다
-  const volley = (e, H) => { const lv = lvOf(e), o = [], f = field(e), y = yiFrom(e)[1]; if (lv < 2) return o; for (let v = 0; v < 4; v++) for (let i = 0; i <= lv; i++) { const s = v * 7 + i, t0 = .8 + v * .27 + i * .035, up = i % 2, dx = (.02 + .1 * i) * H, ax = yiX(t0, e) + dx; o.push({ t0, up, dx, ax, ay: y + 14 - H * (up ? .62 : .33), x: ax - 20 - 90 * R(s), y: cl(y + (up ? -1 : 1) * (52 + 44 * R(s + 30)), f.y0, f.y1) }); } return o; };
+  const volley = (e, H) => { const lv = lvOf(e), o = [], f = field(e), y = yiFrom(e)[1]; if (lv < 2) return o; for (let v = 0; v < 3; v++) for (let i = 0; i < 2; i++) { const s = v * 7 + i, t0 = .8 + v * .27 + i * .035, up = i % 2, dx = (.02 + .1 * i) * H, ax = yiX(t0, e) + dx; o.push({ t0, up, dx, ax, ay: y + 14 - H * (up ? .62 : .33), x: ax - 20 - 90 * R(s), y: cl(y + (up ? -1 : 1) * (52 + 44 * R(s + 30)), f.y0, f.y1) }); } return o; };
   const yi = {
     id: 'yi', name: '거북선 돌격', owner: '이순신', pre: .55, dur: 2.8, left: LEFT, head: t => min(1, yiRaw(t)), x: yiX,
     under(c, t, e) {
-      const lv = lvOf(e), H = pick(e, [150, 164, 200]), [x0, y] = yiFrom(e), sx = yiX(t, e), hx = mix(x0, LEFT - 30, outC(seg(t, .08, .5)));
+      const lv = lvOf(e), H = pick(e, [132, 146, 158]), [x0, y] = yiFrom(e), sx = yiX(t, e), hx = mix(x0, LEFT - 30, outC(seg(t, .08, .5)));
       if (t > .08 && sx - hx > 12 && t < 1.95) { // 지나갈 길: 망토 같은 파란 붓 띠와 흰 화살표
         const g = back(seg(t, .08, .2)); brush(c, line(min(x0, sx), hx, y, 28), u => 21 * g * (.62 + .38 * u) * (1 - .12 * sin(u * 9)), { col: BLUE, shade: NAVY, lite: SKY, dry: 34, seed: 2, cap: 1.5 });
         const ar = []; for (let i = 0; i < 9; i++) { const x = mix(x0, LEFT, ((i + (e.calm ? 0 : t * 1.8)) % 9) / 9); if (x > sx - 30 || x < hx + 24) continue; ar.push([[x - 12, y], [x + 5, y - 12], [x + 11, y - 12], [x, y], [x + 11, y + 12], [x + 5, y + 12]]); }
@@ -145,19 +145,19 @@ const FX_JOSEON = (() => {
       }
       const x1 = sx + H * .2, tail = mix(x0 + 26, LEFT - 60, inC(seg(t, 1.75, 2.8))), z = 1 - inC(seg(t, 2.2, 2.8)); // 배가 가른 하얀 물길: 거품 → 하늘빛 → 갈라진 속
       if (t > .55 && tail - x1 > 16 && z > .03) {
-        const n = 40, hw = x => (9 + (20 + 5 * lv) * outC(cl((t - yiPass(x, e)) / .55))) * z * Math.sqrt(cl((tail - x) / 60)), band = (k, wob) => { const A = [], B = []; for (let i = 0; i < n; i++) { const x = mix(max(x1, -30), tail, i / (n - 1)), h = hw(x) * k; A.push([x, y + 6 - h * (1 + wob * abs(sin(x * .075)))]); B.push([x, y + 6 + h * (1 + wob * abs(sin(x * .075 + 1.2)))]); } return A.concat(B.reverse()); };
+        const n = 40, hw = x => (8 + (lv > 1 ? 24 : 19) * outC(cl((t - yiPass(x, e)) / .55))) * z * Math.sqrt(cl((tail - x) / 60)), band = (k, wob) => { const A = [], B = []; for (let i = 0; i < n; i++) { const x = mix(max(x1, -30), tail, i / (n - 1)), h = hw(x) * k; A.push([x, y + 6 - h * (1 + wob * abs(sin(x * .075)))]); B.push([x, y + 6 + h * (1 + wob * abs(sin(x * .075 + 1.2)))]); } return A.concat(B.reverse()); };
         shape(c, band(1, .26), WHITE, 3.5); c.beginPath(); poly(c, band(.72, .16)); fill(c, SKY); c.beginPath(); poly(c, band(.5, .1)); fill(c, AQUA); c.beginPath(); poly(c, band(.26, 0)); fill(c, BLUE);
         const st = []; for (let i = 0; i < 12; i++) { const x = mix(x0, LEFT, (i + .5) / 12); if (x < x1 + 20 || x > tail - 30) continue; const h = hw(x), v = (i % 3 - 1) * h * .36; st.push([[x - 20, y + 6 + v], [x, y + 3.6 + v], [x + 24, y + 6 + v], [x, y + 8.4 + v]]); } batch(c, st, WHITE, 0);
       }
-      const fl = []; for (let i = 0; i < 9 + lv * 4; i++) { // 물 위에 잠깐 남는 불꽃
-        const u = (i + .5) / (9 + lv * 4), x = mix(x0 - 60, LEFT - 10, u) + (R(i) - .5) * 26, n = t - yiPass(x + H * .5, e) - .06, d = .75 + .45 * R(i + 9), q = n / d; if (q <= 0 || q >= 1 || t > 2.78) continue;
-        fl.push([x, y + 8 + (i % 2 ? 1 : -1) * (26 + 5 * lv + 14 * R(i + 4)), (24 + 5 * lv + 10 * R(i + 12)) * back(min(1, q * 5)) * (1 - inC(seg(q, .5, 1))) * (1 - seg(t, 2.6, 2.78)), e.calm ? 0 : sin(t * 13 + i * 2) * 4]);
+      const fl = []; const nf = lv > 1 ? 11 : 6; for (let i = 0; i < nf; i++) { // 물 위에 잠깐 남는 불꽃
+        const u = (i + .5) / nf, x = mix(x0 - 60, LEFT - 10, u) + (R(i) - .5) * 26, n = t - yiPass(x + H * .5, e) - .06, d = .75 + .45 * R(i + 9), q = n / d; if (q <= 0 || q >= 1 || t > 2.78) continue;
+        fl.push([x, y + 8 + (i % 2 ? 1 : -1) * (28 + 12 * R(i + 4)), (23 + 9 * R(i + 12)) * back(min(1, q * 5)) * (1 - inC(seg(q, .5, 1))) * (1 - seg(t, 2.6, 2.78)), e.calm ? 0 : sin(t * 13 + i * 2) * 4]);
       } fl.sort((a, b) => a[1] - b[1]); c.beginPath(); for (const [px, py, h] of fl) { c.moveTo(px + h * .8, py); c.ellipse(px, py, h * .8, h * .24, 0, 0, TAU); } fill(c, WHITE); blazes(c, fl);
-      if (t > .5 && sx > -H * .7) { const g = back(seg(t, .5, .72)), l = []; for (const d of [-1, 1]) for (let i = 0; i < 9; i++) { const u = (i + (e.calm ? .5 : (t * 3.2) % 1)) / 9; l.push([sx - H * .46 + u * H * 1.05, y + 8 + d * (10 + (30 + 8 * lv) * u ** .75) * g - 15 * sin(PI * min(1, u * 1.6)) * g, (17 - 9 * u) * sin(PI * min(1, .25 + u * .75)) * g * H / 150]); } dots(c, l, SKY, 3.2); dots(c, l.map(q => [q[0] - 1, q[1] - q[2] * .22, q[2] * .78]), WHITE, 0); } // 뱃머리가 가르는 큰 물결
+      if (t > .5 && sx > -H * .7) { const g = back(seg(t, .5, .72)), l = []; for (const d of [-1, 1]) for (let i = 0; i < 9; i++) { const u = (i + (e.calm ? .5 : (t * 3.2) % 1)) / 9; l.push([sx - H * .46 + u * H * 1.05, y + 8 + d * (10 + 34 * u ** .75) * g - 15 * sin(PI * min(1, u * 1.6)) * g, (17 - 9 * u) * sin(PI * min(1, .25 + u * .75)) * g * H / 150]); } dots(c, l, SKY, 3.2); dots(c, l.map(q => [q[0] - 1, q[1] - q[2] * .22, q[2] * .78]), WHITE, 0); } // 뱃머리가 가르는 큰 물결
       for (const b of volley(e, H)) { const q = seg(t, b.t0 + .24, b.t0 + .66); if (q > 0 && q < 1) ring(c, b.x, b.y, 34 * outC(q), 14 * outC(q), 7 * (1 - q), FOAM); }
     },
     over(c, t, e) {
-      const lv = lvOf(e), H = pick(e, [150, 164, 200]), [x0, y] = yiFrom(e);
+      const lv = lvOf(e), H = pick(e, [132, 146, 158]), [x0, y] = yiFrom(e);
       if (t < .68) { // 은빛 긴 칼을 크게 휘두른다. 파란 망토 자락에 금 못이 따라온다
         const x = e.caster[0], cy = e.caster[1] - 42, a0 = -.12 * PI, a1 = -1.05 * PI, h = outC(seg(t, .02, .28)), l = inC(seg(t, .24, .58)), A = mix(a0, a1, h), arc = (r, n = 22) => { const P = []; for (let i = 0; i < n; i++) { const a = mix(mix(a0, a1, l), A, i / (n - 1)); P.push([x + cos(a) * r, cy + sin(a) * r]); } return P; }, k = pick(e, [1, 1.12, 1.25]);
         if (h - l > .04) {
@@ -171,8 +171,8 @@ const FX_JOSEON = (() => {
       const n = t - .47, z = .35 + .65 * back(seg(t, .47, .66)), bob = e.calm ? 0 : sin(t * 17) * 3, h = H * z, V = volley(e, H), sm = V.filter(b => t > b.t0 && t < b.t0 + .5);
       for (const b of sm) if (b.up) { const q = (t - b.t0) / .5; cloud(c, b.ax, b.ay - 10 - 14 * q, 16 * sin(PI * min(1, .3 + q * .7)), { shade: '#D5DBE8', line: null }); }
       c.save(); c.translate(sx, y + 22 + bob); c.rotate(-.05 * cos(t * 11) * (e.calm ? 0 : 1)); ship(c, 0, 0, h, e.img.geobuk);
-      const f = back(seg(t, .56, .82)) * (1 + (e.calm ? 0 : .05 * sin(t * 31))), Lf = h * 1.26 * pick(e, [.92, 1.3, 1.08]) * f, W = pick(e, [30, 36, 34]) * min(1, f), mx = -.44 * h, my = -.465 * h; // 용머리 입에서 뿜는 불
-      if (lv > 2) { plume(c, mx, my, PI + .4, Lf * .86, W * .86, t, 2, e.calm); plume(c, mx, my, PI - .52, Lf * .86, W * .86, t, 3, e.calm); } plume(c, mx, my, PI - .1, Lf, W * 1.05, t, 1, e.calm);
+      const f = back(seg(t, .56, .82)) * (1 + (e.calm ? 0 : .05 * sin(t * 31))), Lf = h * 1.26 * pick(e, [.8, .92, .92]) * f, W = pick(e, [25, 29, 31]) * min(1, f), mx = -.44 * h, my = -.465 * h; // 용머리 입에서 뿜는 불
+      plume(c, mx, my, PI - .1, Lf, W * 1.05, t, 1, e.calm);
       c.restore();
       const bw = []; for (let i = 0; i < 15; i++) { const q = (t * 2.6 + i / 15) % 1, sd = i % 2 ? 1 : -1; bw.push([sx + (-h * .42 + q * h), y + 16 + bob * .4 - (i % 3) * 7 * sin(q * PI) + sd * 3, (6 + 8 * R(i)) * sin(PI * min(1, q * .8 + .22)) * z * H / 150]); } dots(c, bw, FOAM, 3); // 뱃머리 물보라
       const wd = []; for (let i = 0; i < 12; i++) { const q = (n * 1.9 + R(i)) % 1, p = fly(sx - h * .34, y + 4, q * .42, i * 3 + 1, 210, 250, 900); wd.push([p[0] + q * 60, p[1], 6.5 * (1 - q)]); } dots(c, wd, WHITE);
@@ -181,7 +181,7 @@ const FX_JOSEON = (() => {
         if (q > 0 && q < 1) ball.push([mix(b.ax, b.x, q), mix(b.ay, b.y, q) - 46 * sin(q * PI), 8]); if (!b.up && t > b.t0 && t < b.t0 + .5) { const u = (t - b.t0) / .5; cloud(c, b.ax + 6, b.ay + 8 - 12 * u, 15 * sin(PI * min(1, .3 + u * .7)), { shade: '#D5DBE8', line: null }); }
         const m = seg(t, b.t0 + .22, b.t0 + .6); if (m > 0 && m < 1) { if (m < .4) shape(c, starPts(b.x, b.y - 8, 24 * back(min(1, m * 5)) * (1 - m), 8, .5, 1), GOLD, 3); splash(c, b.x, b.y, m, 34, 7, 500 + b.dx); }
       } dots(c, ball, IRON, 3); dots(c, ball.map(b => [b[0] - 2, b[1] - 3, 2.6]), WHITE, 0);
-      splash(c, x0, y + 4, seg(t, .48, .86), 66, 18, 200);
+      splash(c, x0, y + 4, seg(t, .48, .86), 54, lv > 1 ? 15 : 10, 200);
     }
   };
 
@@ -198,7 +198,7 @@ const FX_JOSEON = (() => {
     SPIKE = [[-.18, -.65], [-.02, -.71], [.14, -.73], [.3, -.7], [.44, -.64], [.06, -.61], [.24, -.6]].map(([x, y]) => [[x - .035, y + .02], [x, y - .1], [x + .035, y + .02]]);
 
   // ───────────────────────── 2. 어영담 「물길 소용돌이」: 바닷길 지도, 큰 노, 금빛 물고기, 청록 옷
-  const EO = [[4, 3], [5.2, 3.9], [6.4, 4.8]]; // 단계마다 반지름(칸)
+  const EO = [[4, 3.4], [4.6, 3.91], [5.2, 4.42]]; // 단계마다 반지름(칸). 규칙의 범위와 같다
   // 펼친 바닷길 지도. k: 펼친 정도, r: 붉은 뱃길이 그려진 정도
   function chart(c, x, y, W, H, k, r, rot, s) {
     if (k < .04 || s < .04) return; c.save(); c.translate(x, y); c.rotate(rot); c.scale(s, s); const w = W * k, sk = H * .1;
@@ -218,40 +218,40 @@ const FX_JOSEON = (() => {
   const eo = {
     id: 'eo', name: '물길 소용돌이', owner: '어영담', pre: .5, dur: 3.9, range: lv => EO[cl(lv || 1, 1, 3) - 1],
     under(c, t, e) {
-      const [x, y] = spot(e), [ra, rb] = pick(e, EO), RX = ra * e.TX, RY = rb * e.TZ, NF = pick(e, [6, 10, 15]);
+      const [x, y] = spot(e), [ra, rb] = pick(e, EO), RX = ra * e.TX, RY = rb * e.TZ, NF = pick(e, [4, 7, 7]);
       if (t < .74) { const o = inC(seg(t, .46, .74)); chart(c, x, y, RX * .98, RY * .98, back(seg(t, .02, .26)), seg(t, .14, .46), -.03 - o * 1.5, 1 - o); } // 물 위에 촤르륵 펼친 바닷길 지도. 가운데로 빨려 들어간다
-      const g = back(seg(t, .44, .74)) * (1 - inC(seg(t, 2.92, 3.22)));
+      const top = lvOf(e) > 2, g = back(seg(t, .44, .74)) * (1 - inC(seg(t, top ? 3.3 : 2.92, top ? 3.4 : 3.22))); // 3단계는 용오름이 떨어질 때까지 돈다
       if (g > .03) {
-        const rx = RX * g, ry = RY * g, sp = e.calm ? 2.6 : 5.2, rot = t * sp, w = pick(e, [1, 1.16, 1.32]);
+        const rx = RX * g, ry = RY * g, sp = e.calm ? 2.6 : 5.2, rot = t * sp, w = pick(e, [.94, 1.05, 1.1]);
         const disc = (k, dy, wob) => { const o = []; for (let i = 0; i < 60; i++) { const a = i / 60 * TAU, q = k * (1 + wob * sin(a * 6 + rot * 1.5)); o.push([x + cos(a) * rx * q, y + dy * g + sin(a) * ry * q]); } return o; };
         shape(c, disc(1.1, 0, .02), FOAM, 3.5); for (const [k, dy, wob, col] of [[1.02, 1, .02, TEAL], [.8, 4, .03, TEAL2], [.56, 8, .04, TEAL3], [.32, 12, .05, ABYSS]]) { c.beginPath(); poly(c, disc(k, dy, wob)); fill(c, col); }
         const arm = (off, r0, r1, turn, n = 24) => { const P = []; for (let i = 0; i < n; i++) { const u = i / (n - 1), a = rot + off + u * turn * TAU, r = r0 * (1 - u) ** 1.25 + r1; P.push([x + cos(a) * rx * r, y + 9 * u * g + sin(a) * ry * r]); } return P; };
-        for (let i = 0; i < 3; i++) { const P = arm(i * TAU / 3 + 1.05, .84, .1, .66); grain(c, P, bone(P, u => 5 * w * g * (1 - u * .6)), 0, 1, 0, 1, GOLD); }
+        if (lvOf(e) > 1) for (let i = 0; i < 3; i++) { const P = arm(i * TAU / 3 + 1.05, .84, .1, .66); grain(c, P, bone(P, u => 5 * w * g * (1 - u * .6)), 0, 1, 0, 1, GOLD); }
         for (let i = 0; i < 3; i++) brush(c, arm(i * TAU / 3, .92, .08, .72), u => (6.2 * sin(PI * min(1, .2 + u ** .7 * .8)) + .6) * w * g, { col: FOAM, shade: MINT, dry: 12, seed: i * 5, lw: 2.4, cap: .8, fine: false });
         const f = []; for (let i = 0; i < 16; i++) { const q = (t * .75 + R(i)) % 1, r = mix(1.32, .3, q ** .8), a = rot * .8 + R(i + 30) * TAU + q * 3.4; f.push([x + cos(a) * rx * r, y + sin(a) * ry * r, (7.5 * (1 - q) + 1.5) * min(1, q * 7) * g]); } dots(c, f, WHITE);
         for (let i = 0; i < NF; i++) { const a = rot * .62 + i * TAU / NF, r = i % 5 > 2 ? .52 : .84 + .08 * sin(i * 3), dx = -sin(a) * rx, dy = cos(a) * ry; fish(c, x + cos(a) * rx * r, y + sin(a) * ry * r, (i % 5 > 2 ? 11 : 14) * w * g, Math.atan2(dy, dx) + .15, e.calm ? 0 : sin(t * 14 + i)); }
       }
-      for (let i = 0; i < 3; i++) { const q = seg(t, 3.08 + i * .13, 3.72 + i * .09); if (q > 0 && q < 1) ring(c, x, y + 4, RX * 1.15 * outC(q), RY * 1.1 * outC(q), 11 * (1 - q), i % 2 ? MINT : FOAM); }
+      if (lvOf(e) < 3) for (let i = 0; i < 2; i++) { const q = seg(t, 3.08 + i * .13, 3.72 + i * .09); if (q > 0 && q < 1) ring(c, x, y + 4, RX * 1.15 * outC(q), RY * 1.1 * outC(q), 11 * (1 - q), i % 2 ? MINT : FOAM); }
     },
     over(c, t, e) {
-      const lv = lvOf(e), [x, y] = spot(e), [ra, rb] = pick(e, EO), RX = ra * e.TX, RY = rb * e.TZ, w = pick(e, [1, 1.16, 1.32]);
+      const lv = lvOf(e), [x, y] = spot(e), [ra, rb] = pick(e, EO), RX = ra * e.TX, RY = rb * e.TZ, w = pick(e, [.8, .88, .92]);
       const m = life(t, 0, .62, .1, .16); if (m > 0) { const q = outC(seg(t, 0, .24)), [cx, cy] = e.caster, mx = (cx + x) / 2, my = min(cy, y) - 60, d = []; for (let i = 1; i < 15; i++) { const u = i / 15; if (u > q) break; const a = (1 - u) ** 2, b = 2 * u * (1 - u), g = u * u; d.push([a * cx + b * mx + g * x, a * (cy - 40) + b * my + g * y, 5 * m]); } dots(c, d, WHITE, 3); } // 장수에게서 이어진 뱃길
-      for (let i = 0; i < 2 + lv; i++) { // 금빛 물고기가 퐁당
+      for (let i = 0; i < (lv > 1 ? 4 : 2); i++) { // 금빛 물고기가 퐁당
         const a = .06 + i * .06, q = seg(t, a, a + .36), x0 = x + [-1.25, 1.25, .35, -.7, .85][i] * RX, y0 = y + [.5, .15, 1.5, -1.1, -.9][i] * RY, x1 = x + [-.5, .55, .05, -.2, .25][i] * RX, y1 = y + [.1, -.2, .5, -.3, .3][i] * RY;
-        if (q > 0 && q < 1) { const h = 84 + 10 * lv; fish(c, mix(x0, x1, q), mix(y0, y1, q) - sin(q * PI) * h, 21 * w, Math.atan2((y1 - y0) - cos(q * PI) * PI * h, x1 - x0), sin(t * 30)); }
+        if (q > 0 && q < 1) { const h = 84; fish(c, mix(x0, x1, q), mix(y0, y1, q) - sin(q * PI) * h, 21 * w, Math.atan2((y1 - y0) - cos(q * PI) * PI * h, x1 - x0), sin(t * 30)); }
         splash(c, x0, y0, seg(t, a - .03, a + .25), 26, 6, i * 10); splash(c, x1, y1, seg(t, a + .34, a + .66), 32, 7, 40 + i * 10);
       }
       const o = life(t, .3, 1.7, .16, .24); if (o > 0) { const a = -2.4 + (t - .3) * (e.calm ? 3 : 6.4), px = x + cos(a) * RX * .4, py = y + 6 + sin(a) * RY * .4; dots(c, [[px - 20, py + 2, 8], [px + 18, py + 4, 7], [px, py + 8, 10]].map(d => [d[0], d[1], d[2] * o * w]), FOAM, 3); oar(c, px, py - 60 * (1 - min(1, o)), .3 - .34 * cos(a), .92 * w * o); } // 큰 노로 휘휘 젓는다
       const b = seg(t, .48, .95); if (b > 0 && b < 1) { const l = []; for (let i = 0; i < 20; i++) { const a = i / 20 * TAU, r = 1 + .3 * outC(b); l.push([x + cos(a) * RX * r, y + sin(a) * RY * r - sin(b * PI) * (24 + 34 * R(i)), (5 + 6 * R(i + 3)) * (1 - b)]); } dots(c, l, FOAM, 3); }
-      if (t > .7 && t < 2.95) for (let i = 0; i < 1 + lv; i++) { const q = ((t - .7) * .9 + i / (1 + lv)) % 1, a = PI * (.12 + .8 * i / (1 + lv)) + 1.1 * q; if (q < .5) { const u = q * 2; fish(c, x + cos(a) * RX, y + sin(a) * RY - sin(u * PI) * (40 + 10 * lv), 18 * w, Math.atan2(-cos(u * PI) * 1.2, -sin(a)), 0); } } // 가장자리에서 튀어 오르는 물고기
+      const nj = lv > 1 ? 3 : 2; if (t > .7 && t < 2.6) for (let i = 0; i < nj; i++) { const q = ((t - .7) * .9 + i / nj) % 1, a = PI * (.12 + .8 * i / nj) + 1.1 * q; if (q < .5) { const u = q * 2; fish(c, x + cos(a) * RX, y + sin(a) * RY - sin(u * PI) * 46, 18 * w, Math.atan2(-cos(u * PI) * 1.2, -sin(a)), 0); } } // 가장자리에서 튀어 오르는 물고기
       const spout = (X, Y, hh, t0) => { // 물기둥이 뿅
         const u = seg(t, t0, t0 + .18), d = inC(seg(t, t0 + .38, 3.7)), h = hh * back(u) * (1 - d); if (u <= 0 || d >= 1) return; const W = hh * .158 * (1 + .25 * d) * min(1, u * 3), wb = e.calm ? 0 : sin(t * 22) * 2.5, yy = Y + 8;
         c.beginPath(); c.moveTo(X - W * 1.7, yy); c.quadraticCurveTo(X - W * .7, yy - 8, X - W * .72 + wb, yy - h * .55); c.quadraticCurveTo(X - W * .8, yy - h * .9, X - W * 1.9, yy - h * .82); c.quadraticCurveTo(X - W * 1.5, yy - h * 1.12, X, yy - h); c.quadraticCurveTo(X + W * 1.5, yy - h * 1.12, X + W * 1.9, yy - h * .82); c.quadraticCurveTo(X + W * .8, yy - h * .9, X + W * .72 + wb, yy - h * .55); c.quadraticCurveTo(X + W * .7, yy - 8, X + W * 1.7, yy); c.closePath(); ink(c, 8); fill(c, MINT);
         c.beginPath(); c.moveTo(X - W * .9, yy - 2); c.quadraticCurveTo(X - W * .45, yy - h * .3, X - W * .5 + wb, yy - h * .6); c.lineTo(X - W * .5, yy - h * .92); c.lineTo(X + W * .15, yy - h * .95); c.quadraticCurveTo(X + wb, yy - h * .4, X - W * .1, yy - 2); c.closePath(); fill(c, WHITE);
         c.beginPath(); curl(c, X - W * 1.35, yy - h * .86, W * .5, -1, 0); curl(c, X + W * 1.35, yy - h * .86, W * .5, 1, PI); ink(c, 3, TEAL2); const f = []; for (let i = 0; i < 9; i++) f.push([X + (i - 4) * W * .5, yy + 3 * sin(i * 2), (8 + 5 * R(i)) * (1 - d) * hh / 158]); dots(c, f, FOAM, 3);
       };
-      const hh = pick(e, [158, 178, 200]); if (lv > 1) { spout(x - RX * .55, y - 4, hh * .56, 3.08); spout(x + RX * .55, y - 4, hh * .56, 3.12); } spout(x, y, hh, 3);
-      for (let i = 0; i < lv; i++) { const j = seg(t, 3.04 + i * .07, 3.7 + i * .07), d = [1, -1, .3][i]; if (j > 0 && j < 1) fish(c, x + d * (16 + [84, 100, 30][i] * j), y - hh + 14 - sin(j * PI) * [54, 44, 86][i] + 150 * inC(j), 25 * w, d > 0 ? mix(-1.2, 1.4, j) : PI - mix(-1.2, 1.4, j), sin(t * 26)); }
+      if (lv > 2) return; const hh = pick(e, [122, 132, 132]); if (lv > 1) { spout(x - RX * .55, y - 4, hh * .56, 3.08); spout(x + RX * .55, y - 4, hh * .56, 3.12); } spout(x, y, hh, 3);
+      for (let i = 0; i < 2; i++) { const j = seg(t, 3.04 + i * .07, 3.7 + i * .07), d = [1, -1, .3][i]; if (j > 0 && j < 1) fish(c, x + d * (16 + [84, 100, 30][i] * j), y - hh + 14 - sin(j * PI) * [54, 44, 86][i] + 150 * inC(j), 25 * w, d > 0 ? mix(-1.2, 1.4, j) : PI - mix(-1.2, 1.4, j), sin(t * 26)); }
       splash(c, x, y - hh + 28, seg(t, 3.04, 3.7), 44, 14, 300); splash(c, x + 80, y, seg(t, 3.66, 3.9), 30, 7, 340);
     }
   };
@@ -328,12 +328,12 @@ const FX_JOSEON = (() => {
   }
 
   // ───────────────────────── 4. 곽재우 「붉은 옷 분신」: 분홍빛 붉은 옷자락, 검은 갓, 파란 허리띠, 흰 말
-  const CREW = [3, 4, 5], SPOT = [[.36, .2], [.2, .56], [.42, .86], [.56, .42], [.08, .24]];
+  const CREW = [3, 4, 4], SPOT = [[.36, .2], [.2, .56], [.42, .86], [.56, .42]];
   function troop(e) { // 분신이 설 자리와 거기까지 달리는 길
-    const f = field(e), n = pick(e, CREW), D = (e.spots && e.spots.length ? e.spots.slice(0, 5) : SPOT.slice(0, n).map(([u, v]) => [mix(f.x0, f.x1, u), mix(f.y0 + 14, f.y1 - 6, v)])).map(p => Array.isArray(p) ? p : [p.x, p.y]), N = D.length, md = (N - 1) / 2, A = e.caster;
+    const f = field(e), n = pick(e, CREW), D = (e.spots && e.spots.length ? e.spots : SPOT.slice(0, n).map(([u, v]) => [mix(f.x0, f.x1, u), mix(f.y0 + 14, f.y1 - 6, v)])).map(p => Array.isArray(p) ? p : [p.x, p.y]), N = D.length, md = (N - 1) / 2, A = e.caster;
     return D.map((d, i) => { const o = N > 1 ? i / (N - 1) : .5, dx = d[0] - A[0], dy = d[1] - A[1], b = (i - md) * .1, C = [(A[0] + d[0]) / 2 - dy * b, (A[1] + d[1]) / 2 + dx * b * .5]; return { d, i, N, go: .6 + o * .14, to: 1.16 + o * .14, end: 4.6 + (1 - o) * .26, left: d[0] <= A[0], path: u => { const p = (1 - u) ** 2, q = 2 * u * (1 - u), r = u * u; return [A[0] * p + C[0] * q + d[0] * r, A[1] * p + C[1] * q + d[1] * r]; } }; });
   }
-  const LURE = [3.7, 2.9]; // 옷자락 동그라미의 가로·세로 반지름(칸). 적을 홀리는 범위와 같다
+
   const CLOTH = [[-12, -7], [0, -10], [12, -5], [9, 8], [-2, 4], [-11, 9]], SASH = [[-15, -3], [-4, -5], [5, -1], [16, -4], [14, 3], [4, 6], [-5, 2], [-15, 5]];
   const scraps = (c, x, y, n, sd, cnt = 13) => { // 붉은 옷 조각과 파란 허리띠 조각
     const L = .62, A = [], B = [], G = []; if (n < 0 || n > L) return; const q = n / L;
@@ -352,44 +352,52 @@ const FX_JOSEON = (() => {
   }
   const gwak = {
     id: 'gwak', name: '붉은 옷 분신', owner: '곽재우', pre: .6, dur: 5.2, count: lv => CREW[cl(lv || 1, 1, 3) - 1],
+    // 분신이 달린 길에는 가느다란 옷자락만 남긴다.
     under(c, t, e) {
-      if (t < .6) return; const T = troop(e);
-      for (const f of T) { // 달려간 자리에 남는 붉은 옷자락 획과 가는 파란 허리띠
-        const h = outC(seg(t, f.go, f.to)) * .985, l = .05 + .95 * inC(seg(t, 1.3 + f.i * .03, 1.95 + f.i * .03)); if (h - l < .02) continue;
-        const P = [], B = []; for (let j = 0; j < 24; j++) { const u = mix(l, h, j / 23), p = f.path(u); P.push([p[0], p[1] - 6]); B.push([p[0], p[1] - 24 + 5 * sin(u * 12 + f.i)]); }
-        brush(c, P, u => (17 - 3 * l) * (.5 + .5 * u) * (1 + .1 * sin(u * 11 + f.i)), { col: RED, shade: WINE, lite: ROSE, dry: 34, seed: f.i * 7 + 1, cap: .8 }); brush(c, B, u => 1.2 + 3.4 * u, { col: BLUE, dry: 0, lw: 2.4 });
+      if (t < .6 || t > 1.68) return;
+      for (const f of troop(e)) {
+        const h = outC(seg(t, f.go, f.to)), l = inC(seg(t, f.to, f.to + .38));
+        if (h - l < .03) continue;
+        const P = [];
+        for (let j = 0; j < 16; j++) {
+          const p = f.path(mix(l, h, j / 15));
+          P.push([p[0], p[1] - 9]);
+        }
+        const hot = e.lv > 1;
+        brush(c, P, u => (4 + 6 * u) * (1 - l), { col: RED, shade: hot ? FIRE : WINE, lite: hot ? LEMON : ROSE, dry: 13, seed: f.i, lw: 2.4 });
+        if (e.lv === 3) brush(c, P, u => (1 + 2 * u) * (1 - l), { col: GOLD, dry: 0, lw: 0 });
       }
-      for (const f of T) { // 발밑에서 천천히 도는 붉은 옷자락 동그라미
-        const g = back(seg(t, f.to - .02, f.to + .22)) * (1 - inC(seg(t, f.end - .05, f.end + .14))); if (g < .04) continue;
-        const RX = LURE[0] * e.TX * g, RY = LURE[1] * e.TZ * g, r0 = (e.calm ? .4 : .9) * t + f.i * 2, P = []; oval(c, f.d[0], f.d[1], RX, RY, 'rgba(255,126,152,.2)');
-        for (let j = 0; j < 30; j++) { const a = r0 + j / 29 * TAU * .86, q = 1 + .018 * sin(j / 29 * TAU * 3 + f.i); P.push([f.d[0] + cos(a) * RX * q, f.d[1] + sin(a) * RY * q]); }
-        brush(c, P, u => (2 + 5 * sin(PI * min(1, .1 + u * .8))) * g, { col: RED, lite: ROSE, dry: 18, seed: f.i, lw: 2.8, fine: false });
-      }
-      const d = []; for (const f of T) for (let j = 0; j < 9; j++) { const u = j / 9, n = t - (f.go + (1 - (1 - u) ** (1 / 3)) * (f.to - f.go)); if (n < 0 || n > .5) continue; const p = f.path(u), q = n / .5, r = (9 + 5 * R(j)) * sin(PI * min(1, .25 + q * .75)), px = p[0] + (f.left ? 24 : -24) * q + (R(j + f.i * 9) - .5) * 24, py = p[1] + 9 - 18 * q; d.push([px, py, r], [px - r * 1.1, py + r * .35, r * .7], [px + r * 1.05, py + r * .3, r * .75]); } dots(c, d, DUST, 3);
     },
+    // 짧은 붉은 획에서 분신이 달려 나와 터질 때 갓과 옷 조각을 남긴다.
     over(c, t, e) {
-      const [x, y] = e.caster, T = troop(e), H = pick(e, [82, 88, 96]);
+      const [x, y] = e.caster, T = troop(e), H = 62 * (e.size || 1);
       if (t < .86) for (const f of T) { // 옷자락이 분신 자리 쪽으로 부채처럼 갈라진다
         const i = f.i, h = outC(seg(t, .04 + i * .05, .36 + i * .05)), l = inC(seg(t, .5 + i * .03, .82)); if (h - l < .03) continue; const md = (f.N - 1) / 2, sg = f.left ? 1 : -1, a = (f.left ? PI : 0) + sg * (i - md) * -.84 / max(1, f.N - 1), P = [];
-        for (let j = 0; j < 18; j++) { const u = mix(h, l, j / 17), b = a - sg * (i - md) * .24 * u * u, r = 20 + 200 * u; P.push([x + cos(b) * r, y - 40 + sin(b) * r * .85 + 6 * sin(u * 7 - t * 14)]); }
-        brush(c, P, u => 6 + 11 * sin(PI * min(1, .18 + u * .8)), { col: i % 2 ? ROSE : RED, shade: i % 2 ? RED : WINE, lite: i % 2 ? WHITE : ROSE, dry: 48, seed: i * 3 + 2, cap: .8 });
+        for (let j = 0; j < 18; j++) { const u = mix(h, l, j / 17), b = a - sg * (i - md) * .24 * u * u, r = 16 + 126 * u; P.push([x + cos(b) * r, y - 40 + sin(b) * r * .85 + 6 * sin(u * 7 - t * 14)]); }
+        brush(c, P, u => 4 + 7 * sin(PI * min(1, .18 + u * .8)), { col: i % 2 ? ROSE : RED, shade: i % 2 ? RED : WINE, lite: i % 2 ? WHITE : ROSE, dry: 19, seed: i * 3 + 2, cap: .8 });
       }
       T.sort((a, b) => a.d[1] - b.d[1]);
       for (const f of T) {
         if (t < f.go || t > f.end + .62) continue; const h = H, m = f.left ? 1 : -1;
         if (t < f.to) { const u = outC(seg(t, f.go, f.to)), p = f.path(u), z = h * back(seg(t, f.go, f.go + .12)), hop = e.calm ? 0 : abs(sin(t * 17 + f.i * 1.7)) * 9; robe(c, p[0] + m * h * .1, p[1] - hop, z, m, t * 20 + f.i); rider(c, p[0], p[1] + 4, z, f.left, t * 17 + f.i * 1.7, hop, e.img.gwak, e.calm); continue; }
         if (t < f.end) { // 나 여기! 앞발을 들고 번갈아 뛴다
-          const n = t - f.to, w = ((n - f.i * .3) % 1.14 + 1.14) % 1.14, up = w < .42 ? sin(w / .42 * PI) : 0, hop = up * (e.calm ? 4 : 20), rr = (.1 + .34 * up) * min(1, n * 8), [px, py] = f.d;
+          const n = t - f.to, w = ((n - f.i * .3) % 1.14 + 1.14) % 1.14, up = w < .42 ? sin(w / .42 * PI) : 0, hop = up * (e.calm ? 2 : 12), rr = (.1 + .34 * up) * min(1, n * 8), [px, py] = f.d;
           robe(c, px + m * h * .12, py - hop, h * (1 + .12 * up), m, (e.calm ? 2 : 8) * t + f.i); rider(c, px, py + 4, h, f.left, 0, hop, e.img.gwak, e.calm, rr);
-          if (up > .25) { const l = []; for (let j = 0; j < 3; j++) { const a = -PI / 2 - m * (.35 + j * .42), r0 = h * .74, r1 = h * (.84 + .22 * up); l.push([[cos(a - .07) * r0, sin(a - .07) * r0], [cos(a - .1) * r1, sin(a - .1) * r1], [cos(a + .1) * r1, sin(a + .1) * r1], [cos(a + .07) * r0, sin(a + .07) * r0]].map(q => [px - m * 4 + q[0], py - hop - h * .5 + q[1]])); } batch(c, l, WHITE, 3); }
-          if (w > .4 && w < .72 && !e.calm) { const q = (w - .4) / .32, l = []; for (let j = 0; j < 6; j++) { const sd = j < 3 ? -1 : 1, v = j % 3; l.push([px + sd * (30 + v * 9 + 26 * q), py + 4 - v * 3 - 10 * q, (9 - v * 2) * (1 - q)]); } dots(c, l, DUST, 2.6); }
+          if (w > .4 && w < .72 && !e.calm) {
+            const q = (w - .4) / .32, dx = 30 + 26 * q, dy = py + 4 - 10 * q, r = 9 * (1 - q);
+            dots(c, [[px - dx, dy, r], [px + dx, dy, r]], DUST, 2.6);
+          }
           continue;
         }
-        const n = t - f.end, q = seg(n, 0, .3), k = seg(n, 0, .6), [px, py] = f.d; if (q < 1) { shape(c, starPts(px, py - 42, .8 * h * back(min(1, q * 3)) * (1 - inC(q)), 9, .56, .3), ROSE, 3.5); shape(c, starPts(px, py - 42, .46 * h * back(min(1, q * 3)) * (1 - inC(q)), 9, .56, .3), WHITE, 0); } scraps(c, px, py, n, f.i * 20, 15); // 펑! 옷 조각이 흩어지고 갓만 둥실
-        if (k > 0 && k < 1) gat(c, px + 10 * sin(k * 7 + f.i), py - h * .8 - 46 * outC(k) + 30 * k * k, h / 88 * (1 - inC(seg(k, .6, 1))), .35 * sin(k * 8 + f.i));
+        const n = t - f.end, q = seg(n, 0, .26), k = seg(n, 0, min(.45, 5.2 - f.end)), [px, py] = f.d;
+        if (q < 1) {
+          const r = .62 * h * back(min(1, q * 3)) * (1 - inC(q));
+          shape(c, starPts(px, py - 32, r, 7, .56, .3), RED, 3);
+          shape(c, starPts(px, py - 32, .55 * r, 7, .56, .3), ROSE, 0);
+        }
+        scraps(c, px, py, n, f.i * 20, e.calm ? 2 : 5);
+        if (k > 0 && k < 1) gat(c, px, py - h * .8 - 28 * sin(k * PI), h / 100 * (1 - inC(k)), e.calm ? 0 : .35 * sin(k * 8 + f.i));
       }
-      const A = [], B = [], C = []; for (const f of T) for (let j = 0; j < 7; j++) { const u = (j + .5) / 7, n = t - (1.3 + f.i * .03 + .62 * u ** (1 / 3)); if (n > 0 && n < .5) { const p = f.path(u), q = n / .5; (j % 3 === 1 ? C : j % 2 ? A : B).push(spin(p[0] - 20 * q, p[1] - 34 * sin(q * 2.4), j % 3 === 1 ? SASH : CLOTH, j + q * 4, 1 - q * q)); } } batch(c, A, RED, 2.6); batch(c, B, ROSE, 2.6); batch(c, C, BLUE, 2.6); // 획이 옷 조각으로 부서진다
-      const b = seg(t, .56, .92); if (b > 0 && b < 1) for (let i = 0; i < 3; i++) cloud(c, x + [-46, 40, 0][i] * outC(b), y + [2, 4, 14][i], 27 * sin(PI * min(1, .2 + b * .8)), { col: '#FFF3D9', shade: DUST2, line: WOOD, flip: i === 0 });
     },
     // 홀린 적 머리 위에서 갸웃거리는 붓글씨 물음표
     hold(c, x, y, h, t, left) {
@@ -418,7 +426,8 @@ const FX_JOSEON = (() => {
   }
 
   // ───────────────────────── 5. 권율 「신기전 소나기」: 파란 지휘 깃발, 나무 수레에 가득 실은 신기전
-  const WAVE = [1.3, 1.75, 2.2], SHOTS = [30, 45, 60];
+  const WAVE = [1.3, 1.75, 2.2], SHOTS = [15, 21, 24];
+  // 최고 단계에서 두 수레가 나누어 쏜다.
   const carts = e => { const [x, y] = e.caster, k = lvOf(e), d = x + 80 > e.W - 44 ? -1 : 1; return (k > 2 ? [[74, -34], [92, 20]] : [[78, 8]]).map(p => [x + p[0] * d, y + p[1]]); };
   // 화살 i: 다섯 줄이 차례로 솟고 세 물결로 싸움터 전체에 고르게 떨어진다. 자리는 적과 상관없이 정해 적이 움직여도 튀지 않는다
   function bolt(i, e, N, Q) {
@@ -432,37 +441,55 @@ const FX_JOSEON = (() => {
   }
   const gwon = {
     id: 'gwon', name: '신기전 소나기', owner: '권율', pre: 1.3, dur: 3.0,
+    // 신기전이 박힌 자리에 작은 그을음을 남긴다.
     under(c, t, e) {
-      const N = pick(e, SHOTS), Q = carts(e); c.beginPath(); let any = 0; for (let i = 0; i < N; i++) { const b = bolt(i, e, N, Q), n = t - b.land, r = n > 0 ? 21 * outC(min(1, n * 6)) * (1 - inC(seg(t, 2.5 + R(i) * .15, 2.95))) : 0; if (r > 1) { any = 1; c.moveTo(b.x + r, b.y); c.ellipse(b.x, b.y, r, r * .42, 0, 0, TAU); } } if (any) fill(c, e.sea ? FOAM : '#6B5548'); // 그을린 자국(바다에서는 물거품)
-      if (t < 1.5) for (let i = 0; i < 6 + 2 * lvOf(e); i++) { const p = spread(e, i, 0), g = back(seg(t, .1 + i * .04, .3 + i * .04)) * (1 - inC(seg(t, 1.24, 1.46))); ring(c, p[0], p[1], 30 * g, 13 * g, 4.5, BLUE); } // 깃발이 꽂힌 자리
-    },
-    over(c, t, e) {
-      const lv = lvOf(e), N = pick(e, SHOTS), Q = carts(e), z = pick(e, [1, 1.16, 1.12]), g = back(seg(t, 0, .18)) * (1 - inC(seg(t, 2.2, 2.5))), [cx, cy] = e.caster, wv = e.calm ? t * 2 : t * 9;
-      if (t < 1.5) for (let i = 0; i < 6 + 2 * lv; i++) { const p = spread(e, i, 0), k = seg(t, .1 + i * .04, .3 + i * .04); if (k > 0 && (abs(p[0] - cx) > 74 || p[1] < cy - 50)) banner(c, p[0], p[1] - 70 * (1 - outC(k)), 44 * min(1, k * 4) * (1 - inC(seg(t, 1.24, 1.46))), wv + i, -.08); } // 떨어질 곳에 꽂히는 작은 깃발
-      const L = [], S = []; for (let i = 0; i < N; i++) { const b = bolt(i, e, N, Q); if (t >= b.go && t < b.land) L.push([i, b]); else if (t >= b.land && t < b.land + .6) S.push([i, b]); }
-      if (g > .03) banner(c, cx - 40, cy + 6, pick(e, [118, 138, 160]) * g, wv, 1.05 * (outC(seg(t, .5, .72)) - outC(seg(t, 1, 1.3)))); // 지휘 깃발을 왼쪽으로 척!
-      for (const [hx, hy] of Q) {
-        for (let i = 0; i < 5; i++) { const q = seg(t, .7 + i * .1, 1.2 + i * .1); if (q > 0 && q < 1) cloud(c, hx + 26 + 60 * outC(q), hy - 6 - 5 * (i % 2) - 10 * q, 21 * sin(PI * min(1, .25 + q * .75)), { shade: '#D5DBE8', line: IRON2 }); } // 수레 뒤로 뿜는 연기
-        if (g > .03) wagon(c, hx, hy, 1.04 * z * g, t, e.calm);
-        for (let i = 0; i < 5; i++) { const q = seg(t, .7 + i * .1, .84 + i * .1); if (q > 0 && q < 1) { const x = hx - 18, y = hy - 92 + i * 6, r = (i ? 30 : 44) * z * back(min(1, q * 2.4)) * (1 - q * q * .8); shape(c, starPts(x, y, r, 7, .48, i + .4), GOLD, 3.5); shape(c, starPts(x, y, r * .52, 7, .55, i + .4), LEMON, 0); } } // 줄마다 번쩍
+      if (t < WAVE[0]) return;
+      const N = pick(e, SHOTS), Q = carts(e);
+      for (let i = 0; i < N; i++) {
+        const b = bolt(i, e, N, Q), n = t - b.land;
+        const r = 14 * outC(seg(n, 0, .12)) * (1 - inC(seg(n, .31, .65)));
+        if (r > 1) oval(c, b.x, b.y, r, r * .42, e.sea ? FOAM : '#6B5548');
       }
+    },
+    // 세 차례의 첫 소나기에는 지휘 깃발과 짧은 불꼬리만 보인다.
+    over(c, t, e) {
+      const lv = lvOf(e), N = pick(e, SHOTS), Q = carts(e), z = .9 * (e.size || 1), g = back(seg(t, 0, .18)) * (1 - inC(seg(t, 2.2, 2.5))), [cx, cy] = e.caster, wv = e.calm ? t * 2 : t * 9;
+      const L = [], S = []; for (let i = 0; i < N; i++) { const b = bolt(i, e, N, Q); if (t >= b.go && t < b.land) L.push([i, b]); else if (t >= b.land && t < b.land + .6) S.push([i, b]); }
+      if (g > .03) banner(c, cx - 40, cy + 6, 103 * z * g, wv, 1.05 * (outC(seg(t, .5, .72)) - outC(seg(t, 1, 1.3)))); // 지휘 깃발을 왼쪽으로 척!
+      for (const [hx, hy] of Q) {
+        for (let i = 0; i < 5; i++) { const q = seg(t, .7 + i * .1, 1.2 + i * .1); if (q > 0 && q < 1) cloud(c, hx + 26 + 60 * outC(q), hy - 6 - 5 * (i % 2) - 10 * q, 14 * sin(PI * min(1, .25 + q * .75)), { shade: '#D5DBE8', line: IRON2 }); } // 수레 뒤로 뿜는 연기
+        if (g > .03) wagon(c, hx, hy, 1.04 * z * g, t, e.calm);
+        for (let i = 0; i < 5; i++) { const q = seg(t, .7 + i * .1, .84 + i * .1); if (q > 0 && q < 1) { const x = hx - 18, y = hy - 92 + i * 6, r = (i ? 18 : 28) * z * back(min(1, q * 2.4)) * (1 - q * q * .8); shape(c, starPts(x, y, r, 7, .48, i + .4), GOLD, 3.5); shape(c, starPts(x, y, r * .52, 7, .55, i + .4), LEMON, 0); } } // 줄마다 번쩍
+      }
+      // 포물선을 따라 날아가는 화살의 위치를 구한다.
       const pos = (b, q) => [mix(b.sx, b.x, q ** .92), mix(b.sy, b.y, q) - 4 * q * (1 - q) * b.H];
-      S.sort((a, b) => a[1].y - b[1].y); for (const [i, b] of S) { // 툰 구름 폭발: 노랑 → 주황 → 먹빛
-        const q = (t - b.land) / .6, r = 25 * (.5 + .5 * back(min(1, q * 4.5))) * (1 - inC(seg(q, .5, 1))), y = b.y - 12 - 22 * q;
-        if (q < .2) { shape(c, starPts(b.x, y, 36 * back(min(1, q * 9)), 8, .5, i), GOLD, 3.5); shape(c, starPts(b.x, y, 19, 8, .55, i), LEMON, 0); }
-        else if (q < .5) { cloud(c, b.x, y, r, { col: GOLD, shade: FIRE, line: null, lobes: PUFF }); dots(c, [[b.x - r * .15, y - r * .1, r * .42]], LEMON, 0); }
+      // 높은 단계의 불꼬리는 착탄할 때도 같은 색으로 터진다.
+      const hot = lv === 3 ? GOLD : lv === 2 ? AQUA : FIRE, core = lv === 3 ? LEMON : lv === 2 ? WHITE : GOLD;
+      S.sort((a, b) => a[1].y - b[1].y);
+      for (const [i, b] of S) {
+        const q = (t - b.land) / .6, r = 17 * (.5 + .5 * back(min(1, q * 4.5))) * (1 - inC(seg(q, .5, 1))), y = b.y - 12 - 22 * q;
+        if (q < .2) { shape(c, starPts(b.x, y, 24 * back(min(1, q * 9)), 8, .5, i), hot, 3.5); shape(c, starPts(b.x, y, 13, 8, .55, i), core, 0); }
+        else if (q < .5) { cloud(c, b.x, y, r, { col: core, shade: hot, line: null, lobes: PUFF }); dots(c, [[b.x - r * .15, y - r * .1, r * .42]], WHITE, 0); }
         else cloud(c, b.x, y, r * .85, { col: '#AEB6C8', shade: '#6D7690', line: null, lobes: PUFF });
       }
       const sm = [], fl = [], fy = [], sh = [], tb = [], tl = [], hd = [], ft = []; for (const [i, b] of L) { // 로켓처럼 날아가는 신기전
-        const all = b.land - b.go, q = (t - b.go) / all, st = .05 / all, p = pos(b, q); if (p[1] < -90) continue; const p1 = pos(b, max(0, q - st * .6)), a = Math.atan2(p[1] - p1[1], p[0] - p1[0] - .01), C = cos(a), Z = sin(a), w = e.calm ? 6 : 6 + 2 * sin(t * 60 + i), T = (u, v) => [p[0] + u * C - v * Z, p[1] + u * Z + v * C];
-        const A = [], B = []; for (let j = 0; j <= 5; j++) { const u = j / 5, k = max(0, q - st * (.55 + 2.7 * u)), o = pos(b, k), n = pos(b, k + .01), l = Math.hypot(n[0] - o[0], n[1] - o[1]) || 1, h = (2.2 + 3.6 * sin(PI * min(1, u * .95 + .05))) * (j === 5 ? 0 : 1) * (1 + .22 * (j % 2 ? 1 : -1)); A.push([o[0] - (n[1] - o[1]) / l * h, o[1] + (n[0] - o[0]) / l * h]); B.push([o[0] + (n[1] - o[1]) / l * h, o[1] - (n[0] - o[0]) / l * h]); } // 흰 연기 꼬리
+        const all = b.land - b.go, q = (t - b.go) / all, st = .032 / all, p = pos(b, q); if (p[1] < -90) continue; const p1 = pos(b, max(0, q - st * .6)), a = Math.atan2(p[1] - p1[1], p[0] - p1[0] - .01), C = cos(a), Z = sin(a), w = e.calm ? 6 : 6 + 2 * sin(t * 60 + i), scale = .74 * (e.size || 1);
+        // 화살의 축을 기준으로 촉과 깃을 배치한다.
+        const T = (u, v) => [p[0] + (u * C - v * Z) * scale, p[1] + (u * Z + v * C) * scale];
+        const A = [], B = []; for (let j = 0; j <= 5; j++) { const u = j / 5, k = max(0, q - st * (.55 + 2.7 * u)), o = pos(b, k), n = pos(b, k + .01), l = Math.hypot(n[0] - o[0], n[1] - o[1]) || 1, h = (2.2 + 3.6 * sin(PI * min(1, u * .95 + .05))) * (j === 5 ? 0 : 1) * (1 + .22 * (j % 2 ? 1 : -1)); A.push([o[0] - (n[1] - o[1]) / l * h, o[1] + (n[0] - o[0]) / l * h]); B.push([o[0] + (n[1] - o[1]) / l * h, o[1] - (n[0] - o[0]) / l * h]); } // 단계별 불꼬리
         sm.push(A.concat(B.reverse()));
         fl.push([T(2, -4), T(-9, -w * 1.25), T(-31, 0), T(-9, w * 1.25), T(2, 4)]); fy.push([T(2, -2.5), T(-8, -w * .6), T(-20, 0), T(-8, w * .6), T(2, 2.5)]); ft.push([T(-40, 0), T(-50, -6.5), T(-37, -6.5), T(-28, 0), T(-37, 6.5), T(-50, 6.5)]);
         sh.push([T(-44, -1.6), T(20, -1.6), T(20, 1.6), T(-44, 1.6)]); tb.push([T(0, -4.6), T(13, -4.6), T(13, 4.6), T(0, 4.6)]); tl.push([T(9, -4.6), T(13, -4.6), T(13, 4.6), T(9, 4.6)]); hd.push([T(17, -6), T(34, 0), T(17, 6)]);
       }
-      batch(c, sm, WHITE, 2.6); batch(c, ft, WHITE, 2.4); batch(c, fl, FIRE, 2.8); batch(c, fy, LEMON, 0); batch(c, sh, WOOD3, 2); batch(c, tb, FLAG, 2.6); batch(c, tl, GOLD, 0); batch(c, hd, STEEL, 2.6);
-      if (t > 2.3) for (let i = 0; i < 8; i++) { const b = bolt(N - 1 - i * 2, e, N, Q), n = t - max(2.3, b.land + .3), h = 58 * outC(seg(n, 0, .5)), k = 1 - inC(seg(t, 2.65, 2.97)); if (n <= 0 || k <= 0) continue; const P = []; for (let j = 0; j < 9; j++) { const u = j / 8; P.push([b.x + sin(u * 5 + t * 2.4 + i) * 9 * u, b.y - 6 - h * u - 14 * (1 - k)]); } brush(c, P, u => (5.5 * (1 - u) + 1.5) * k, { col: '#D5DAE6', dry: 0, lw: 2.4 }); } // 여운: 가는 연기
-      const sp = []; for (let i = 0; i < N; i++) { const b = bolt(i, e, N, Q), n = t - b.land; if (n < 0 || n > .75) continue; for (let j = 0; j < (lv > 2 ? 1 : 2); j++) { const p = fly(b.x, b.y - 10, n, i * 7 + j * 3, 170, 250, 560); sp.push(starPts(p[0], min(p[1], b.y + 6), 8.5 * (1 - n / .75), 4, .4, i)); } } batch(c, sp, GOLD, 2);
+      batch(c, sm, lv === 1 ? WHITE : hot, 2.6); batch(c, ft, WHITE, 2.4); batch(c, fl, hot, 2.8); batch(c, fy, core, 0); batch(c, sh, WOOD3, 2); batch(c, tb, FLAG, 2.6); batch(c, tl, GOLD, 0); batch(c, hd, lv === 3 ? GOLD : STEEL, 2.6);
+      if (lv > 1 && !e.calm) {
+        const sp = [];
+        for (const [i, b] of S) {
+          const n = t - b.land, p = fly(b.x, b.y - 10, n, i * 7, 154, 230, 560);
+          sp.push(starPts(p[0], min(p[1], b.y + 6), 8 * (1 - n / .6), 4, .4, i));
+        }
+        batch(c, sp, hot, 2);
+      }
     }
   };
   const PUFF = LOBE.slice(0, 5);
@@ -489,7 +516,7 @@ const FX_JOSEON = (() => {
   }));
   { const gap = .12, sum = STROKES.reduce((a, s) => a + s.l + gap, 0); let q = 0; for (const s of STROKES) { s.a = .03 + q / sum * .42; q += s.l; s.b = .03 + q / sum * .42; q += gap; } }
   const cut = (P, k) => { const n = (P.length - 1) * k, i = Math.floor(n), o = P.slice(0, i + 1); if (n > i && i < P.length - 1) o.push([mix(P[i][0], P[i + 1][0], n - i), mix(P[i][1], P[i + 1][1], n - i)]); return o; };
-  const board = e => { const S = cl(field(e).y0 - 100, 96, 134); return { S, x: e.W * .5 - S * 1.05, y: 72 }; }; // 글자 자리: 싸움터 위쪽 하늘
+  const board = e => { const S = cl(field(e).y0 - 100, 96, 134) * .84; return { S, x: e.W * .5 - S * 1.05, y: 72 }; }; // 글자 자리: 싸움터 위쪽 하늘
   const END = 4.2;
   const sweep = (e, k, n = 64) => { const f = field(e), m = (f.x0 + f.x1) / 2, A = (f.x1 - f.x0) / 2 - 46, P = []; for (let i = 0; i < n; i++) { const v = 3 * k * i / (n - 1); P.push([m + A * cos(v * PI), mix(f.y0 + 14, f.y1 - 14, (v + .15 * sin(v * TAU)) / 3)]); } return P; }; // 싸움터를 굽이굽이 훑는 큰 먹 획
   // 염주 고리. from~to: 그릴 각도 범위(앞쪽 반, 뒤쪽 반을 나눠 그린다)
@@ -502,18 +529,18 @@ const FX_JOSEON = (() => {
   const samyeong = {
     id: 'samyeong', name: '얼음 글씨', owner: '사명대사', pre: .7, dur: 4.9,
     under(c, t, e) {
-      const lv = lvOf(e), f = field(e), melt = 1 - inC(seg(t, END, 4.5)), big = pick(e, [1, 1.3, 1.6]), [hx, hy] = e.caster;
+      const lv = lvOf(e), f = field(e), melt = 1 - inC(seg(t, END, 4.5)), big = .74 * (e.size || 1), [hx, hy] = e.caster;
       if (t < .8) { const g = life(t, 0, .8, .14, .16); beads(c, hx, hy - 26, 50 * g, 19 * g, 14 + 2 * lv, 6.5, t * (e.calm ? 1.5 : 5), false, 0, min(1, g)); }
       const k = seg(t, .44, .69); if (k > 0 && t < 1.05) { const z = 1 - inC(seg(t, .74, 1.05)); if (k > .02 && z > .04) brush(c, sweep(e, k), u => (15 + 3 * lv) * (.72 + .28 * sin(u * 13)) * z, { col: '#232B4A', shade: '#11162E', lite: '#6E7AA6', dry: 46, seed: 5, lw: 2.5, cap: 1 }); } // 땅을 가로지르는 검은 먹 획
       if (t <= .68 || t > 4.5) return;
       const pts = []; for (let r = 0; r < 3; r++) for (let i = 0; i < 4; i++) { const x = mix(f.x0, f.x1 - 10, (i + .5 + (r % 2 ? .18 : -.18)) / 4), y = mix(f.y0 + 18, f.y1 - 12, r / 2) + (R(i + r * 5) - .5) * 14, d = abs(x - (f.x0 + f.x1) / 2) / (f.x1 - f.x0), g = back(seg(t, .69 + d * .5, .95 + d * .5)) * melt; if (g > .03) pts.push([x, y, g, i + r * 4]); }
-      const rime = (s, w) => pts.map(([x, y, g, n]) => { const o = [], N = 18; for (let i = 0; i < N; i++) { const a = i / N * TAU, q = g * s * (i % 2 ? 1 : .74 + .1 * R(n * 7 + i)); o.push([x + cos(a) * w * (1 + .1 * (lv - 1)) * q, y + sin(a) * 27 * (1 + .1 * (lv - 1)) * q]); } return o; }); // 고르게 깔리는 서리
-      batch(c, rime(1, 104), SKY, 3.4); batch(c, rime(.7, 104), FOAM, 0);
+      const rime = (s, w) => pts.map(([x, y, g, n]) => { const o = [], N = 18; for (let i = 0; i < N; i++) { const a = i / N * TAU, q = g * s * (i % 2 ? 1 : .74 + .1 * R(n * 7 + i)); o.push([x + cos(a) * w * (1 + .1 * (lv - 1)) * q, y + sin(a) * 21 * (1 + .1 * (lv - 1)) * q]); } return o; }); // 고르게 깔리는 서리
+      const rw = pick(e, [66, 74, 82]); batch(c, rime(1, rw), SKY, 3.4); batch(c, rime(.7, rw), FOAM, 0);
       c.beginPath(); for (const [x, y, g, n] of pts) { const s = n % 2 ? 1 : -1, px = x + s * 34 * g, py = y + s * 4, r = 11 * g; for (let j = 0; j < 3; j++) { const a = j * PI / 3 + n; c.moveTo(px - cos(a) * r, py - sin(a) * r * .6); c.lineTo(px + cos(a) * r, py + sin(a) * r * .6); } } ink(c, 2.8, ICE); // 눈꽃 무늬
-      const cr = [], nc = pick(e, [5, 6, 7]); for (let i = 0; i < nc * 3; i++) { const w = i % 3, x = mix(f.x0 + 10, f.x1 - 40, ((i - w) / 3 + .5 + (w - 1) * .32 + (R(i + 11) - .5) * .3) / nc), y = mix(f.y0 + 10, f.y1 - 6, (w + .5 + (R(i + 31) - .5) * .7) / 3), d = abs(x - (f.x0 + f.x1) / 2) / (f.x1 - f.x0), g = back(seg(t, .72 + d * .5, .94 + d * .5)) * melt; if (g > .04) cr.push([x, y, (34 + 20 * R(i + 2)) * big * g, i]); } cr.sort((a, b) => a[1] - b[1]); for (const q of cr) crystal(c, ...q);
+      const cr = [], nc = pick(e, [3, 4, 5]); for (let i = 0; i < nc * 3; i++) { const w = i % 3, x = mix(f.x0 + 10, f.x1 - 40, ((i - w) / 3 + .5 + (w - 1) * .32 + (R(i + 11) - .5) * .3) / nc), y = mix(f.y0 + 10, f.y1 - 6, (w + .5 + (R(i + 31) - .5) * .7) / 3), d = abs(x - (f.x0 + f.x1) / 2) / (f.x1 - f.x0), g = back(seg(t, .72 + d * .5, .94 + d * .5)) * melt; if (g > .04) cr.push([x, y, (34 + 20 * R(i + 2)) * big * g, i]); } cr.sort((a, b) => a[1] - b[1]); for (const q of cr) crystal(c, ...q);
     },
     over(c, t, e) {
-      const lv = lvOf(e), b = board(e), S = b.S, bz = pick(e, [1, 1.2, 1.4]), z = t < .7 ? 1 : 1 + .16 * (1 - outC(seg(t, .7, .95))), gone = inC(seg(t, 1.5, 1.95)), cx = b.x + S * 1.05, cy = b.y + S * .5, M = p => [cx + (b.x + p[0] * S - cx) * z, cy + (b.y + p[1] * S - cy) * z], [hx, hy] = e.caster;
+      const lv = lvOf(e), b = board(e), S = b.S, bz = .85 * (e.size || 1), z = t < .7 ? 1 : 1 + .16 * (1 - outC(seg(t, .7, .95))), gone = inC(seg(t, 1.5, 1.95)), cx = b.x + S * 1.05, cy = b.y + S * .5, M = p => [cx + (b.x + p[0] * S - cx) * z, cy + (b.y + p[1] * S - cy) * z], [hx, hy] = e.caster;
       if (t < .8) { const g = life(t, 0, .8, .14, .16); beads(c, hx, hy - 26, 50 * g, 19 * g, 14 + 2 * lv, 6.5, t * (e.calm ? 1.5 : 5), true, 0, min(1, g)); } // 장수를 도는 염주
       if (t < 1.95) {
         const Q = []; let tip = null; for (const [i, s] of STROKES.entries()) { const k = seg(t, s.a, s.b); if (k <= .02) break; const P = cut(s.P, k).map(M); if (P.length < 2) continue; tip = P[P.length - 1]; const hw = S * .062 * (1 - gone * .96); Q.push([P, bone(P, u => hw * (1 + .42 * Math.exp(-u * 7) * (s.o ? .3 : 1) - .16 * sin(u * PI) + .22 * Math.exp(-(1 - u) * 7))), i, s]); }
@@ -525,13 +552,13 @@ const FX_JOSEON = (() => {
         const wb = e.calm ? 0 : .08 * sin(t * 40); if (t < .44 && tip) bigBrush(c, tip[0], tip[1], .42 + wb, 1.1 * bz * back(seg(t, 0, .1))); // 커다란 붓으로 하늘에 쓰고, 그대로 땅으로 내려와 휘두른다
         else if (t < .8) { const k = seg(t, .44, .69), P = sweep(e, max(k, .02), 8), p = P[7], u = seg(t, .4, .47); bigBrush(c, mix(b.x + S * 2, p[0], u), mix(cy, p[1], u) - 40 * inC(seg(t, .7, .8)), .5 * cos(k * 3 * PI) + wb, 1.35 * bz * (1 - inC(seg(t, .69, .8)))); }
       }
-      const sn = []; if (t > .7 && t < 2.7) for (let i = 0; i < 26; i++) { const q = seg(t, .72 + R(i) * .7, 1.7 + R(i) * .9); if (q <= 0 || q >= 1) continue; sn.push([cx + (R(i + 3) - .5) * S * 2.6 + 12 * sin(q * 8 + i), b.y + S * (.2 + .7 * R(i + 5)) + 130 * q * q, 6 * sin(q * PI) + 1]); } dots(c, sn, WHITE, 2.4); // 글자에서 떨어지는 눈
-      const k = seg(t, .7, .98); if (k > 0 && k < 1) { const l = []; for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, r0 = S * (.85 + .45 * outC(k)), r1 = r0 + S * .3 * (1 - k); l.push([[cx + cos(a - .05) * r0 * 1.35, cy + sin(a - .05) * r0 * .8], [cx + cos(a) * r1 * 1.35, cy + sin(a) * r1 * .8], [cx + cos(a + .05) * r0 * 1.35, cy + sin(a + .05) * r0 * .8]]); } batch(c, l, WHITE, 3); }
+      const sn = []; if (t > .7 && t < 2.7) for (let i = 0; i < 12; i++) { const q = seg(t, .72 + R(i) * .7, 1.7 + R(i) * .9); if (q <= 0 || q >= 1) continue; sn.push([cx + (R(i + 3) - .5) * S * 2.6 + 12 * sin(q * 8 + i), b.y + S * (.2 + .7 * R(i + 5)) + 130 * q * q, 6 * sin(q * PI) + 1]); } dots(c, sn, WHITE, 2.4); // 글자에서 떨어지는 눈
+      const k = seg(t, .7, .98); if (k > 0 && k < 1) { const l = []; for (let i = 0; i < pick(e, [0, 8, 8]); i++) { const a = (i + .5) / 8 * TAU, r0 = S * (.85 + .45 * outC(k)), r1 = r0 + S * .3 * (1 - k); l.push([[cx + cos(a - .05) * r0 * 1.35, cy + sin(a - .05) * r0 * .8], [cx + cos(a) * r1 * 1.35, cy + sin(a) * r1 * .8], [cx + cos(a + .05) * r0 * 1.35, cy + sin(a + .05) * r0 * .8]]); } batch(c, l, WHITE, 3); }
       if (t >= END) { // 땡! 염주 고리가 툭 끊어져 구슬이 흩어진다
-        const n = t - END, A = [], B = []; e.foes.slice(0, 16).forEach((f, j) => { for (let i = 0; i < 9; i++) { const p = fly(f.x + (R(i) - .5) * f.h * .7, f.y - f.h * (.2 + .7 * R(i + j)), n, i * 3 + j * 11, 330, 300, 760), s = (1 - inC(seg(n, .2, .68))) * (.75 + .6 * R(i + 2)) * (f.big ? 1.3 : 1); if (s > .02) (i % 2 ? A : B).push(spin(p[0], p[1], [[-9, 5], [-3, -10], [9, 2]], i * 2 + n * 8, s)); } });
-        for (let i = 0; i < 22 + lv * 8; i++) { const q = spread(e, i, 2), p = fly(q[0], q[1] - 10, n, i * 5 + 400, 130, 230 + 40 * lv, 760), s = (1 - inC(seg(n, .2, .66))) * .9 * mix(1, bz, .6); if (s > .02) (i % 2 ? A : B).push(spin(p[0], p[1], [[-9, 4], [0, -11], [9, 6]], i + n * 7, s)); }
+        const n = t - END, A = [], B = []; e.foes.slice(0, 16).forEach((f, j) => { for (let i = 0; i < 6; i++) { const p = fly(f.x + (R(i) - .5) * f.h * .7, f.y - f.h * (.2 + .7 * R(i + j)), n, i * 3 + j * 11, 330, 300, 760), s = (1 - inC(seg(n, .2, .68))) * (.75 + .6 * R(i + 2)) * (f.big ? 1.3 : 1); if (s > .02) (i % 2 ? A : B).push(spin(p[0], p[1], [[-9, 5], [-3, -10], [9, 2]], i * 2 + n * 8, s)); } });
+        for (let i = 0; i < 8 + lv * 4; i++) { const q = spread(e, i, 2), p = fly(q[0], q[1] - 10, n, i * 5 + 400, 130, 230 + 40 * lv, 760), s = (1 - inC(seg(n, .2, .66))) * .9 * mix(1, bz, .6); if (s > .02) (i % 2 ? A : B).push(spin(p[0], p[1], [[-9, 4], [0, -11], [9, 6]], i + n * 7, s)); }
         batch(c, A, FOAM, 2.8); batch(c, B, SKY, 2.8);
-        const w = life(t, END, 4.88, .09, .2), q = seg(t, END + .16, 4.86), y = b.y + S * .55, pop = back(seg(t, END - .02, END + .14)); if (q < 1) beads(c, cx, y, S * 1.25 * pop, S * .62 * pop, 18 + 4 * lv, 10, n * (e.calm ? .6 : 2.4), null, 120 * outC(q), 1 - inC(q)); if (w) word(c, '땡!', cx, y, 100 * w, GOLD, e.calm ? 0 : -.08 + .05 * sin(n * 30) * (1 - q));
+        const w = life(t, END, 4.88, .09, .2), q = seg(t, END + .16, 4.86), y = b.y + S * .55, pop = back(seg(t, END - .02, END + .14)); if (q < 1) beads(c, cx, y, S * 1.25 * pop, S * .62 * pop, 10 + 3 * lv, 8, n * (e.calm ? .6 : 2.4), null, 120 * outC(q), 1 - inC(q)); if (w) word(c, '땡!', cx, y, 78 * w, GOLD, e.calm ? 0 : -.08 + .05 * sin(n * 30) * (1 - q));
       }
     },
     // 적을 가두는 얼음 덩이. 얼음 너머로 적이 보인다
