@@ -80,7 +80,7 @@
   function story(s) { map = pick = true; ahead(s); MARCH.brief($('.cl-team'), s, { go: b => { bonus = b || 0; start(s, false); }, back: toMap }); }
   // again: 장수를 다시 고르지 않고 바로 싸운다. 자동사냥은 골라 둔 장수로 싸운다
   function start(s, a, again, sync = false) {
-    if (s !== id) $('.cl-team').textContent = ''; id = s; auto = a; if (a && live) keep = true; map = false; leave(); g = new CLASH.Fight(id, seed++, { ...GROWTH.own, team: GROWTH.team(id), hero: GROWTH.HERO.team(GROWTH.team(id)) }); pick = false; $('.cl-team').hidden = true; g.hand = true; g.food += bonus; if (again) bonus = 0; bot = CLASH.late('think'); ended = 0; after = []; warned = 0; rps = tip = null; pads().hidden = $('.cl-end').hidden = true; build(); bgm(); SOUND.mood(seen ? 1 : 0); size();
+    if (s !== id) $('.cl-team').textContent = ''; id = s; auto = a; if (a && live) keep = true; map = false; leave(); g = new CLASH.Fight(id, seed++, { ...GROWTH.own, team: GROWTH.team(id), hero: GROWTH.HERO.team(GROWTH.team(id)) }); pick = false; $('.cl-team').hidden = true; g.hand = true; g.food += bonus; if (again) bonus = 0; bot = CLASH.late('think', C.stages[id].hand[GROWTH.own.hard - 1]); ended = 0; after = []; warned = 0; rps = tip = null; pads().hidden = $('.cl-end').hidden = true; build(); bgm(); SOUND.mood(seen ? 1 : 0); size();
     if (V) prepare(sync || (!loading && V.id === id));
     if (live && !a && !again) { pick = true; REWARD.pick($('.cl-team'), id, () => start(id, keep, true), toMap); } else if (live && V && !loading) hint(); ui(); last = 0; if (live) uncover();
   }
