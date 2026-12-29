@@ -266,24 +266,47 @@ const FXH4 = (() => {
 
   const deok1 = {
     id: 'deok1', name: '철퇴 쿵', owner: '김덕령', pre: .55, dur: 1.7,
-    way(e) { const h = hero(e), A = at(e.from) || [h.x, h.y], B = at(e.target) || [h.x - 170, h.y]; return { A, B, h: h.h, f: u => bez([A[0], A[1] - h.h * .5], [mix(A[0], B[0], .52), min(A[1], B[1]) - h.h * 3.1], [B[0], B[1] - 26], u) }; },
-    under(c, t, e) {
-      const { A, B } = this.way(e), [x, y] = B, S = wide(e.lv), rx = e.rx || 86, ry = e.ry || 50, lv = lvOf(e.lv);
-      const j = seg(t, .1, .42); if (j > 0) dust(c, A[0], A[1] + 2, 58 * S, 22 * S, t - .1, .5, 9, 11 * S, 3); // 박차고 뛰어오른 자리
-      if (t < .58) { const g = life(t, .04, .58, .12, .06), k = seg(t, .1, .55); if (g > .03) { ring(c, x, y, rx * mix(1.35, .5, inC(k)) * g, ry * mix(1.35, .5, inC(k)) * g, 6, GOLD); c.save(); c.globalAlpha = .42; oval(c, x, y, rx * .55 * k, ry * .5 * k, INK); c.restore(); } return; }
-      const n = t - .55, fade = 1 - inC(seg(t, 1.36, 1.68)), g = back(seg(n, -.02, .1)) * fade;
-      if (n < .3) { c.save(); c.globalAlpha = .8 * (1 - n / .3); oval(c, x, y, rx * (.7 + .5 * outC(n / .3)), ry * (.7 + .5 * outC(n / .3)), LEMON); c.restore(); } cracks(c, x, y + 2, rx * 1.12, ry * 1.12, g, 12 + 2 * lv, 4, e.sea);
-      for (let i = 0; i < 2 + lv; i++) { const k = seg(n, i * .08, .46 + i * .09); if (k > 0) ring(c, x, y, rx * (.4 + 1.02 * outC(k)), ry * (.4 + 1.02 * outC(k)), 15 * S * (1 - k), [GOLD, DUST, TIGER][i % 3]); } slabs(c, x, y + 2, rx * .7, ry * .7, g, 11, 8, false);
+    // 철퇴 머리의 크기에 맞춰 궤도의 끝을 땅에 붙인다.
+    way(e) {
+      const h = hero(e), A = at(e.from) || [h.x, h.y], B = at(e.target) || [h.x - 170, h.y], r = 23 * (e.size || 1) * h.h / 82;
+      const top = min(A[1], B[1]) - h.h * (e.calm ? 1.6 : 3.1);
+      return { B, r, f: u => bez([A[0], A[1] - h.h * .5], [mix(A[0], B[0], .52), top], [B[0], B[1] - r], u) };
     },
+    // 내려칠 자리에 그림자를 드리우고 첫 타격에 고리 하나를 퍼뜨린다.
+    under(c, t, e) {
+      const [x, y] = this.way(e).B, S = e.size || 1, rx = e.rx || 86, ry = e.ry || 50, n = t - this.pre;
+      if (n < 0) {
+        const k = seg(t, .14, this.pre);
+        c.globalAlpha *= .42 * k;
+        oval(c, x, y, 48 * S, 16 * S, INK);
+        return;
+      }
+      if (n >= .39) return;
+      const k = n / .39, q = mix(e.calm ? .65 : .32, e.lv > 1 ? 1.06 : .85, outC(k));
+      ring(c, x, y, rx * q, ry * q, 10 * S * (1 - k), e.lv > 2 ? GOLD : TIGER);
+    },
+    // 두 철퇴를 함께 내리친 뒤 먼지를 흩고 기절한 적에게 별을 띄운다.
     over(c, t, e) {
-      const w = this.way(e), [x, y] = w.B, S = wide(e.lv), z = w.h / 82, lv = lvOf(e.lv), rx = e.rx || 86, ry = e.ry || 50, n = t - .55;
-      const u1 = io(seg(t, .1, .55)), l = io(seg(t, .34, .8)); if (t > .1 && u1 - l > .05) { const P = path(w.f, 30, l, u1); if (lv > 1) for (const d of lv > 2 ? [-1, 1] : [1]) brush(c, P.map((p, i) => [p[0] + d * 26 * S * z, p[1] + 10 * d]), u => (2 + 7 * u) * S * (1 - .5 * l), { col: GOLD, lite: LEMON, dry: 0, lw: 3 }); brush(c, P, u => (4 + 25 * u) * z * S ** .7 * (1 - .55 * l), { ...DK, dry: 30, seed: 2, band: 9, cap: .4 }); } // 뛰어올랐다 내리꽂히는 호랑이 줄무늬 획
-      if (t > .3 && t < 1) { const p = w.f(u1), d = 1 - inC(seg(n, .22, .42)), up = 30 * outC(seg(n, .08, .4)) * z; for (const s of [-1, 1]) mace(c, p[0] + s * 24 * z * S ** .5, p[1] + 2 + 6 * s - up, 24 * z * S ** .6 * d * back(seg(t, .3, .42)), -1.15 - .3 * s + (n < 0 ? .8 * (1 - u1) : 0)); } // 두 철퇴
-      if (n < 0) return; const fade = 1 - inC(seg(t, 1.36, 1.68)); slabs(c, x, y + 2, rx * .7, ry * .7, back(seg(n, 0, .12)) * fade, 11, 8, true); dust(c, x, y + 2, rx * 1.16, ry * 1.2, n, .82, 14 + 3 * lv, 15 * S, 5, e.sea ? [SKY, WHITE] : undefined);
-      const b = seg(n, -.01, .3); if (b < 1) { const r = 82 * S * z * back(min(1, b * 3.6)) * (1 - inC(b)); rays(c, x, y - 26, r * .82, r * 1.8, 13, .08, .4, WHITE, .74, 3); burst(c, x, y - 26, r, 10, .3, [TIGER, GOLD, WHITE], .82); }
-      rocks(c, x, y - 8, n, .95, 15 + 5 * lv, 330 * S ** .5, 560 * S ** .4, 1.05 * S ** .7, 7);
-      const k = life(n, .03, .66, .14, .22); if (k > .04) { const ty = y - (92 + 34 * outC(seg(n, .03, .4))) * z * S ** .6, s = .82 * z * S * k; if (n < .3) rays(c, x, ty, 62 * s, 104 * s, 12, .06, .2, LEMON, .9); tiger(c, x, ty, s, .75 + .35 * sin(min(PI, n * 7)), e.calm ? 0 : .05 * sin(n * 34) * (1 - seg(n, .1, .4))); } // 어흥
-      for (const f of e.foes || []) if (((f.x - x) / (rx * 1.15)) ** 2 + ((f.y - y) / (ry * 1.3)) ** 2 < 1) dizzy(c, f, e.calm ? .3 : t, life(n, .16, 1.12, .16, .2));
+      const { B: [x, y], r, f } = this.way(e), S = e.size || 1, n = t - this.pre;
+      const u = seg(t, .1, this.pre), tail = seg(t, .32, .7);
+      if (u - tail > .05 && !e.calm) {
+        const P = path(f, 22, tail, u);
+        brush(c, P, v => (3 + 13 * v) * S * (1 - tail), { ...DK, dry: 0, band: e.lv > 1 ? 6 : 0, cap: .4 });
+      }
+      if (t > .24 && n < .34) {
+        const p = f(u), k = seg(n, .08, .34), up = e.calm ? 0 : 24 * outC(k);
+        const scale = back(seg(t, .24, .4)) * (1 - io(k));
+        for (const d of [-1, 1]) mace(c, p[0] + d * r, p[1] - up, r * scale, -PI / 2 + d * .34 + .8 * (1 - u));
+      }
+      if (n < 0) return;
+      const q = e.lv > 1 ? .93 : .7;
+      dust(c, x, y + 2, (e.rx || 86) * q, (e.ry || 50) * q, n, .4, e.calm ? 3 : 3 + 2 * e.lv, 11 * S, 5, e.sea ? [SKY, WHITE] : undefined);
+      const k = life(n, .12, 1.1, .12, .2);
+      if (k > .04) for (const v of e.foes || []) {
+        if (!(v.e?.stun > 0) || ((v.x - x) / (e.rx || 86)) ** 2 + ((v.y - y) / (e.ry || 50)) ** 2 > 1.6) continue;
+        const a = e.calm ? 0 : sin(7 * n + v.x);
+        shape(c, starPts(v.x + 8 * a, v.y - v.h - 8, 10 * k, 5, .5, -PI / 2 + a * .4), GOLD, 2.5);
+      }
     }
   };
 

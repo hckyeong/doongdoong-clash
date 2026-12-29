@@ -274,13 +274,13 @@ const FX_JOSEON = (() => {
   const na = {
     id: 'na', name: '뚝딱! 거북선 변신', owner: '나대용', pre: .6, dur: 2.4,
     under(c, t, e) {
-      const lv = lvOf(e), z = pick(e, [1, 1.15, 1.32]); for (const s of docks(e)) for (let i = 0; i < 3; i++) { const q = seg(t, HIT[i], HIT[i] + .42); if (q > 0 && q < 1) ring(c, s.x, s.y - 4, s.h * (.55 + .5 * outC(q)) * z, s.h * (.24 + .24 * outC(q)) * z, (8 + 2 * lv) * (1 - q), i === 2 || lv > 2 ? GOLD : DUST); }
+      const lv = lvOf(e), z = .9 * (e.size || 1); for (const s of docks(e)) for (let i = lv > 1 ? 0 : 2; i < 3; i++) { const q = seg(t, HIT[i], HIT[i] + .42); if (q > 0 && q < 1) ring(c, s.x, s.y - 4, s.h * (.55 + .5 * outC(q)) * z, s.h * (.24 + .24 * outC(q)) * z, (4 + 3 * lv) * (1 - q), lv > 1 && (i === 2 || lv > 2) ? GOLD : DUST); }
     },
     over(c, t, e) {
-      const lv = lvOf(e), D = docks(e), many = D.length > 3, z = pick(e, [1, 1.2, 1.45]);
+      const lv = lvOf(e), D = docks(e), many = D.length > 3, z = .85 * (e.size || 1);   // 1단계는 망치와 작은 연기만, 2단계부터 설계도와 불꽃이 붙는다
       D.forEach((s, n) => {
         const { x, y, h } = s, m = p => p.map(q => [x + q[0] * h, y + q[1] * h]);
-        if (t < .66) { // 한지에 먹줄을 튕기고 붓으로 그린 설계도
+        if (t < .66 && lv > 1) { // 한지에 먹줄을 튕기고 붓으로 그린 설계도
           const g = seg(t, .06, .4), pop = back(seg(t, .02, .16)), out = 1 - seg(t, .56, .66), tw = e.calm ? 0 : sin(t * 90) * 8 * (1 - seg(t, .1, .4));
           c.save(); c.globalAlpha = .88 * min(1, pop) * out; c.beginPath(); poly(c, m([[-.86 * pop, .1], [.8 * pop, .06], [.8 * pop, -1.1], [-.86 * pop, -1.06]])); ink(c, 7); fill(c, PAPER); c.globalAlpha = out; c.beginPath(); poly(c, m([[-.86 * pop, .1], [.8 * pop, .06], [.8 * pop, -.02], [-.86 * pop, .02]])); fill(c, DUST2);
           c.beginPath(); for (const v of [-.02, -.38, -.75]) { c.moveTo(x - h * .98 * pop, y + v * h); c.quadraticCurveTo(x, y + v * h + tw, x + h * .94 * pop, y + v * h); } for (const u of [-.55, 0, .6]) { c.moveTo(x + u * h, y + h * .16 * pop); c.quadraticCurveTo(x + u * h + tw, y - h * .5, x + u * h, y - h * 1.18 * pop); } ink(c, 1.8, '#5B6484');
@@ -289,22 +289,23 @@ const FX_JOSEON = (() => {
           const u = outC(g) * (HULL.length - 1), j = min(HULL.length - 2, Math.floor(u)), p = m([[mix(HULL[j][0], HULL[j + 1][0], u - j), mix(HULL[j][1], HULL[j + 1][1], u - j)]])[0]; bigBrush(c, p[0], p[1], .5, h / 104 * .62 * pop * (1 - seg(t, .4, .5)));
         }
         // 사방에서 날아와 붙는 널빤지와 쇠못
-        const nP = many ? 6 : [10, 14, 20][lv - 1], wood = [], nail = [], tail = [];
+        const nP = lv < 2 ? 4 : many ? 6 : 12, wood = [], nail = [], tail = [];
         for (let i = 0; i < nP; i++) {
           const hit = HIT[i % 3] - .02, q = seg(t, hit - .32, hit); if (q <= 0 || q >= 1) continue; const a = -PI * (.02 + .96 * R(i * 3 + n * 17)), far = h * (1.75 + .5 * R(i + 5)), u = q * q, tx = x + (R(i + 8) - .5) * h * .8, ty = y - h * (.3 + .3 * R(i + 4)), px = mix(tx + cos(a) * far, tx, u), py = mix(ty + sin(a) * far, ty, u);
           if (i % 2) nail.push(spin(px, py, NAIL, a + PI / 2 + PI, h / 88)); else wood.push(spin(px, py, PLANK, (1 - q) * 7 + i, h / 92)); tail.push([[px + cos(a) * 20, py + sin(a) * 20 - 4], [px + cos(a) * (30 + 60 * q), py + sin(a) * (30 + 60 * q)], [px + cos(a) * 20, py + sin(a) * 20 + 4]]);
         }
         batch(c, tail, WHITE, 0); batch(c, wood, WOOD3, 3); batch(c, nail, lv > 2 ? GOLD : IRON, 3);
-        const q = seg(t, .62, .98); if (q > 0 && q < 1) { const u = q * q; dragon(c, mix(x - h * 1.9, x - h * .48, u), mix(y - h * 1.5, y - h * .55, u), h * .42, (1 - q) * -5, e.img.geobuk); }
-        for (let i = 0; i < 5; i++) { const g = life(t, .56 + i * .02, 1.2 + i * .03, .12, .2); if (g > 0) { const a = PI * (1.02 + i * .24), w = e.calm ? 0 : sin(t * 30 + i * 2) * 4; cloud(c, x + cos(a) * h * (.62 + .22 * seg(t, 1, 1.25)) * mix(1, z, .5) + w, y - h * .16 + sin(a) * h * .2, h * .24 * g * mix(1, z, .5), { col: '#FFF3D9', shade: '#E3BF86', line: WOOD, flip: i > 2 }); } } // 뚝딱뚝딱 먼지구름
-        for (let i = 0; i < 3; i++) { const b = seg(t, HIT[i], HIT[i] + .16); if (b > 0 && b < 1) { const l = []; for (let j = 0; j < 9; j++) { const a = -PI * j / 8, r0 = h * (.2 + .3 * b) * z, r1 = h * (.45 + .45 * outC(b)) * z; l.push([[x + cos(a - .07) * r0, y - h * .6 + sin(a - .07) * r0], [x + cos(a) * r1, y - h * .6 + sin(a) * r1], [x + cos(a + .07) * r0, y - h * .6 + sin(a + .07) * r0]]); } batch(c, l, i === 2 || lv > 1 ? GOLD : WHITE, 2.5); } }
-        const st = life(t, 1, 1.36, .08, .22) * z; if (st > 0) { shape(c, starPts(x + h * .1, y - h * .8, h * .62 * st, 4, .24, -PI / 2), GOLD, 4); shape(c, starPts(x + h * .1, y - h * .8, h * .34 * st, 4, .26, -PI / 2), LEMON, 0); } // 금빛 별
-        hammer(c, x, y, h, t, lv, D.length > 1 ? .8 : 1);
-        const ch = [], cs = [], cn = []; for (let i = 0; i < (many ? 9 : 12 + lv * 5); i++) { const t0 = HIT[i % 3], u = t - t0, k = 1 - seg(u, .4, .72); if (u < 0 || k <= 0) continue; const p = fly(x, y - h * .55, u, i * 5 + n * 31, 190 * z, 250 * z, 560); if (i % 4 === 3) cn.push(spin(p[0], min(p[1], y + 12), NAIL, i + u * 9, k * .5)); else (i % 2 ? ch : cs).push(spin(p[0], min(p[1], y + 12), [[-8, -3], [7, -4], [9, 3], [-6, 4]], i + u * 9, k * 1.1)); } batch(c, ch, WOOD3, 2.2); batch(c, cs, WOOD, 2.2); batch(c, cn, IRON2, 2.2); // 나무 부스러기와 못
-        for (let i = 0; i < 4; i++) { const u = seg(t, 1.3 + i * .16, 2 + i * .13); if (u > 0 && u < 1) cloud(c, x - h * (.72 + .75 * u), y - h * (.62 + .22 * u + .05 * sin(i * 3)), h * (.09 + .15 * u) * (1 - inC(u)), { flip: i % 2, shade: '#BFE3F2' }); } // 용머리 연기 한 줄
+        const q = seg(t, .62, .98); if (lv > 1 && q > 0 && q < 1) { const u = q * q; dragon(c, mix(x - h * 1.9, x - h * .48, u), mix(y - h * 1.5, y - h * .55, u), h * .42, (1 - q) * -5, e.img.geobuk); }
+        for (let i = lv > 1 ? 0 : 1; i < (lv > 1 ? 5 : 4); i++) { const g = life(t, .56 + i * .02, 1.2 + i * .03, .12, .2); if (g > 0) { const a = PI * (1.02 + i * .24), w = e.calm ? 0 : sin(t * 30 + i * 2) * 4; cloud(c, x + cos(a) * h * (.62 + .22 * seg(t, 1, 1.25)) * mix(1, z, .5) + w, y - h * .16 + sin(a) * h * .2, h * .24 * g * mix(1, z, .5), { col: '#FFF3D9', shade: '#E3BF86', line: WOOD, flip: i > 2 }); } } // 뚝딱뚝딱 먼지구름
+        for (let i = 0; i < 3; i++) { const b = seg(t, HIT[i], HIT[i] + .16); if (b > 0 && b < 1) { const k = h * z * (.2 + .06 * lv) * sin(PI * min(1, .3 + b * .7)); shape(c, starPts(x - h * .2, y - h * .56, k, 6, .5, i), lv > 1 ? GOLD : WHITE, 3); if (lv > 1) shape(c, starPts(x - h * .2, y - h * .56, k * .55, 6, .5, i), LEMON, 0); } }   // 망치가 닿는 자리의 불똥
+        const st = lv > 1 ? life(t, 1, 1.36, .08, .22) : 0; if (st > 0) { shape(c, starPts(x + h * .1, y - h * .8, h * .62 * st, 4, .24, -PI / 2), GOLD, 4); shape(c, starPts(x + h * .1, y - h * .8, h * .34 * st, 4, .26, -PI / 2), LEMON, 0); } // 금빛 별
+        if (lv < 3) hammer(c, x, y, h, t, lv, D.length > 1 ? .76 : .9);
+        const ch = [], cs = [], cn = []; for (let i = 0; i < (lv < 2 ? 6 : many ? 9 : 15); i++) { const t0 = HIT[i % 3], u = t - t0, k = 1 - seg(u, .4, .72); if (u < 0 || k <= 0) continue; const p = fly(x, y - h * .55, u, i * 5 + n * 31, 190 * z, 250 * z, 560); if (i % 4 === 3) cn.push(spin(p[0], min(p[1], y + 12), NAIL, i + u * 9, k * .5)); else (i % 2 ? ch : cs).push(spin(p[0], min(p[1], y + 12), [[-8, -3], [7, -4], [9, 3], [-6, 4]], i + u * 9, k * 1.1)); } batch(c, ch, WOOD3, 2.2); batch(c, cs, WOOD, 2.2); batch(c, cn, IRON2, 2.2); // 나무 부스러기와 못
+        for (let i = 0; i < (lv > 1 ? 4 : 2); i++) { const u = seg(t, 1.3 + i * .16, 2 + i * .13); if (u > 0 && u < 1) cloud(c, x - h * (.72 + .75 * u), y - h * (.62 + .22 * u + .05 * sin(i * 3)), h * (.09 + .15 * u) * (1 - inC(u)), { flip: i % 2, shade: '#BFE3F2' }); } // 용머리 연기 한 줄
       });
-      const w = D[0], wd = (s, a, b, dx, q) => { const g = life(t, a, b, .07, .1); if (g) word(c, s, cl(w.x + dx, 70, e.W - 70), max(92, w.y - w.h * 1.45), q * g, q > 45 ? GOLD : WHITE, dx * .002); };
-      wd('뚝', .6, .8, -112, 44); wd('딱', .8, 1, -84, 44); wd('뚝딱!', 1, 1.6, -118, 56);
+      if (lv > 2) { const n = D.length, X = D.reduce((a, s) => a + s.x, 0) / n, Y = D.reduce((a, s) => a + s.y, 0) / n; hammer(c, X, Y + 26, 104, t, 3, n > 1 ? 1.15 : 1); }   // 3단계는 아주 큰 금망치 하나가 배들을 한꺼번에 두드린다
+      const w = D[0], big = .8 * (e.size || 1), wd = (s, a, b, dx, q) => { const g = life(t, a, b, .07, .1); if (g) word(c, s, cl(w.x + dx, 70, e.W - 70), max(92, w.y - w.h * 1.45), q * g, q > 45 ? GOLD : WHITE, dx * .002); };
+      wd('뚝', .6, .8, -112, 44 * big); wd('딱', .8, 1, -84, 44 * big); wd('뚝딱!', 1, 1.6, -118, 56 * big);
     },
     // 변신이 유지되는 동안: 발밑의 금빛 남은 시간 고리와 반짝임
     hold(c, x, y, h, t, left) {

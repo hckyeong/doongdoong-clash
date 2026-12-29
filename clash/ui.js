@@ -134,6 +134,9 @@
   function show(e) {
     if (auto && e.k === 'unitup') V.told({ id: CLASHVIEW.model({ id: C.stages[id].cards[1], lv: e.lv, d: C.units[C.stages[id].cards[1]] }), s: `병사 모두 ${e.lv}단계!`, t: g.t });
     else if (e.k === 'duel') duel(e);
+    else if (e.k === 'echo') say('rank_echo', { x: pan(e.x), v: 0.8 });
+    else if (e.k === 'finish') say(e.h + '_end', { x: pan(e.x) });
+    else if (e.k === 'breath') say(e.e.id === 'goldgeo' ? 'gold_breath' : 'geo_breath', { x: pan(e.e.x), v: 0.7 });
     else if (e.k === 'cast') {
       const u = e.e, s = SK[e.c.h], x = pan(u.x), lv = e.c.lv, play = () => say(e.c.h, { x, lv }); if (!e.c.duel) { say('cast', { x, v: e.c.ult ? 0.9 : 0.6 }); play(); return; }
       scene(FXH.cutin, FXH.cutin.ult, { hero: u.id, who: u.hero.name, name: s.name, ult: true, lv, form: u.lv, img: face(u.id, u.lv) }); say('ult'); after.push([V.T + 1.5, play]);

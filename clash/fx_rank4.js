@@ -48,16 +48,48 @@ Object.assign(FXRANK, (() => {
       const A = [PINK, PINK3, WHITE], B = [PINK2, PINK, WHITE], C = [WHITE, PINK, PINK2]; for (const a of [-1.36, 1.36]) petal(c, 230, 262, 214, 46, a, [HERB, HERB2, HERB3], 5); for (const a of [-1.08, 1.08, -.72, .72, -.36, .36, 0]) petal(c, 230, 258, 232 - 12 * abs(a), 62, a, A, 5.5); for (const a of [-.92, .92, -.54, .54, -.18, .18]) petal(c, 230, 266, 188 - 10 * abs(a), 56, a, B, 5); for (const a of [-1.2, 1.2, -.7, .7, 0]) petal(c, 230, 274, 134, 50, a, C, 4.5);
       oval(c, 230, 262, 56, 20, GOLD, 5); dots(c, [[200, 260, 6], [220, 266, 6], [240, 258, 6], [260, 264, 6]], AMBER, 0); pt(c, 'M150 268 C190 290 270 290 310 268 C300 298 160 298 150 268 Z', HERB, 4.5);
     }, 1.5),
-    // 구름을 뚫고 내려오는 호랑이 앞발
-    paw: () => sprite('r4paw', 330, 420, c => {
-      pt(c, 'M104 20 L226 20 C230 130 232 200 252 252 C286 268 308 300 306 338 C304 388 244 408 165 408 C86 408 26 388 24 338 C22 300 44 268 78 252 C98 200 100 130 104 20 Z', TIGER, 6); pt(c, 'M196 20 L223 20 C227 130 229 202 249 254 C284 270 304 302 302 338 C300 378 262 396 214 402 C262 350 236 290 214 240 C200 180 198 100 196 20 Z', '#D8701E', 0); pt(c, 'M112 24 L132 24 C130 120 124 200 104 256 C84 270 64 280 52 306 C46 280 66 264 82 256 C104 200 108 120 112 24 Z', TIGER3, 0);
-      pt(c, 'M103 62 L160 80 L102 96 Z M229 62 L172 80 L230 96 Z M102 122 L158 142 L99 158 Z M231 122 L174 142 L233 158 Z M96 186 L154 206 L86 224 Z M235 186 L178 206 L245 224 Z M66 262 L118 268 L48 292 Z M264 262 L212 268 L282 292 Z', INK, 0);
-      for (const [x, y] of [[62, 384], [128, 402], [202, 402], [268, 384]]) pt(c, `M${x - 15} ${y - 14} C${x - 13} ${y + 8} ${x - 5} ${y + 14} ${x} ${y + 17} C${x + 5} ${y + 14} ${x + 13} ${y + 8} ${x + 15} ${y - 14} Z`, WHITE, 4);
-      for (const [x, y, r] of [[62, 344, 42], [268, 344, 42], [128, 360, 44], [202, 360, 44]]) { oval(c, x, y, r, r * .92, CREAM, 5.5); oval(c, x + 6, y + 9, r * .8, r * .7, '#F6DDBC'); oval(c, x - 4, y - 2, r * .8, r * .72, CREAM); ln(c, `M${x - 11} ${y + 8} L${x - 11} ${y + 27} M${x + 11} ${y + 8} L${x + 11} ${y + 27}`, INK, 5); }
-      cloud(c, 146, 44, 56, { shade: TIGER3, line: TIGER }); cloud(c, 236, 40, 34, { shade: TIGER3, line: TIGER, flip: true });
+    // 단청 구름을 두르고 금빛 발톱을 내민 호랑이 앞발을 한 번 그린다.
+    paw: () => sprite('r4paw', 400, 620, c => {
+      // 맨 아래 전열을 때릴 때도 다리가 화면 위까지 이어진다.
+      c.translate(0, 160);
+      const leg = 'M127 -170 H273 V0 Q268 151 293 254 C381 302 357 399 200 405 C43 399 19 302 107 254 Q132 151 127 0 Z';
+      ln(c, leg, GOLD, 22, 4);
+      pt(c, leg, TIGER, 6);
+      pt(c, 'M243 -160 H270 V0 Q266 150 290 255 Q348 286 337 336 Q309 304 260 280 Q240 178 243 0 Z', '#D8701E', 0);
+      pt(c, 'M132 -160 H154 V0 Q157 146 131 254 L89 279 L111 254 Q136 139 132 0 Z', TIGER3, 0);
+      // 양옆의 줄무늬와 구름을 거울처럼 마주 보게 그린다.
+      two(c, 200, () => {
+        pt(c, 'M127 -113 L185 -91 L127 -80 Z M127 -43 Q153 -32 195 -17 Q167 -8 127 -11 Z', INK, 0);
+        pt(c, 'M129 32 Q154 54 191 57 Q160 71 126 66 Z M125 96 L181 121 Q150 118 124 130 Z M106 253 Q142 272 175 264 Q152 288 78 287 Z', INK, 0);
+        cloud(c, 100, 171, 45, { col: BLUE, shade: NAVY, line: SKY, flip: true });
+        cloud(c, 129, 203, 37, { col: FLAG, shade: WINE, line: GOLD, flip: true });
+        cloud(c, 75, 223, 33, { col: CREAM, shade: GOLD, line: FIRE, flip: true });
+      });
+      cloud(c, 194, 205, 43, { col: GOLD, shade: AMBER, line: INK });
+      for (const [x, y, r] of [[93, 341, 41], [307, 341, 41], [162, 357, 45], [238, 357, 45]]) {
+        oval(c, x, y, r + 6, r + 6, GOLD, 3);
+        oval(c, x, y, r, r, '#F1C88B', 5);
+        oval(c, x, y - 6, r - 2, r - 7, CREAM);
+        c.save(); c.translate(x, y); c.scale(x < 200 ? 1 : -1, 1);
+        pt(c, 'M-20 22 Q-3 7 17 23 Q9 64 -23 88 Q-13 58 -20 22 Z', GOLD, 5);
+        pt(c, 'M-17 23 Q-10 17 0 20 Q1 42 -16 73 Q-10 48 -17 23', LEMON, 0);
+        pt(c, 'M14 25 Q10 54 -17 78 Q2 50 5 23', AMBER, 0);
+        c.restore();
+      }
     }, 1.5),
-    // 땅에 남은 발자국
-    print: () => sprite('r4print', 240, 170, c => { const P = [[120, 112, 62, 42], [40, 74, 24, 21], [92, 40, 25, 23], [150, 40, 25, 23], [202, 74, 24, 21]]; for (const [x, y, a, b] of P) oval(c, x, y, a, b, '#6B3A1E', 5); for (const [x, y, a, b] of P) oval(c, x, y + 3, a * .84, b * .8, FIRE); for (const [x, y, a, b] of P) oval(c, x, y + 6, a * .56, b * .5, GOLD); for (const [x, y, a, b] of P) oval(c, x, y + 8, a * .28, b * .24, LEMON); }),
+    // 같은 발바닥 모양으로 내리치기 전 그림자와 찍고 난 금빛 자국을 만든다.
+    print: dark => sprite(dark ? 'r4pawShadow' : 'r4print', 320, 216, c => {
+      const pad = 'M160 117 C126 117 122 80 89 83 C49 87 62 18 101 17 Q117 15 132 20 Q160 0 188 20 Q203 15 219 17 C258 18 271 87 231 83 C198 80 194 117 160 117 Z';
+      pt(c, pad, dark ? INK : GOLD, 5);
+      if (!dark) ln(c, pad, LEMON, 5);
+      for (const [x, y, rot] of [[46, 121, -.44], [119, 152, -.15], [201, 152, .15], [274, 121, .44]]) {
+        c.save(); c.translate(x, y); c.rotate(rot);
+        pt(c, 'M0 -35 C-39 -35 -34 39 0 39 C34 39 39 -35 0 -35 Z', dark ? INK : GOLD, 5);
+        pt(c, 'M-8 46 Q-5 59 0 60 Q6 58 9 46 Z', dark ? INK : LEMON, 3);
+        if (!dark) ln(c, 'M-10 -26 Q-29 -10 -14 16', LEMON, 7);
+        c.restore();
+      }
+    }),
     // 불쑥 솟는 돌기둥
     spire: () => sprite('r4spire', 74, 96, c => { pt(c, 'M8 90 L16 44 L30 8 L46 26 L58 52 L66 90 Z', '#A79A8C', 4.5); pt(c, 'M8 90 L16 44 L30 8 L34 46 L26 90 Z', '#D6CBBB', 0); pt(c, 'M46 26 L58 52 L66 90 L44 90 Z', '#756A62', 0); ln(c, 'M36 92 L42 72 L36 58 L44 40', FIRE, 5); ln(c, 'M37 88 L42 72 L38 60', LEMON, 2); }),
     // 민화 호랑이 얼굴: 동그란 노란 눈, 바람 갈기
@@ -157,22 +189,89 @@ Object.assign(FXRANK, (() => {
   };
 
   // ═════════════════════════ 김덕령
-  // 불이 비치는 갈라진 틈
-  function magma(c, x, y, rx, ry, g, n, sd) { if (g < .04) return; const L = [], M = []; for (let i = 0; i < n; i++) { const a = (i + .3 + .3 * R(sd + i)) / n * TAU, C = cos(a), S = sin(a), q = (.8 + .34 * R(sd + i + 5)) * g, X = [], Y = [], U = [], V = []; for (let j = 0; j <= 6; j++) { const u = .12 + .88 * j / 6, z = (j % 2 ? 1 : -1) * .06 * (j && j < 6 ? 1 : 0), h = 9 * (1 - j / 6) ** .7 + (j < 6 ? 1.5 : 0), px = x + (C * u - S * z) * rx * q, py = y + (S * u + C * z) * ry * q; X.push([px - S * h, py + C * h * .62]); Y.push([px + S * h, py - C * h * .62]); U.push([px - S * h * .42, py + C * h * .26]); V.push([px + S * h * .42, py - C * h * .26]); } L.push(X.concat(Y.reverse())); M.push(U.concat(V.reverse())); } batch(c, L, FIRE, 3.4); batch(c, M, LEMON, 0); }
+  // 돌기둥 밑을 따라 들쭉날쭉 이어지는 불빛을 그린다.
+  function magma(c, x, y, rx, ry, g) {
+    c.beginPath();
+    for (let i = 0; i < 48; i++) {
+      const a = i * TAU / 48, q = i % 2 ? .83 + .19 * R(i) : 1 + .2 * R(i);
+      const X = x + rx * q * cos(a), Y = y + ry * q * sin(a);
+      if (i) c.lineTo(X, Y); else c.moveTo(X, Y);
+    }
+    c.closePath(); ink(c, 21 * g); ink(c, 15 * g, FIRE); ink(c, 6 * g, LEMON);
+  }
   const deok1 = {
+    // 두 번째 타격에 돌기둥을 세우고 마지막 타격에 그림자를 발자국으로 바꾼다.
     under(c, t, e) {
-      if (t < .53) return; const [x, y] = e.target || [450, 356], rx = e.rx || 110, ry = e.ry || 74, n = t - .55, g = back(seg(n, 0, .16)) * (1 - inC(seg(t, 1.42, 1.69))), N = e.lv > 2 ? 11 : 9;
-      glow(c, x, y + 4, rx * 1.12 * g, ry * 1.12 * g, FIRE, .3 * (e.calm ? 1 : .85 + .15 * sin(t * 18))); magma(c, x, y + 3, rx * 1.36, ry * 1.36, g, N, 14);
-      if (e.lv > 2) put(c, A('print'), x, y + 6, rx / 116 * g, ry / 88 * g);
-      const Q = []; for (let i = 0; i < N; i++) { const a = (i + .3 + .3 * R(14 + i)) / N * TAU; Q.push([x + cos(a) * rx * 1.16, y + sin(a) * ry * 1.16, i]); } Q.sort((a, b) => a[1] - b[1]); for (const [X, Y, i] of Q) { const s = back(seg(n, .05 + .012 * i, .24 + .012 * i)) * (1 - inC(seg(t, 1.38, 1.66))) * (.66 + .4 * R(i)); put(c, A('spire'), X, Y + 5, s * (i % 2 ? -1 : 1), s, cos((i + .5) / N * TAU) * .32, 1, .5, .95); }
+      const { echo, end, dur } = e.step;
+      if (t < echo) return;
+      const [x, y] = e.target, { rx, ry } = e, n = t - echo, d = t - end, last = e.lv === 3;
+      const fade = 1 - io(last ? seg(d, -.26, -.04) : seg(t, dur[1] - .36, dur[1]));
+      if (fade > 0) {
+        const g = (.48 + .52 * outC(seg(n, 0, .1))) * fade, count = last ? 12 : 10;
+        glow(c, x, y, rx, ry, FIRE, .4 * g);
+        magma(c, x, y, rx, ry, g);
+        for (let i = 0; i < count; i++) {
+          const a = i * TAU / count - PI / 2, X = cos(a), Y = sin(a);
+          const u = seg(n - i * .015, 0, .12), h = (e.calm ? io(u) : back(u)) * fade;
+          if (h <= 0) continue;
+          const z = (.92 + .28 * R(i)) * (last ? .86 : .78);
+          put(c, A('spire'), x + X * rx, y + Y * ry + 4, (X < 0 ? -1 : 1) * z * .84, h * z * (1 - .4 * max(0, Y)), X * .32, fade, .5, .94);
+        }
+      }
+      if (!last || d < -.4) return;
+      const alpha = io(seg(d, -.4, -.12)) * (1 - io(seg(t, dur[2] - .38, dur[2])));
+      const scale = d < 0 && !e.calm ? .65 + .35 * outC(seg(d, -.4, 0)) : 1;
+      put(c, ART.print(d < 0), x, y, scale * rx / 135, scale * ry / 99, 0, alpha * (d < 0 ? .88 : .96));
+      if (d < 0 || d >= .55) return;
+      const k = d / .55, q = 1 + (e.calm ? .23 : .72) * outC(k);
+      c.save(); c.globalAlpha *= 1 - io(seg(k, .66, 1));
+      ring(c, x, y, rx * q, ry * q, 19 * (1 - k), GOLD);
+      ring(c, x, y, rx * (q - .25), ry * (q - .25), 10 * (1 - k), LEMON);
+      c.restore();
     },
+    // 호랑이 얼굴이 비친 뒤 앞발이 내려찍고 곧바로 걷혀 기절한 적을 드러낸다.
     over(c, t, e) {
-      const [x, y] = e.target || [450, 356], n = t - .55, rx = e.rx || 110;
-      if (n > 0 && n < .6) { const L = [], M = []; for (let i = 0; i < 16; i++) { const a = R(i + 70) * TAU, v = 210 + 150 * R(i + 71), X = x + cos(a) * v * n * 1.1, Y = y - 14 + sin(a) * v * .4 * n - (330 + 220 * R(i + 72)) * n + 900 * n * n, r = 8 * (1 - n / .6) + 1; L.push(starPts(X, Y, r, 4, .5, i + t * 9)); } batch(c, L, GOLD, 2.6); } // 불티
-      if (e.lv < 3) return; const d = inC(seg(t, .3, .55)), up = io(seg(t, .82, 1.06)), a = seg(t, .26, .36) * (1 - seg(up, .7, 1)); if (a <= 0) return; const sq = n > 0 ? .16 * Math.exp(-n * 14) * cos(n * 38) : -.06 * d, s = rx / 124 * .74;
-      if (n < 0) { const L = []; for (let i = 0; i < 6; i++) { const X = x + (i - 2.5) * 46 * s, Y = mix(-60, y - 60, d); L.push([[X - 5, Y - 90], [X, Y - 260 - 70 * R(i)], [X + 5, Y - 90]]); } batch(c, L, WHITE, 3); }
-      put(c, A('paw'), x, mix(-40, y + 26, d) - 270 * up, s * (1 + sq), s * (1 - sq), 0, a, .5, .96); // 커다란 앞발이 쿵
-      if (n > 0 && n < .4) for (let i = 0; i < 8; i++) { const k = n / .4, b = (i + .5) / 8 * PI; put(c, A('dust'), x + cos(b) * rx * (.7 + .8 * outC(k)), y + 10 + sin(b) * 40 * (.6 + .7 * k), .6 * sin(PI * min(1, .3 + k * .7)) * (i % 2 ? 1 : -1), .6 * sin(PI * min(1, .3 + k * .7))); }
+      const { echo, end, dur } = e.step;
+      if (t < echo) return;
+      const [x, y] = e.target, { rx, ry } = e, n = t - echo, d = t - end;
+      if (n < .45 && !e.calm) {
+        const sparks = [];
+        for (let i = 0; i < 14; i++) {
+          const k = seg(n - i * .012, 0, .28), a = i * TAU / 14 - PI / 2;
+          if (k > 0 && k < 1) sparks.push(starPts(x + cos(a) * rx * (1 + .32 * k), y + sin(a) * ry - (70 + 65 * R(i)) * outC(k), 9 * sin(k * PI), 4, .42, k));
+        }
+        batch(c, sparks, GOLD, 2);
+      }
+      if (e.lv < 3 || d < -.4) return;
+      if (d < .12) {
+        const a = life(d, -.4, .12, .16, .24);
+        stamp(c, A('tiger'), x + (x > 480 ? -1 : 1) * 195, max(143, y - 187), .74, 0, .75 * a);
+      }
+      if (d > -.28 && d < .4) {
+        const down = seg(d, -.28, 0), up = io(seg(d, .13, .4));
+        const squash = e.calm || d < 0 ? 0 : .1 * sin(PI * seg(d, 0, .14));
+        const height = e.calm ? 60 : y + 86, lift = height * (1 - down * down + up);
+        put(c, A('paw'), x, min(530, y + .74 * ry) - lift, 1.04 + squash, 1.04 - squash, 0, seg(d, -.28, -.14) * (1 - up), .5, .98);
+      }
+      // 바위는 앞발 가장자리에서 튀어 올랐다가 땅에 닿으며 사라진다.
+      if (d >= 0 && d < .64 && !e.calm) {
+        for (let i = 0; i < 12; i++) {
+          const k = seg(d, 0, .42 + .22 * R(i)), a = i * 2.4, z = (.52 + .55 * R(i + 12)) * (1 - inC(k));
+          if (z < .1) continue;
+          const X = x + (i % 2 ? -1 : 1) * (rx * (.89 + .21 * cos(a)) + (60 + R(i + 4) * 100) * k);
+          const Y = y + sin(a) * ry * (.68 + .44 * k) - (320 + 300 * R(i + 2)) * k * (1 - k);
+          shape(c, spin(X, Y, [[-17, 1], [-8, -15], [7, -14], [16, -4], [10, 11], [-10, 13]], a + 6 * k, z), STONE2, 3 * z);
+          shape(c, spin(X, Y, [[-16, 1], [-8, -15], [7, -14], [2, -3]], a + 6 * k, z), STONE3, 0);
+        }
+      }
+      if (d > .22) for (const v of e.foes) {
+        if (!(v.e.stun > 0) || ((v.x - x) / rx) ** 2 + ((v.y - y) / ry) ** 2 > 1.6) continue;
+        const a = e.calm ? 0 : d * 6, g = life(t, end + .22, dur[2], .13, .18);
+        for (let i = 0; i < 3; i++) {
+          const b = a + i * TAU / 3;
+          shape(c, starPts(v.x + 19 * cos(b), v.y - v.h - 8 + 7 * sin(b), 9 * g, 5, .5, b), GOLD, 2.2 * g);
+        }
+      }
     }
   };
   const deok = {

@@ -11,27 +11,66 @@ Object.assign(FXRANK, (() => {
     c.fillStyle = color; c.fill(p);
   }
 
-  // 붉은 옷자락처럼 세 갈래로 휘날리는 주작의 꼬리와 금빛 날개깃을 그린다.
-  function phoenix(c) {
-    c.translate(91, 64);
-    motif(c, 'M-41 3 Q-55 -34 -13 -56 Q-18 -42 -23 -37 L3 -44 Q-6 -15 -41 3', WINE);
-    motif(c, 'M-20 7 C37 27 53 -36 121 -19 Q88 -14 83 -1 Q122 -12 150 -1 C101 -3 95 44 19 27 Q44 50 91 41 Q48 69 -19 31Z', RED);
-    motif(c, 'M-6 14 C50 27 57 -22 104 -19 C74 -14 52 20 36 20 Q95 21 109 6 Q79 37 -6 14', GOLD, 0);
-    motif(c, 'M-63 -4 Q-69 -24 -39 -35 L-45 -25 Q-21 -34 -9 -26 Q-32 -21 -48 -5', FIRE);
-    motif(c, 'M-65 -6 L-85 8 L-56 5', GOLD);
-    motif(c, 'M-69 0 Q-60 -25 -38 -8 Q-22 5 8 10 L22 21 L5 23 L21 34 Q-21 42 -41 16 Q-51 2 -69 0', RED);
-    motif(c, 'M-60 0 Q-44 1 -35 9 L-39 10 Q-28 24 -11 28 Q-32 26 -43 12 Q-48 4 -60 0', LEMON, 0);
-    oval(c, -53, -5, 6, 5, WHITE, 2); oval(c, -55, -5, 3, 3, INK);
-    motif(c, 'M-34 9 C-21 -34 19 -19 54 -57 Q51 -40 42 -31 L69 -45 Q64 -26 49 -17 L77 -25 Q55 9 12 12 Q-16 30 -34 9', FIRE);
-    motif(c, 'M-29 6 Q-17 -15 10 -13 Q32 -17 44 -27 L27 -7 L55 -12 Q33 6 6 5 Q-15 23 -29 6', GOLD, 0);
-    motif(c, 'M-32 9 Q-25 -8 -3 -7 L-9 0 L15 -3 Q-13 23 -32 9', RED, 2);
-    oval(c, -18, 5, 6, 3, LEMON, 0, -.4);
+  // 머리깃과 날개 바깥에 금테를 두른다.
+  function gilt(c, d, color) {
+    const p = new Path2D(d);
+    c.strokeStyle = INK; c.lineWidth = 15; c.stroke(p);
+    c.strokeStyle = GOLD; c.lineWidth = 8; c.stroke(p);
+    c.fillStyle = color; c.fill(p);
   }
 
-  // 말발굽 자리에 남는 불꽃을 그린다.
+  // 다섯 빛깔 꼬리깃과 먼 쪽 날개, 부리와 볏을 한 장에 그린다.
+  function phoenix(c) {
+    c.translate(144, 210);
+    const colors = [INK, BLUE, WHITE, GOLD, RED];
+    for (let i = 0; i < colors.length; i++) {
+      c.save(); c.translate(30, 0); c.rotate(.31 - i * .18); c.scale(1 - .08 * Math.abs(i - 2), 1);
+      motif(c, 'M0 0 C112 34 151 -68 293 -18 C171 -35 136 72 0 17Z', colors[i], 4);
+      motif(c, 'M41 17 Q103 19 152 -9 Q107 26 41 17', i === 2 || i === 3 ? FIRE : GOLD, 0);
+      oval(c, 198, -16, 20, 7, GOLD, 2, -.21); oval(c, 198, -16, 11, 4, i === 3 ? RED : NAVY, 0, -.21);
+      c.restore();
+    }
+    gilt(c, 'M-34 -7 C-26 -129 94 -100 155 -195 Q153 -153 116 -123 L189 -164 Q174 -117 133 -103 L190 -117 Q171 -81 131 -71 L175 -74 Q107 -17 58 -12 L87 -2 Q36 22 -34 -7Z', WINE);
+    motif(c, 'M-25 -14 Q-14 -83 60 -98 L111 -131 L73 -85 L138 -111 L87 -67 L139 -79 Q109 -56 74 -48 L101 -47 Q50 -13 -25 -14', FIRE, 0);
+    motif(c, 'M-19 -11 Q-9 -66 62 -82 L34 -51 L83 -64 L49 -40 L73 -38 Q18 -2 -19 -11', GOLD, 0);
+    motif(c, 'M-18 -8 Q-4 -53 32 -52 L17 -34 L51 -38 Q32 -16 -18 -8', RED, 3);
+    gilt(c, 'M-99 -31 C-113 -86 -61 -66 -21 -105 L-42 -70 L-1 -79 Q-16 -51 -58 -45 L-30 -40 L-79 -18Z', RED);
+    motif(c, 'M-94 -35 Q-95 -56 -53 -66 L-71 -49 L-44 -54 L-81 -32', LEMON, 0);
+    motif(c, 'M-102 -32 Q-133 -31 -134 1 Q-111 -11 -85 -9Z', GOLD, 4);
+    gilt(c, 'M-111 -20 Q-94 -67 -55 -37 C-26 -9 16 -40 77 -7 L105 -7 L73 12 L97 21 Q-12 62 -58 10 Q-78 -16 -111 -20Z', RED);
+    motif(c, 'M-93 -17 Q-56 -24 -35 1 Q-11 22 52 18 Q-22 49 -59 2 Q-69 -11 -93 -17', LEMON, 0);
+    motif(c, 'M-101 -34 L-65 -39 Q-82 -6 -101 -34Z', WHITE, 3);
+    oval(c, -88, -29, 6, 6, INK); oval(c, -90, -31, 2, 2, WHITE);
+    motif(c, 'M-72 -15 L-46 -24 L-58 -13 L-36 -13 L-52 -5Z', GOLD, 0);
+  }
+
+  // 가까운 날개는 어깨를 축으로 움직여 아래쪽 깃으로 땅을 쓴다.
+  function sweepWing(c) {
+    c.translate(110, 32);
+    gilt(c, 'M-25 5 Q-9 -32 43 -11 Q86 18 174 3 Q136 36 98 39 L162 51 Q123 75 80 70 L131 91 Q89 110 35 92 L78 126 Q25 132 -11 109 L9 139 Q-51 132 -90 108 Q-27 96 -25 5Z', WINE);
+    motif(c, 'M-21 10 Q6 -21 60 5 L136 16 L73 29 L125 53 L51 52 L96 86 L11 72 L44 111 L-29 89 L-15 121 L-71 108 Q-21 87 -21 10', FIRE, 0);
+    motif(c, 'M-19 9 Q3 -14 38 3 L85 21 L42 25 L76 46 L22 43 L52 71 L-1 59 L9 91 L-40 87 Q-19 56 -19 9', GOLD, 0);
+    motif(c, 'M-23 7 Q-1 -23 50 13 L21 15 L47 35 L4 30 L20 54 L-13 44 L-19 62 Q-35 33 -23 7Z', RED);
+    oval(c, -5, 12, 14, 10, GOLD, 2); oval(c, -5, 12, 7, 5, BLUE);
+  }
+
+  // 세 겹의 불꽃을 발굽과 불기둥에 함께 쓴다.
+  function hoofFire(c) {
+    motif(c, 'M30 97 Q-4 94 7 49 L17 66 C10 36 39 28 32 4 Q55 27 39 62 L55 44 Q63 89 30 97Z', RED);
+    motif(c, 'M29 94 Q6 87 11 64 L23 76 Q18 61 36 31 L33 68 L48 60 Q49 88 29 94', GOLD, 0);
+    motif(c, 'M30 93 Q17 88 25 76 L29 80 L36 66 Q42 88 30 93', LEMON, 0);
+  }
+
+  // 불길 사이로 보이는 편자에 못 자국을 새긴다.
   function hoof(c) {
-    motif(c, 'M2 18 Q2 5 19 7 L38 2 L31 12 L54 8 Q46 30 16 28 Q4 28 2 18', FIRE, 2);
-    motif(c, 'M5 19 Q8 10 23 13 L18 18 L39 16 Q21 31 5 19', LEMON, 0);
+    motif(c, 'M47 8 C-10 -13 -10 49 47 28 L43 20 C9 31 9 5 43 16Z', LEMON, 2);
+    for (const y of [10, 26]) oval(c, 24, y, 2, 2, WINE);
+  }
+
+  // 끝에서 흩어질 작은 불깃털을 그린다.
+  function ember(c) {
+    motif(c, 'M3 18 Q5 1 22 6 L36 3 L27 13 L34 13 Q22 25 3 18Z', FIRE, 2);
+    motif(c, 'M3 18 Q13 9 26 10 L15 15 L20 15Z', LEMON, 0);
   }
 
   // 가운데 살짝 갈라진 꽃잎 하나를 그린다.
@@ -40,29 +79,89 @@ Object.assign(FXRANK, (() => {
     motif(c, 'M4 11 L17 6 L13 10 L21 11 Q15 16 4 11', ROSE, 0);
   }
 
+  // 붓 끝이 갈라진 듯한 자국 안에 타오르는 금빛 가장자리를 넣는다.
+  function scorchTrack(c) {
+    c.translate(318, 58);
+    motif(c, 'M-308 0 Q-269 -54 -167 -36 L-197 -49 L-89 -33 L-115 -47 Q-26 -40 11 -4 L-10 14 L11 25 L-69 32 L-43 45 L-144 39 L-125 51 Q-269 44 -308 0Z', GOLD);
+    motif(c, 'M-300 0 Q-230 -43 -127 -24 L-154 -36 L-38 -21 L-65 -30 L3 -7 L-48 18 L-19 23 L-111 26 L-78 36 L-174 29 L-153 44 Q-245 33 -300 0', FIRE, 0);
+    motif(c, 'M-292 0 Q-219 -36 -143 -17 L-165 -27 L-25 -9 L-53 1 L-20 7 L-167 22 L-158 30 Q-227 28 -292 0', WINE, 0);
+  }
+
+  // 3단계 돌진 거리 11.4칸을 기준으로 장수 뒤 두 칸부터 날개 끝의 위치를 구한다.
+  function sweep(e, t) {
+    const unit = e.reach / 11.4, start = e.hero.x + 2 * unit, stop = e.hero.x - e.reach * 1.35;
+    const age = t - e.step.end, u = cl(age / e.step.run);
+    return { age, u, unit, start, stop, front: mix(start, stop, u) };
+  }
+
   const gwak1 = {
-    // 말이 달려갔다 돌아오는 길에 발굽 불꽃과 꽃잎을 남긴다.
-    over(c, t, e) {
-      if (t < .25) return;
-      const { x, y } = e.hero, reach = e.reach, fire = sprite('gwak-hoof', 58, 32, hoof), leaf = sprite('gwak-petal', 27, 21, petal);
-      for (let i = 0; i < 22; i++) {
-        const ret = i >= 11, u = (i % 11) / 10, d = ret ? -1 : 1;
-        const a = t - (ret ? .85 + u * .4 : .25 + u * .45);
-        if (a < 0 || a > .48) continue;
-        const q = a / .48, px = x - reach * (ret ? 1 - u : u), py = y + (ret ? 15 : -5) * sin(PI * io(u));
-        const fade = 1 - seg(t, 1.32, 1.5);
-        stamp(c, fire, px + d * 20, py + 14 + 7 * (i % 2), .92 * (1 - seg(a, .1, .32)), -.1 * d, fade, d);
-        const drift = e.calm ? .3 : 1;
-        stamp(c, leaf, px + d * (22 + drift * 68 * q), py - 18 - (40 + R(i) * 92) * sin(q * 2.7) * drift,
-          (.65 + R(i + 10) * .55) * sin(q * PI), i + q * 5 * drift, fade);
+    // 말이 달린 만큼만 땅을 불태우고, 주작이 지나간 순서로 불기둥을 올린다.
+    under(c, t, e) {
+      const { echo, end, run } = e.step;
+      if (t < echo) return;
+      const { x, y } = e.hero, s = e.size, fire = sprite('gwak-fire', 62, 102, hoofFire);
+      if (t < 2.2) {
+        const length = e.reach * FXH.gwak1.head(min(t, .7)), half = e.half * e.wide;
+        const mark = sprite('gwak-hoof', 52, 36, hoof), count = Math.ceil(e.reach / 43);
+        c.save(); c.globalAlpha *= 1 - seg(t, 2.08, 2.2);
+        c.save(); c.translate(x, y); c.scale(length / 300, half / (e.lv > 2 ? 55 : 70));
+        stamp(c, sprite('gwak-trace', 336, 116, scorchTrack), -150, 0, 1, 0, e.lv > 2 ? 1 : .7);
+        c.restore();
+        for (let i = 0; i < count; i++) {
+          const u = (i + .5) / count, age = t - max(echo, .25 + u * .45);
+          if (age < 0) break;
+          const px = x - u * e.reach, py = y + (i % 2 ? .39 : -.17) * half;
+          const flick = e.calm ? 0 : sin(age * 17 + i * 4), h = s * (.47 + R(i) * .13 + flick * .07) * back(seg(age, -.02, .14));
+          stamp(c, fire, px, py - 43 * h, h, .09 * flick);
+          stamp(c, mark, px, py + 3, .49 * s, i % 2 ? .18 : -.18);
+          if (!e.calm) {
+            const q = (age * 2 + R(i)) % 1;
+            oval(c, px + 11 * flick, py - 40 * h - q * 58, 3 * (1 - q), 7 * (1 - q), GOLD, 0, .32);
+          }
+        }
+        c.restore();
+      }
+      if (e.lv < 3 || t < end) return;
+      const { age, u, start, stop, front } = sweep(e, t), rise = seg(age, run, run + .36);
+      if (rise < 1) {
+        const s = e.size * .56 * outC(seg(age, 0, .12)), lift = e.calm ? 0 : io(rise);
+        const flap = e.calm ? 0 : sin(u * TAU - .6) * .14;
+        c.save(); c.globalAlpha *= 1 - io(seg(rise, .37, 1));
+        c.translate(front + 90 * s, y - 101 * s - 310 * lift);
+        c.rotate(lift * 1.08); c.scale(s, s);
+        stamp(c, sprite('gwak-phoenix', 480, 320, phoenix), 96, -50);
+        c.rotate(flap); stamp(c, sprite('gwak-wing', 300, 186, sweepWing), 40, 61);
+        c.restore();
+        ring(c, front, y + 4, 62 * s, 21 * s, 7 * (1 - rise), GOLD);
+      }
+      for (let i = 0; i <= 9; i++) {
+        const delay = age - run * i / 9;
+        if (delay < 0 || delay >= .53) continue;
+        const px = mix(start, stop, i / 9), q = outC(seg(delay, 0, .27));
+        const h = outC(seg(delay, .085, .23)) * (1 - io(seg(delay, .28, .53))) * (e.calm ? .94 : 1.22 + .62 * R(i));
+        ring(c, px, y, 72 * q, 27 * q, 9 * (1 - q), LEMON);
+        stamp(c, fire, px, y - 45 * h, h, .09 * sin(i), .94, i % 2 ? 1 : -1);
       }
     },
-    // 주작이 돌진을 앞장서 이끌고 돌아서기 전에 하늘로 솟는다.
-    under(c, t, e) {
-      if (e.lv < 3 || t < .25 || t > .99) return;
-      const u = FXH.gwak1.head(min(t, .7)), k = seg(t, .68, .99), a = seg(t, .25, .43);
-      const x = e.hero.x - e.reach * u - 18 * (1 - u), y = max(116, e.hero.y - 145) - (e.calm ? 0 : 25 * k);
-      stamp(c, sprite('gwak-phoenix', 248, 130, phoenix), x, y, .82 * outC(a), e.calm ? 0 : k * .42, 1 - io(k));
+    // 날개에 부딪친 적 앞에 빛을 찍고, 끝에서 불깃털을 흩뿌린다.
+    over(c, t, e) {
+      const { end, run } = e.step;
+      if (e.lv < 3 || t < end) return;
+      const { age, unit, start, stop, front } = sweep(e, t), y = e.hero.y;
+      const feather = sprite('gwak-ember', 40, 24, ember);
+      if (age < run + .1) {
+        for (const f of e.foes) {
+          if (f.x < front - .8 * unit || f.x > min(start, front + 1.4 * unit) || Math.abs(f.y - y) > e.half * e.wide + .6 * e.TZ) continue;
+          shape(c, starPts(f.x, f.y - f.h * .46, 31 * (1 - seg(age, run, run + .1)), 4, .32, -.28), LEMON, 3);
+        }
+      }
+      for (let i = 0; i < (e.calm ? 7 : 21); i++) {
+        const q = (age - run - .05 - .08 * R(i + 30)) / .61;
+        if (q < 0 || q >= 1) continue;
+        const drift = e.calm ? .3 : 1, px = stop + 80 + (440 * R(i) - 134) * outC(q) * drift;
+        const py = y - 40 - (92 + R(i + 8) * 220) * sin(PI * q) * drift;
+        stamp(c, feather, px, py, (.65 + R(i + 3) * .65) * (1 - q * q), i + 5 * q * drift);
+      }
     }
   };
 

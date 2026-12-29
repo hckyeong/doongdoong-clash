@@ -1,6 +1,6 @@
 // 단계마다 다른 스킬 이펙트의 바탕. 1단계는 지금 이펙트 그대로이고, 2단계와 3단계에서는 FXRANK[스킬 id]의 그림을 그 위에 덧그린다(view.js의 fxList).
 // FXRANK[스킬 id] = { under(c, t, e), over(c, t, e) }. e.lv가 2 또는 3이고, 나머지 값은 본래 이펙트가 받는 것과 같다. 장수별 그림은 fx_rank1~4.js에 있다
-const FXRANK = {};
+const FXRANK = { breath: { dur: 0 } };   // breath: 거북선이 뿜는 불(fx_rank1.js가 채운다)
 // 함께 쓰는 색과 그리기 도우미(fx_hero.js에서 옮겨 적음)
 const RANKKIT = (() => {
   const INK = '#1A2140', BLUE = '#2468DD', NAVY = '#1B3F9E', SKY = '#8CEAF4', AQUA = '#2CC0F2', FOAM = '#E9FBFF', WHITE = '#FFFFFF',
