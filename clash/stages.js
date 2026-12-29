@@ -5,7 +5,8 @@ const STAGES = (() => {
   const SHIPS = ['boat', 'panok', 'gunboat', 'pojak', 'bombboat', 'hwajeon'], SUPPLY = ['boat', 'panok', 'gunboat', 'pojak', 'bombboat', 'joun'], TROOPS = ['foot', 'archer', 'cannon', 'bomb', 'rider', 'hwacha'];
   const JSEA = ['waki', 'todo', 'kuki', 'kuru', 'shima', 'kame'], JLAND = ['kuroda', 'kato', 'koni', 'uki', 'tachi'];
   // ease는 쉬움부터 어려움까지 적의 힘, few는 장수가 한두 명일 때 더 곱할 값, genLv는 일본 장수가 나오는 단계다(싸움 중에는 자라지 않는다).
-  const common = { keep: 'keep', base: 740, castle: 520, plan: ['army', 'fort', 'army', 'fort'],
+  // rule은 이기는 방법이다. 전투 이야기에 늘 보여 주고, big이 있는 전투는 싸움을 시작할 때 크게 한 번 더 띄운다.
+  const common = { rule: ['적 진영 부수기', '적 진영을 0%로 만들면 이겨요. 35%에서 멈추면 일본 장수부터 물리쳐요.'], keep: 'keep', base: 740, castle: 520, plan: ['army', 'fort', 'army', 'fort'],
     bossAt: [0.7, 0.52, 0.35], bossT: [41, 60, 81] };
   // 전투를 이끄는 장수를 기본 선택의 맨 앞에 놓는다.
   function stage(sea, count, lead, star, o) {
@@ -36,7 +37,7 @@ const STAGES = (() => {
       loop: [50, [6, 13], [[['kobaya', 2], ['grapple', 1]], [['atake', 1], ['seki', 1]], [['teppo', 1], ['kobaya', 2]], [['grapple', 1], ['seki', 1]]]]
     }),
     land2: stage(false, 4, 'simin', 'kato', {
-      name: '진주성 대첩', trick: 'dawn', hold: 140, goal: '해가 뜰 때까지 진주성을 지켜요!', tip: '군량을 모아 성을 키워요. 성에서 대포도 쏠 수 있어요.',
+      name: '진주성 대첩', trick: 'dawn', hold: 140, big: 1, rule: ['140초 버티기', '우리 성이 버티면 이겨요. 그 전에 적 진영을 부숴도 이겨요.'], goal: '해가 뜰 때까지 진주성을 지켜요!', tip: '군량을 모아 성을 키워요. 성에서 대포도 쏠 수 있어요.',
       few: { 1: [1, 1.1, 0.8], 2: [1, 1.12, 1] },
       genLv: [1, 2, 2], ease: [1.2, 1.72, 2.69], bossT: [34, 55, 77],
       waves: [[2, 'spear', 2], [8, 'runner', 2], [14, 'jochong', 1], [19, 'spear', 2], [24, 'armor', 1], [30, 'kikko', 1], [34, 'runner', 2], [40, 'jochong', 2], [46, 'spear', 2]],
@@ -50,7 +51,7 @@ const STAGES = (() => {
       loop: [50, [8, 12], [[['spear', 2], ['ozutsu', 1]], [['runner', 2], ['jochong', 1]], [['armor', 1], ['ozutsu', 1]], [['runner', 2], ['kikko', 1]]]]
     }),
     land4: stage(false, 6, 'gwon', 'uki', {
-      name: '행주대첩', trick: 'nine', goal: '아홉 번의 공격을 모두 막아요!', tip: '나무 울타리 뒤에서 화차로 몰려오는 적을 막아요.',
+      name: '행주대첩', trick: 'nine', big: 1, rule: ['아홉 번 막기', '적이 13초마다 몰려와요. 아홉 번째까지 온 적을 다 물리치면 이겨요. 적 진영은 부서지지 않아요.'], goal: '아홉 번의 공격을 모두 막아요!', tip: '나무 울타리 뒤에서 화차로 몰려오는 적을 막아요.',
       few: { 1: [1, 1.15, 0.89], 2: [1, 1.1, 1.02] },
       genLv: [1, 2, 3], ease: [1.18, 2.26, 2.88], bossT: [32, 57, 87],
       waves: [[2, 'spear', 3], [2, 'runner', 1], [15, 'runner', 2], [15, 'kiba', 1], [28, 'armor', 1], [28, 'spear', 2],

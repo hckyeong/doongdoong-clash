@@ -95,8 +95,8 @@ const CLASHVIEW = (() => {
     box(c, x + 2.7, y + 2.7, w - 5.4, h - 5.4, r - 2, shine);
     box(c, x + 2.7, y + 4.7, w - 5.4, h - 7.4, r - 2, glaze(c, y, h, top, bottom));
   }
-  // 칼과 방패 옆에 진영 체력이나 행주의 아홉 공격을 표시한다.
-  function meter(c, w, home, value, wave, level, guard) {
+  // 칼과 방패 옆에 진영 체력이나 행주의 아홉 공격을 표시한다. 아홉 번째가 나온 뒤에는 남은 적의 수를 센다.
+  function meter(c, w, home, value, wave, level, guard, remain) {
     const nine = wave != null, small = w < 165, d = small ? 38 : 46, x = d + 4, len = w - x - 11;
     panel(c, 10, 6, w - 10, 44, 13, '#405183', '#18234c', '#7284b7');
     c.save(); c.translate(d / 2, 28); c.scale(d / 46, d / 46);
@@ -108,8 +108,8 @@ const CLASHVIEW = (() => {
     if (!nine) for (let i = 0; i < level; i++) star5(c, (i - (level - 1) / 2) * 10, 16, 5, 0, home ? GOLD : '#ff8a6a', 1.4);
     c.restore();
     const numWidth = min(46, len * 0.43);
-    label(c, home ? '우리 성' : nine ? '적의 공격' : '적 진영', x, 20, small ? 13 : 15, len - numWidth - 2, '#fff', 'left');
-    label(c, nine ? wave + ' / 9' : value + '%', x + len, 20, small ? 15 : 17, numWidth, home ? '#b7f4ff' : '#ffdf81', 'right');
+    label(c, home ? '우리 성' : nine ? remain != null ? '남은 적' : '적의 공격' : '적 진영', x, 20, small ? 13 : 15, len - numWidth - 2, '#fff', 'left');
+    label(c, nine ? remain != null ? remain : wave + ' / 9' : value + '%', x + len, 20, small ? 15 : 17, numWidth, home ? '#b7f4ff' : '#ffdf81', 'right');
     box(c, x, 31, len, 12, 6, '#101630');
     if (nine) {
       const gold = glaze(c, -1, 2, '#ffffb0', '#ffa111');
@@ -130,7 +130,7 @@ const CLASHVIEW = (() => {
     else if (guard) { c.fillStyle = INK; c.fillRect(x + 1 + span * CLASH.C.boss.guard, 31, 2.5, 12); }
   }
   // 남색 천과 금테는 폭만 늘이고 목표는 글자 크기를 유지한다.
-  function mission(c, w, stage, seconds) {
+  function mission(c, w, stage, seconds, goal = stage.goal) {
     c.save(); c.scale(w / 226, 1);
     for (const [color, path] of [
       ['#17234b66', 'M5-6h216v54l-108 5L5 48Z'], [INK, 'M1-6h224v51l-112 8L1 45Z'],
@@ -148,8 +148,8 @@ const CLASHVIEW = (() => {
       const a = c.measureText(stage.name).width / 2 + 7;
       box(c, m - a - 22, 10, 22, 2, 1, gold); box(c, m + a, 10, 22, 2, 1, gold);
     }
-    label(c, stage.goal, m, 30, 16, w - 28, INK);
-    label(c, stage.goal, m, 28, 16, w - 28);
+    label(c, goal, m, 30, 16, w - 28, INK);
+    label(c, goal, m, 28, 16, w - 28);
   }
   // 줄무늬 밧줄과 전세 문구를 그린다. 기세가 오른 쪽은 줄 끝이 빛난다.
   function rope(c, w, side, rally) {
@@ -448,14 +448,16 @@ const CLASHVIEW = (() => {
     hud(g) {
       const { c } = this, { px, x, y, width, menu, enemy, home, goal, goalX, lead, leadX } = this.board;
       c.save(); c.setTransform(1, 0, 0, 1, Math.round(px * x), Math.round(px * y));
-      const wave = g.S.trick === 'nine' ? g.tk.wave : null, guard = wave == null && g.guard;
+      const wave = g.S.trick === 'nine' ? g.tk.wave : null, guard = wave == null && g.guard, remain = g.remain;
       const base = Math.round(cl(g.base / g.baseMax) * 100), castle = Math.round(cl(g.castle / g.castleMax) * 100);
-      this.tile('enemy', [base, wave, g.own.foeFort, guard].join(), 9, 0, enemy, 54,
-        p => meter(p, enemy, false, base, wave, g.own.foeFort, guard));
+      this.tile('enemy', [base, wave, g.own.foeFort, guard, remain].join(), 9, 0, enemy, 54,
+        p => meter(p, enemy, false, base, wave, g.own.foeFort, guard, remain));
       this.tile('home', castle + '/' + g.own.fort, width - menu - home, 0, home, 54,
         p => meter(p, home, true, castle, null, g.own.fort));
       const time = g.S.hold && wave == null ? max(0, Math.ceil(g.S.hold - g.t)) : null;
-      this.tile('mission', g.id + time, goalX, 0, goal, 54, p => mission(p, goal, g.S, time));
+      // 행주에서는 다음 공격까지 남은 시간을 목표 자리에 적는다. 아홉 번째가 나온 뒤에는 남은 적을 물리치라고 한다.
+      const tell = wave == null ? undefined : remain != null ? '남은 적을 모두 물리쳐요!' : (wave === 8 ? '마지막 공격까지 ' : wave + 1 + '번째 공격까지 ') + max(1, Math.ceil(g.q[0][0] - g.t)) + '초';
+      this.tile('mission', g.id + time + tell, goalX, 0, goal, 54, p => mission(p, goal, g.S, time, tell));
       const side = abs(g.front) < 0.08 ? 0 : Math.sign(g.front), rally = g.rally[-1] > 0 ? -1 : g.rally[1] > 0 ? 1 : 0;
       this.tile('lead', side * 3 + rally, leadX, 0, lead, 50, p => rope(p, lead, side, rally));
       const mark = leadX + lead * (0.5 + 0.44 * g.front);

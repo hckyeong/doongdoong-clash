@@ -267,12 +267,14 @@ const CLASH = (() => {
     plate(f, type) { if (type === 'heavy' || type === 'blast' || type === 'gun') { f.plates--; this.fx.push({ k: 'plate', e: f }); if (f.plates <= 0) f.iron = 0; } return C.boss1.iron.plate; }
     knock(f, len, time) { if (f.d.still || f.d.heavy || f.turtle > 0 || f.iron > 0) return; if (f.d.boss) { if (f.pre > 0 || f.horn > 0 || f.fail > 0) return; len *= 0.4; } if (f.hero) len *= 0.4; if (f.kb > 0 && f.kb * f.kv * sign(len) > abs(len)) return; f.kb = f.kbt = time; f.kv = len / time; f.aim = 0; }
     hitBase(side, dmg) { // side: 때린 쪽
-      const o = -side, us = o < 0, m = us ? this.castleMax : this.baseMax, st = this.rout && !us ? undefined : C.tide.stand[o][this.stood[o]]; this.fx.push({ k: 'base', side }); if (this.hold[o] > 0) return; let v = (us ? this.castle : this.base) - dmg * (1 + max(0, this.t - C.tide.siege[0]) / C.tide.siege[1]);
+      const o = -side, us = o < 0, m = us ? this.castleMax : this.baseMax, st = this.rout && !us ? undefined : C.tide.stand[o][this.stood[o]]; this.fx.push({ k: 'base', side }); if (this.hold[o] === Infinity && !this.tk.told) { this.tk.told = true; this.fx.push({ k: 'news', s: '적 진영은 부서지지 않아요! 몰려오는 적을 막아요!', good: false }); } if (this.hold[o] > 0) return; let v = (us ? this.castle : this.base) - dmg * (1 + max(0, this.t - C.tide.siege[0]) / C.tide.siege[1]);
       if (!us && this.guard) v = max(v, m * C.boss.guard); if (st !== undefined && v <= m * st) { v = m * st; if (!us && this.came <= this.stood[1] * 2) this.stood[1]++, this.hold[1] = C.tide.safe, this.rally[1] = C.tide.rally.time, this.rally[-1] = 0; else this.stand(o); } if (us) this.castle = max(0, v); else this.base = max(0, v);   // 진영의 고비에는 대장이 나와 밀어낸다
     }
     // 앞의 두 장수를 한 번씩 물리쳐야 진영을 끝까지 부술 수 있다. 마지막 장수는 진영과 함께 무너뜨려도 된다
     get guard() { return this.gens.slice(0, -1).some(q => !q.beat) || !this.gens.at(-1).e; }
     // 총공격: 일본군 장수가 모두 쓰러져 쉬는 동안 조선군이 세지고, 진영은 되받아치지 못한다
+    // 행주에서 아홉 번째 공격이 나온 뒤에 남은 적의 수. 아직 공격이 남았으면 null
+    get remain() { return this.S.trick === 'nine' && !this.q.length ? this.en.reduce((n, e) => n + (e.dead ? 0 : 1), this.wait.length) : null; }
     get rout() { return this.gens.every(q => q.s === 2); }
     // 성이 알아서 쏜다. 단계가 오르면 무기가 하나씩 늘고 더 아프다
     fortFire(side, dt) {

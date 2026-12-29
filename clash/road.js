@@ -111,7 +111,7 @@ const MARCH = (() => {
         <div class="mr-scene"></div>
         <div class="mr-top">
           <h3 class="kt-ribbon">${FLAG}전투 지도</h3>
-          <span class="kt-stars" aria-label="모은 별 ${GROWTH.total}개">${star(1)}${GROWTH.total} / ${GROWTH.all}</span>
+          <span class="kt-stars" aria-label="전투에서 받은 가장 좋은 별 ${GROWTH.record}개">${star(1)}${GROWTH.record} / ${GROWTH.all}</span>
           <button type="button" class="btn blue mr-train">장수 강화<span class="kt-stars" aria-label="남은 별 ${GROWTH.HERO.free}개">${star(1)}${GROWTH.HERO.free}</span></button>
           <div class="mr-hard" role="group" aria-label="적의 힘"><span class="kt-out">적의 힘</span>${HARD.map((h, i) => `<button type="button" class="btn" data-k="${i+1}" aria-pressed="${GROWTH.own.hard === i+1}">${h}${REWARD.plus(i+1)}</button>`).join('')}</div>
           <button type="button" class="btn mr-camp">${BOOK}도감</button>
@@ -181,10 +181,10 @@ const MARCH = (() => {
     const two = () => `<div class="mb-l"><section><h4>양쪽의 힘</h4><div class="mb-vs">${(b.force || []).map(([n, t], i) => `<p class="${/일본/.test(n) || i ? 'jp' : 'jo'}"><b>${n}</b>${t}</p>`).join('')}</div></section><section><h4>나온 사람</h4><ul class="mb-who">${(b.who || []).map(face).join('')}</ul></section>${b.word?.length ? `<section><h4>어려운 말</h4><dl class="mb-word">${b.word.map(([w, t]) => `<div><dt>${w}</dt><dd>${t}</dd></div>`).join('')}</dl></section>` : ''}</div>
       <div class="mb-r">${quiz()}${part('게임에서 꾸민 것', b.game, 'made')}</div>`;
     // 맞힌 퀴즈의 군량을 다음 화면에 전달한다.
-    const go = () => { say('drum'); act.go(bonus); };
+    const go = () => { say('drum'); act.go(bonus); }, R = STAGES[id].rule, rule = `<p class="mb-win"><b>이기는 방법</b><strong>${R[0]}</strong><span>${R[1]}</span></p>`;
     // 현재 쪽의 내용과 이동 단추를 다시 그린다.
     function draw(focus) {
-      box.innerHTML = `<div class="mb kt-panel" role="region" aria-label="${esc(b.name)} 이야기"><div class="mb-top"><button type="button" class="btn mb-back">${ARROW(1)}${page ? '이야기' : '지도'}</button><i class="mb-no ${sea ? 'sea' : 'land'}">${b.no}</i><h3 class="kt-ribbon">${b.name}</h3>${b.hanja ? `<small class="hj" lang="ko-Hani">${b.hanja}</small>` : ''}${won ? `<span class="mb-won">${star(1)}배운 전투</span>` : ''}<span class="mb-pg" aria-label="두 쪽 가운데 ${page + 1}쪽"><i class="${page ? '' : 'on'}"></i><i class="${page ? 'on' : ''}"></i></span><button type="button" class="btn mb-go${page ? ' on' : ''}">장수 고르기${bonus ? '<b>+3</b>' : ''}</button>${page ? '' : `<button type="button" class="btn on mb-next">퀴즈 보기${ARROW(0)}</button>`}</div><div class="kt-in mb-body p${page + 1}" tabindex="-1">${page ? two() : one()}</div><div class="mb-big" hidden></div></div>`;
+      box.innerHTML = `<div class="mb kt-panel" role="region" aria-label="${esc(b.name)} 이야기"><div class="mb-top"><button type="button" class="btn mb-back">${ARROW(1)}${page ? '이야기' : '지도'}</button><i class="mb-no ${sea ? 'sea' : 'land'}">${b.no}</i><h3 class="kt-ribbon">${b.name}</h3>${b.hanja ? `<small class="hj" lang="ko-Hani">${b.hanja}</small>` : ''}${won ? `<span class="mb-won">${star(1)}배운 전투</span>` : ''}<span class="mb-pg" aria-label="두 쪽 가운데 ${page + 1}쪽"><i class="${page ? '' : 'on'}"></i><i class="${page ? 'on' : ''}"></i></span><button type="button" class="btn mb-go${page ? ' on' : ''}">장수 고르기${bonus ? '<b>+3</b>' : ''}</button>${page ? '' : `<button type="button" class="btn on mb-next">퀴즈 보기${ARROW(0)}</button>`}</div>${rule}<div class="kt-in mb-body p${page + 1}" tabindex="-1">${page ? two() : one()}</div><div class="mb-big" hidden></div></div>`;
       const root = box.firstElementChild, $ = s => root.querySelector(s), body = $('.mb-body'); free(root); box.hidden = false;
       $('.mb-back').onclick = () => { if (page) { say('pick'); page = 0; draw('.mb-next'); } else { say('close'); act.back(); } }; $('.mb-go').onclick = go; const n = $('.mb-next'); if (n) n.onclick = () => { say('pick'); page = 1; draw('.mb-go'); };
       root.querySelectorAll('[data-q]').forEach(q => q.onclick = () => { said = +q.dataset.q; bonus = said === Q.right ? 3 : 0; say(bonus ? 'star' : 'pick'); draw('.mb-go'); }); const p = $('.mb-pic'); if (p) p.onclick = () => { say('open'); zoom(0); };
