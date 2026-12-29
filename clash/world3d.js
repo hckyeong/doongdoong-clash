@@ -141,53 +141,34 @@ const WORLD3D = (() => {
     hall(5.4, 2.6, 1.15, 1.2); o.push(TK.at(roof(3.7, 2.3, 2.6, 1.15, 0.42), 0, 2.5, 0)); hall(3.7, 1.6, 0.85, 3.15); o.push(TK.at(roof(2.7, 1.75, 1.6, 1.25, 0.45), 0, 4.12, 0)); return grp(o); }, 0.07);
 
   // ---------- 물 ----------
-  // 이 전장에 없는 햇살과 달빛, 뱃길은 물 셰이더를 만들 때부터 뺀다.
-  const waterMat = o => { const mat = new THREE.ShaderMaterial({ lights: true, extensions: { derivatives: true }, defines: { ...(o.sun ? { SUN_GLINT: 1 } : {}), ...(o.moon ? { MOON_GLINT: 1 } : {}), ...(o.river ? { RIVER: 1 } : {}), ...(o.whirl ? { NW: o.whirl.length } : {}), NS: o.segs.length, NL: Math.max(1, o.lamps.length) },
-    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.lights, { ...(o.whirl ? { whirl: { value: o.whirl.map(w => new THREE.Vector3(...w)) } } : {}), t: { value: 0 }, field: { value: null }, fx0: { value: o.field.x0 }, seg: { value: o.segs.map(s => new THREE.Vector4(...s)) }, off: { value: o.off }, C: { value: o.pal.map(c => new THREE.Color(c)) }, HW: { value: o.hw }, fast: { value: new THREE.Vector4(...(o.fast || [0, -9, -8, 0])) }, sunG: { value: new THREE.Vector4(...(o.sun || [0, 0, 1, 0])) }, moon: { value: new THREE.Vector4(...(o.moon || [0, 0, 0, 0])) }, lamp: { value: (o.lamps.length ? o.lamps : [[99, 99, 1]]).map(l => new THREE.Vector3(...l)) } }]),
-    vertexShader: `#include <common>
-      #include <shadowmap_pars_vertex>
-      varying vec2 p; void main(){
-      #include <beginnormal_vertex>
-      #include <defaultnormal_vertex>
-      #include <begin_vertex>
-      #include <project_vertex>
-      #include <worldpos_vertex>
-      #include <shadowmap_vertex>
-      p=(modelMatrix*vec4(position,1.)).xz; }`,
-    fragmentShader: `#include <common>
-      #include <packing>
-      #include <lights_pars_begin>
-      #include <shadowmap_pars_fragment>
-      #include <shadowmask_pars_fragment>
-      varying vec2 p; uniform float t,HW,fx0,off[NS]; uniform vec4 seg[NS],fast,sunG,moon; uniform vec3 C[10],lamp[NL]; uniform sampler2D field;
+  // 물의 색은 배경 사진에 한 번만 찍는다. 하얗게 움직이는 것은 waves.js가 사진 위에 그리고, 배의 그림자는 따로 까는 판(stage3d의 shade)이 받는다
+  // 이 전장에 없는 햇살과 달빛, 뱃길은 물 셰이더를 만들 때부터 뺀다. mark가 1이면 물을 한 가지 색으로 칠해, 물이 보이는 자리를 찾을 때 쓴다
+  const waterMat = o => { const mat = new THREE.ShaderMaterial({ extensions: { derivatives: true }, defines: { ...(o.sun ? { SUN_GLINT: 1 } : {}), ...(o.moon ? { MOON_GLINT: 1 } : {}), ...(o.river ? { RIVER: 1 } : {}), ...(o.whirl ? { NW: o.whirl.length } : {}), NS: o.segs.length, NL: Math.max(1, o.lamps.length) },
+    uniforms: { ...(o.whirl ? { whirl: { value: o.whirl.map(w => new THREE.Vector3(...w)) } } : {}), t: { value: 5 }, mark: { value: 0 }, field: { value: null }, fx0: { value: o.field.x0 }, seg: { value: o.segs.map(s => new THREE.Vector4(...s)) }, off: { value: o.off }, C: { value: o.pal.map(c => new THREE.Color(c)) }, HW: { value: o.hw }, fast: { value: new THREE.Vector4(...(o.fast || [0, -9, -8, 0])) }, sunG: { value: new THREE.Vector4(...(o.sun || [0, 0, 1, 0])) }, moon: { value: new THREE.Vector4(...(o.moon || [0, 0, 0, 0])) }, lamp: { value: (o.lamps.length ? o.lamps : [[99, 99, 1]]).map(l => new THREE.Vector3(...l)) } },
+    vertexShader: `varying vec2 p; void main(){ vec4 w=modelMatrix*vec4(position,1.); p=w.xz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: `varying vec2 p; uniform float mark,t,HW,fx0,off[NS]; uniform vec4 seg[NS],fast,sunG,moon; uniform vec3 C[10],lamp[NL]; uniform sampler2D field;
       #ifdef NW
       uniform vec3 whirl[NW];
       #endif
       float H(vec2 v){ v=fract(v*vec2(.1031,.1030)+.37); v+=dot(v,v.yx+33.33); return fract((v.x+v.y)*v.x*7.13); }
       float N(vec2 v){ vec2 i=floor(v),f=fract(v); f=f*f*(3.-2.*f); return mix(mix(H(i),H(i+vec2(1,0)),f.x),mix(H(i+vec2(0,1)),H(i+vec2(1,1)),f.x),f.y); }
       float in_(float d){ return clamp(.5-d/max(fwidth(d),1e-4),0.,1.); }   // d<0이면 1, 경계는 한 점 너비로 매끈하게
-      // 물마루: 칸마다 하나씩, 가운데가 뾰족한 물결. x는 흰 머리, y는 밝은 배
-      vec2 crest(vec2 q,vec2 cell,float sd,float dens){ vec2 g=q/cell; g.x+=step(1.,mod(floor(g.y),2.))*.5; vec2 id=floor(g); float h=H(id+sd),h2=H(id*1.7+sd+9.); if(h>dens) return vec2(0.);
-        float li=sin(t*(.5+h2*.4)+h*40.); if(li<=0.) return vec2(0.); vec2 l=(g-id-.5)*cell-vec2((h2-.5)*.6+li*.12,(fract(h*37.)-.5)*.7*cell.y); float w=cell.x*(.24+.14*h2),u=abs(l.x)/w; if(u>1.) return vec2(0.);
-        float y=l.y-.3*w*(1.-(1.-u)*(1.-u))*.8, k=(1.-u)*smoothstep(0.,.5,li); return vec2(in_(abs(y)-.115*sqrt(k)*min(1.,w)),in_(max(-y,y-.34*k*w))); }
       void main(){
         vec4 F=texture2D(field,(p-vec2(fx0,-20.))/vec2(24.-fx0,38.)); float ld=F.r*3.,sd=F.g*3.,rd=F.b;
         float a=N(vec2(p.x*.38+t*.10,p.y*1.15-t*.06))*.62+N(vec2(p.x*.95-t*.16,p.y*2.7+t*.09))*.38;
         vec3 c=mix(C[1],C[0],in_(a-.40)); c=mix(C[2],c,in_(a-.63));
-        float wild=in_(HW+.42-ld)*in_(.45-sd)*in_(.55-rd);
+        
         #ifdef SUN_GLINT
         // 아침 햇살: 해 쪽으로 갈수록 두 단으로 따뜻해진다
-        if(sunG.w>0.){ float g=1.-length((p-sunG.xy)*vec2(1.,1.25))/sunG.z+(a-.5)*.45; vec3 mint=vec3(.52,.90,.78); c=mix(c,mint,.34*in_(.14-g)); c=mix(c,mix(mint,C[9],.45),.5*in_(.40-g)); c=mix(c,C[8],.62*in_(.66-g)); c=mix(c,C[9],.8*in_(.92-g)); vec2 q=p*vec2(.8,2.6)+vec2(t*.15,0.); vec2 id=floor(q); vec2 f=fract(q)-.5; float h=H(id+3.); float tw=sin(t*2.+h*50.); if(h<clamp(g*.75,0.,.5)&&tw>0.) c=mix(c,C[9],in_(abs(f.y+.25*sin(f.x*6.+h*9.))-.2*tw*(1.-2.*abs(f.x)))); }
+        if(sunG.w>0.){ float g=1.-length((p-sunG.xy)*vec2(1.,1.25))/sunG.z+(a-.5)*.45; vec3 mint=vec3(.52,.90,.78); c=mix(c,mint,.34*in_(.14-g)); c=mix(c,mix(mint,C[9],.45),.5*in_(.40-g)); c=mix(c,C[8],.62*in_(.66-g)); c=mix(c,C[9],.8*in_(.92-g)); }
         #endif
-        vec2 k=crest(p+vec2(t*.12,0.),vec2(3.9,2.3),1.,.62)+crest(p+vec2(t*.07+1.7,.9),vec2(2.7,1.7),5.,.34); c=mix(c,C[2],min(1.,k.y)*wild*.85); c=mix(c,C[3],min(1.,k.x)*wild);
-        #ifdef NW   // 센 물살: 가로로 길게 흐르는 줄무늬와 도는 소용돌이
-        { float b=(p.y+.5*sin(p.x*.3+t*.35)+.14*sin(p.x*1.1-t*.9))/.92,rw=floor(b),h=H(vec2(rw,21.)),u=fract((p.x-t*(1.5+h*1.3))/(6.5+h*4.)+h*7.),v=abs(fract(b)-.5),k3=sin(min(1.,u/.62)*3.1416)*step(u,.62); c=mix(c,C[2],in_(v-.2*k3)*step(.01,k3)*wild*.8); c=mix(c,C[3],in_(v-.045*k3)*step(.3,k3)*step(.45,h)*wild*.85); }
-        for(int i=0;i<NW;i++){ vec2 q=(p-whirl[i].xy)*vec2(1.,1.3); float l=length(q)/whirl[i].z,a=atan(q.y,q.x)/6.2832,s=abs(fract(a*3.-log(l+.06)*1.15+t*.45)-.5),e=in_(l-1.); c=mix(c,C[5],e*.55); c=mix(c,C[1],in_(l-.66)); c=mix(c,C[0],in_(l-.34)); c=mix(c,C[7],in_(s-.13*(1.05-l*.75))*e*step(.13,l)*.92); c=mix(c,C[0]*.6,in_(l-.13)); }
+        #ifdef NW   // 센 물살: 가로로 긴 밝은 줄무늬와 소용돌이 바닥
+        { float b=(p.y+.5*sin(p.x*.3+t*.35)+.14*sin(p.x*1.1-t*.9))/.92,rw=floor(b),h=H(vec2(rw,21.)),u=fract((p.x-t*(1.5+h*1.3))/(6.5+h*4.)+h*7.),v=abs(fract(b)-.5),k3=sin(min(1.,u/.62)*3.1416)*step(u,.62); c=mix(c,C[2],in_(v-.2*k3)*step(.01,k3)*in_(.45-sd)*.8); }
+        for(int i=0;i<NW;i++){ vec2 q=(p-whirl[i].xy)*vec2(1.,1.3); float l=length(q)/whirl[i].z,e=in_(l-1.); c=mix(c,C[5],e*.55); c=mix(c,C[1],in_(l-.66)); c=mix(c,C[0],in_(l-.34)); c=mix(c,C[0]*.6,in_(l-.13)); }
         #endif
         #ifdef MOON_GLINT
-        // 달빛: 위에서 아래로 흔들리는 금빛 조각들
-        if(moon.w>0.){ float zz=p.y+.10*sin(p.x*2.1+t*.8),r=floor(zz/.34),f=abs(fract(zz/.34)-.5),h=H(vec2(r,3.)),w=moon.z*(.22+.9*h*h)*(.72+.28*sin(t*(1.1+h)+h*30.))*(1.-.35*smoothstep(-8.,8.,p.y)),x=abs(p.x-moon.x-(H(vec2(r,8.))-.5)*2.4); float g=in_(f-.42*(1.-x/w))*step(x,w); float br=step(.2,N(vec2(p.x*2.2+t*.5,r*1.7))); c=mix(c,C[8],g*br*step(h,.88)*wild); c=mix(c,C[9],in_(f-.3*(1.-x/(w*.5)))*step(x,w*.5)*wild*br);
-          vec2 mo=p-vec2(moon.x,moon.y); mo.x+=.16*sin(p.y*7.+t*1.5); float md=length(mo*vec2(1.,1.12)); c=mix(c,mix(c,C[8],.35),in_(md-2.1)); c=mix(c,C[8],in_(md-1.6)); c=mix(c,C[9],in_(md-1.35)); }
+        // 물에 비친 달
+        if(moon.w>0.){ vec2 mo=p-vec2(moon.x,moon.y); mo.x+=.16*sin(p.y*7.+t*1.5); float md=length(mo*vec2(1.,1.12)); c=mix(c,mix(c,C[8],.35),in_(md-2.1)); c=mix(c,C[8],in_(md-1.6)); c=mix(c,C[9],in_(md-1.35)); }
         #endif
         #ifndef RIVER   // 강에서는 뱃길까지의 거리(ld)가 항상 3이라 이 부분을 그리지 않는다.
         // 뱃길: 밝은 물, 오른쪽으로 흐르는 물줄기, 흰 거품 테두리
@@ -198,11 +179,11 @@ const WORLD3D = (() => {
           float fm=in_(fast.y-bs+1.1*abs(fract(bv/.7+.3)-.5))*in_(bs-fast.z-1.1*abs(fract(bv/.7+.3)-.5))*step(0.,fast.w); if(fm>0.){ lc=mix(lc,C[6],.6*fm); float b2=bv+.10*sin(bs*1.3-t*5.),r2=floor(b2/.3),h3=H(vec2(r2,11.)),u2=fract((bs-t*(5.2+h3*2.))/(1.7+h3)+h3*5.); lc=mix(lc,C[7],in_(abs(fract(b2/.3)-.5)-.40*sin(min(1.,u2/.62)*3.1416))*step(u2,.62)*fm); }
           c=mix(c,lc,in_(d-HW)); float th=.09+.09*N(p*2.6+vec2(-t*.9,0.)); c=mix(c,C[7],in_(abs(d-HW)-th)); float fr=N(p*6.5+vec2(-t*.6,t*.3)); c=mix(c,C[7],in_(.70-fr)*in_(HW+.12-d)*in_(d-HW-.42)); }
         #endif
-        // 섬과 바위 둘레의 물거품: 붙은 흰 테와 번져 나가는 고리
-        float s1=sd+(N(p*2.4+t*.35)-.5)*.24; c=mix(c,C[7],in_(s1-.2)); float ph=fract(t*.22); c=mix(c,C[7],in_(abs(s1-.32-.42*ph)-.05*(1.-ph))*in_(.36-N(p*1.7-t*.2))*step(.001,sd)); c=mix(c,C[7],in_(.72-N(p*6.+t*.3))*in_(s1-.42));
+        // 섬과 바위 둘레에 붙은 흰 물거품
+        float s1=sd+(N(p*2.4+t*.35)-.5)*.24; c=mix(c,C[7],in_(s1-.2)); c=mix(c,C[7],in_(.72-N(p*6.+t*.3))*in_(s1-.42));
         c=mix(c,C[7],in_(rd-.13-.05*sin(p.x*9.+t*2.)*sin(p.y*9.-t*1.6)));
         for(int i=0;i<NL;i++){ vec2 q=p-lamp[i].xy; q.x+=.12*sin(p.y*8.+t*2.); float g=length(q*vec2(1.2,.75)); float fl=.94+.06*sin(t*7.+lamp[i].x*5.); c=mix(c,C[8],.26*in_(g-1.5*fl*lamp[i].z)); c=mix(c,C[8],.36*in_(g-.85*fl*lamp[i].z)); }
-        c*=mix(.62,1.,getShadowMask()); gl_FragColor=vec4(c,1.); }` }); mat.uniforms.field.value = o.field; return mat; };
+        gl_FragColor=vec4(mix(c,vec3(1.,0.,1.),mark),1.); }` }); mat.uniforms.field.value = o.field; return mat; };
   // 섬과 물가까지의 거리를 미리 구운 그림. x는 x0(왼쪽 끝)부터 24, z는 -20부터 18까지다. 장식을 왼쪽으로 옮기면 x0도 같이 넓힌다
   function* field(x0, ld, sd, rd) { const FW = 24 - x0, W = Math.round(FW * 6), H = 228, d = new Uint8Array(W * H * 4); for (let j = 0, q = 0; j < H; j++) { if (j && j % 12 === 0) yield; for (let i = 0; i < W; i++, q += 4) { const x = (i + 0.5) / W * FW + x0, z = (j + 0.5) / H * 38 - 20; d[q] = clamp(ld(x, z) / 3, 0, 1) * 255; d[q + 1] = clamp(sd(x, z) / 3, 0, 1) * 255; d[q + 2] = clamp(rd(x, z), 0, 1) * 255; d[q + 3] = 255; } } const t = new THREE.DataTexture(d, W, H, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; t.x0 = x0; return t; }
 
@@ -225,7 +206,7 @@ const WORLD3D = (() => {
     // 달과 해의 물빛(moon, sun)은 하늘 그림과 짝이라 옮기지 않는다. 강의 왼쪽 물길과 늪은 싸움터와 함께 옮긴다
     if (look && look.river) wide.river = look.river.map((v, i) => i === 2 ? X(v) : v); if (look && look.bog) wide.bog = look.bog.map((v, i) => i < 2 ? X(v) : v);
     const L = look && { ...look, ...wide }; if (L) id = map.ch === 'sea' ? 'sea1' : 'land1';
-    const C = L ? { ...S[id], ...L } : S[id], sea = map.ch === 'sea', night = L ? !!L.night : id === 'sea3' || id === 'land3', kind = L ? L.kind : '', snow = L && L.snow, r = rng(id.charCodeAt(0) * 91 + map.no * 1777), group = new THREE.Group(), movers = [], own = [];
+    const C = L ? { ...S[id], ...L } : S[id], sea = map.ch === 'sea', night = L ? !!L.night : id === 'sea3' || id === 'land3', kind = L ? L.kind : '', snow = L && L.snow, r = rng(id.charCodeAt(0) * 91 + map.no * 1777), group = new THREE.Group(), movers = [], own = []; let water = null;
     const recv = new Bag(), ink = new Bag(), prop = new Bag(), hidden = new THREE.Color();
     const ground = (p, M, t) => { recv.add(p.surf, M, t); ink.add(p.ink, M); }, put = (p, x, z, y = 0, ry = 0, s = 1, t) => prop.add(p.all, M4(x, y, z, ry, s), t);
     let uid = 0; const once = (root, w) => { const k = '@' + uid++; const p = proto(k, () => root, w); delete protos[k]; p.geo.dispose(); return p; };   // 이 스테이지에만 쓰는 것
@@ -330,7 +311,7 @@ const WORLD3D = (() => {
       const segs = [], off = []; map.lanes.forEach(l => { let s = 0; l.forEach((b, i) => { if (!i) return; const a = l[i - 1], last = i === l.length - 1, L = hyp(b[0] - a[0], b[1] - a[1]); if (last) { segs.push([...a, ...b]); off.push(s); segs.push([...b, 14.6, b[1] - 0.6]); off.push(s + L); } else { segs.push([...a, ...b]); off.push(s); } s += L; }); });
       const LE = laneD([...map.lanes, [end, [14.6, end[1] - 0.6]]]), rings = slots.filter(s => s.k === 'sea').concat(hero);
       const f = map.fast && map.fast[0], fld = yield* field(X(-34), LE, (x, z) => { let d = 9; for (const e of foamE) d = Math.min(d, ellD(x, z, e)); for (const q of foamP) d = Math.min(d, polyD(x, z, q)); return d; }, (x, z) => { let d = 9; for (const s of rings) d = Math.min(d, Math.abs(hyp(x - s.x, z - s.z) - 1.2)); return d; });
-      const mat = waterMat({ segs, off, lamps, field: fld, pal: C.pal, hw: C.hw, sun: C.sun, moon: C.moon, whirl: C.whirl, fast: f && [f[0], f[1], f[2], 1] }), w = new THREE.Mesh(new THREE.PlaneGeometry(136, 50).rotateX(-PI / 2).translate(8, 0, 0), mat); w.receiveShadow = true; w.userData.keep = true; group.add(w); own.push(mat, fld, w.geometry); movers.push(t => { mat.uniforms.t.value = t; });
+      const mat = waterMat({ segs, off, lamps, field: fld, pal: C.pal, hw: C.hw, sun: C.sun, moon: C.moon, whirl: C.whirl, fast: f && [f[0], f[1], f[2], 1] }), w = new THREE.Mesh(new THREE.PlaneGeometry(136, 50).rotateX(-PI / 2).translate(8, 0, 0), mat); w.userData.keep = true; STILL(w); group.add(w); own.push(mat, fld, w.geometry); water = { pal: C.pal, sun: C.sun, moon: C.moon, whirl: C.whirl, rings: foamE, mark: mat.uniforms.mark };
     }
 
     // ---------- 맞붙기 육지 네 곳의 뒤쪽 풍경 ----------
@@ -341,7 +322,7 @@ const WORLD3D = (() => {
     function* scenery({ T, sway, treeRow, green, bush, tuft, free, wet }) {
       const lights = L.floats || [], far = (pts, h) => { pts = mv(pts); for (let i = 1; i < pts.length; i++) { const [a, b] = [pts[i - 1], pts[i]], W = hyp(b[0] - a[0], b[1] - a[1]), M = M4((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2, -Math.atan2(b[1] - a[1], b[0] - a[0])); prop.add(once(wall(W, h, 1.0, i * 13, { pal: L.stone }), 0.06).all, M); if (snow) prop.add(once(grp(Array.from({ length: Math.max(2, Math.round(W / 0.95)) }, (_, j, k = Math.max(2, Math.round(W / 0.95))) => m(G.box(W / k * 0.7, 0.16, 0.42, 0.06), 0xffffff, [(j + 0.5) / k * W - W / 2, h + 0.47, 0.33], [0, 0, 0], 1, { w: 0.035 })), m(plate(W, 0.06, 0.6), 0xffffff, [0, h + 0.05, -0.15], [0, 0, 0], 1, { flat: true })), 0.04).all, M); } };
       if (L.river) { const B = [X(-42), 12, L.river[0] - 0.8, L.river[2] === undefined ? L.river[1] + 1.8 : 22], [mud, edge] = L.bank; ground(once(grp(fill((x, z) => riverD(x, z) - 0.62, B, 0.4, 0.016, edge), fill((x, z) => riverD(x, z) - 0.42, B, 0.4, 0.02, mud)), 0), M4());
-        const fld = yield* field(X(-34), () => 9, (x, z) => Math.max(0, -riverD(x, z)), () => 9), mat = waterMat({ river: true, segs: [[90, 90, 91, 90]], off: [0], lamps: lights.map(([x, z, s]) => [x, z + 0.5, s]), field: fld, pal: L.pal, hw: 1, moon: C.moon }), w = new THREE.Mesh(region(riverD, B, 0.4, 0.026).top, mat); w.receiveShadow = true; w.userData.keep = true; w.userData.river = true; group.add(w); own.push(mat, fld, w.geometry); let was = 0, run = 0; movers.push(t => { run += (t - was) * (map.flow ?? 1); was = t; mat.uniforms.t.value = run; }); // map.flow: 물살의 방향과 세기
+        const fld = yield* field(X(-34), () => 9, (x, z) => Math.max(0, -riverD(x, z)), () => 9), mat = waterMat({ river: true, segs: [[90, 90, 91, 90]], off: [0], lamps: lights.map(([x, z, s]) => [x, z + 0.5, s]), field: fld, pal: L.pal, hw: 1, moon: C.moon }), w = new THREE.Mesh(region(riverD, B, 0.4, 0.026).top, mat); w.userData.keep = true; STILL(w); group.add(w); own.push(mat, fld, w.geometry); water = { pal: L.pal, rings: [], flow: map.flow, mark: mat.uniforms.mark };   // map.flow: 물살의 방향과 세기
       }
       yield;
       if (L.bog) { const [x0, x1, z0, z1] = L.bog, B = [x0 - 1, x1 + 1, z0 - 1, z1 + 1], [a, b, c, d] = L.mud, wob = (x, z) => noise(x * 0.75 + 20, z * 1.25); ground(once(grp(fill(bogD, B, 0.2, 0.044, a), fill((x, z) => bogD(x, z) + 0.24, B, 0.2, 0.05, b), fill((x, z) => Math.max(bogD(x, z) + 0.6, 0.47 - wob(x, z)), B, 0.2, 0.056, a), fill((x, z) => Math.max(bogD(x, z) + 0.7, 0.53 - wob(x, z)), B, 0.2, 0.062, c), fill((x, z) => Math.max(bogD(x, z) + 0.8, 0.58 - wob(x, z), 0.56 - noise(x * 0.9 + 3, z * 4)), B, 0.2, 0.068, d)), 0), M4());
@@ -418,7 +399,7 @@ const WORLD3D = (() => {
     for (const o of [recv.mesh(true, true), ink.mesh(false, false), prop.mesh(true, false)]) { STILL(o); group.add(o); own.push(o.geometry); }
     group.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
     const update = t => { for (let i = 0; i < movers.length; i++) movers[i](t); }; update(0);
-    return { group, update, bg: C.bg, light: C.light, top, laneY: sea ? 0 : 0.03, dispose() { own.forEach(o => o.dispose()); } };
+    return { group, update, bg: C.bg, light: C.light, water, top, laneY: sea ? 0 : 0.03, dispose() { own.forEach(o => o.dispose()); } };
   }
   // 한 번에 지형이 필요한 기존 호출은 마지막 단계까지 바로 진행한다.
   function build(id, map) { const it = steps(id, map); let r; do r = it.next(); while (!r.done); return r.value; }
