@@ -1,6 +1,6 @@
 // 한 겹마다 독립된 파형을 만들고 전투에서는 합쳐 둔 한 채널만 재생한다.
 const SOUND = (() => {
-  const R = 24000, tau = Math.PI * 2, bank = new Map(), list = [];
+  const R = 24000, bank = new Map(), list = [];
   const frequent = new Set('archer firearrow foot spear sword teppo hit ting poof shield yi_hit gwak_hit eo_hit na_hit gwon_hit samyeong_hit grain fort_arrow fort_gun'.split(' '));
   let group, bus;
   // 한 악기의 시작 시각, 길이, 기준음, 세기, 끝음을 묶는다.
@@ -13,7 +13,7 @@ const SOUND = (() => {
   function add(id, name, duration, level, parts, section=group, channel=bus) {
     const layers = Object.keys(parts);
     list.push({id,name,group:section,layers});
-    bank.set(id,{id,bus:channel,duration,level,layers,parts:Object.values(parts).map(p=>[p].flat()), cache:[], turn:0, last:-10});
+    bank.set(id,{id,bus:channel,duration,level,layers,parts:Object.values(parts).map(p=>[p].flat()), cache:[], mixes:[], turn:0, last:-10});
   }
   // 자주 쓰는 북과 나무, 쇳소리, 바람, 폭발의 기본 음색을 정한다.
   function drum(t,f=94,d=.4,a=1) { return note('북',t,d,f,a); }
@@ -163,6 +163,9 @@ const SOUND = (() => {
   add('kkwaeng','꽹과리',.48,.39,{채:wood(0,960,.4),놋쇠:ring(0,836,.47),떨림:ring(0,842,.35,.39)});
   add('jing','징',2,.49,{채:burst(0,.18,710,135),놋쇠:ring(0,173,2),떨림:ring(.02,176,1.91,.42)});
 
+  // 파형 계산. 바깥 변수를 하나도 쓰지 않아서 이 함수의 글자를 그대로 일꾼(Worker)에게 넘길 수 있다.
+  function synth(R) {
+  const tau=Math.PI*2;
   const modes = {북:[1,1.59,2.14,2.92,4.17],목:[1,2.68,4.22],쇠:[1,1.493,2.37,3.81,5.29],쿵:[1,1.98,3.1],태:[1,2,3,4,5,6],대:[1,2,3],뿔:[1,2,3,4,5,6,7]};
   // 2차 공진 필터의 중심을 움직이고 불에는 짧은 불티를 섞는다.
   function noise(out,start,len,e,rand) {
@@ -208,34 +211,22 @@ const SOUND = (() => {
   }
 
   // 세 변주의 음색은 고정해 실험실에서 같은 소리를 비교할 수 있게 한다.
-  function bake(s,index=0) {
-    if(s.cache[index]) return s.cache[index];
+  function bake(s,index) {
     let seed=733+index*131+s.id.charCodeAt(0);
     // 재생 순서와 무관한 잡음 표본을 만든다.
     function rand(){ seed=(Math.imul(seed,1664525)+1013904223)>>>0; return seed/2147483648-1; }
-    // 세 번째 수리는 두 번째 망치질을 조금 앞당기고 종을 높게 울린다.
-    const parts=s.id==='na_hit'&&index>=3
-      ? [[wood(0,465,.68),wood(.095,625,.72)],[ring(.15,1244,.28,.32)]]
-      : s.parts;
-    const layers=parts.map(events=>{
+    return s.parts.map(events=>{
       const out=new Float32Array(Math.round(R*s.duration));
       for(const e of events) render(out,{...e,f:e.f*[1,.954,1.049][index%3],amp:e.amp*(1+rand()*.08)},rand);
       const fade=Math.min(480,out.length>>3);
       for(let i=0;i<fade;i++) out[out.length-1-i]*=i/fade;
       return out;
     });
-    return s.cache[index]={layers,mixes:[]};
   }
   // 강화 단계에 따라 저역 공명과 짧은 다중 반사를 더하고 공통 이득으로 겹을 맞춘다.
-  function mix(s,index,lv,only) {
-    const b=bake(s,index);
-    if(b.mixes[lv]&&!only) return b.mixes[lv];
-    if(only&&!b.mixes[lv]) mix(s,index,lv);
-    const len=b.layers[0].length, buf=ac.createBuffer(1,len,R), out=buf.getChannelData(0);
-    b.layers.forEach((layer,j)=>{
-      if(only&&!only.includes(s.layers[j])) return;
-      for(let i=0;i<len;i++) out[i]+=layer[i];
-    });
+  function blend(layers,lv,level,cap=Infinity) {
+    const len=layers[0].length, out=new Float32Array(len);
+    for(const layer of layers) for(let i=0;i<len;i++) out[i]+=layer[i];
     let low=0,peak=0,energy=0;
     for(let i=0;i<len;i++){
       low+=.044*(out[i]-low);
@@ -248,13 +239,51 @@ const SOUND = (() => {
       peak=Math.max(peak,Math.abs(v));
       energy+=v*v;
     }
-    const scale=Math.min(only?b.mixes[lv].scale:Infinity,s.level/peak,s.level*.265/Math.sqrt(energy/len));
+    const scale=Math.min(cap,level/peak,level*.265/Math.sqrt(energy/len));
     for(let i=0;i<len;i++) out[i]*=scale;
-    if(!only) b.mixes[lv]={buf,scale};
-    return {buf,scale};
+    return {data:out,scale};
   }
-  let ac,on=false,master,ambient,scene=null,moodLevel=0,timer,beat=0,next=0,until=0,warming=false,preview;
-  const buses={}, active=new Set(), jobs=[];
+  return {bake,blend};
+  }
+  const here=synth(R);
+  // 세 번째 수리는 두 번째 망치질을 조금 앞당기고 종을 높게 울린다.
+  const score=(s,index)=>({id:s.id,duration:s.duration,parts:s.id==='na_hit'&&index>=3
+    ? [[wood(0,465,.68),wood(.095,625,.72)],[ring(.15,1244,.28,.32)]]
+    : s.parts});
+  const bake=(s,index=0)=>s.cache[index]||={layers:here.bake(score(s,index),index)};
+  // 바로 만들어 돌려준다. 실험실과, 일꾼을 쓸 수 없는 곳에서만 쓴다.
+  function mix(s,index,lv,only) {
+    const m=s.mixes[index]||=[];
+    if(!only) return m[lv]||=here.blend(bake(s,index).layers,lv,s.level);
+    const all=mix(s,index,lv), layers=bake(s,index).layers.map((l,j)=>only.includes(s.layers[j])?l:new Float32Array(l.length));
+    return here.blend(layers,lv,s.level,all.scale);
+  }
+  const tape=m=>{ if(!m.buf){ m.buf=ac.createBuffer(1,m.data.length,R); m.buf.copyToChannel(m.data,0); m.data=null; } return m.buf; };
+
+  // ---------- 일꾼: 효과음을 화면과 따로 만들어 싸움이 끊기지 않게 한다. 페이지가 열리면 바로 시작한다
+  let crew=null; const todo=[], asked=new Set(); let busy=0;
+  function hire(){
+    if(crew!==null) return;
+    for(const s of [...bank.values()].sort((a,b)=>a.duration-b.duration)) for(let j=0;j<(s.id==='na_hit'?6:frequent.has(s.id)?3:1);j++) order(s,j,1);
+    try {
+      const url=URL.createObjectURL(new Blob([`const c=(${synth})(${R}),kept=new Map();onmessage=({data:[key,s,index,lv,level]})=>{const k=s.id+index;if(!kept.has(k)){if(kept.size>30)kept.delete(kept.keys().next().value);kept.set(k,c.bake(s,index));}const m=c.blend(kept.get(k),lv,level);postMessage([key,m],[m.data.buffer]);}`],{type:'text/javascript'}));
+      crew=new Worker(url);
+      crew.onmessage=({data:[key,m]})=>{ busy--; const [id,index,lv]=key.split('|'); (bank.get(id).mixes[index]||=[])[lv]||=m; if(id===scene&&on) loop(scene); hand(); };
+      crew.onerror=()=>{ crew=false; warm(); };
+      hand();
+    } catch(e){ crew=false; }
+  }
+  function order(s,index,lv,first){ const key=[s.id,index,lv].join('|'); if(asked.has(key)){ if(!first) return; const i=todo.findIndex(t=>t[0]===key); if(i<1) return; todo.unshift(...todo.splice(i,1)); return; } asked.add(key); todo[first?'unshift':'push']([key,score(s,index),index,lv,s.level]); }
+  function hand(){ while(crew&&busy<2&&todo.length){ busy++; crew.postMessage(todo.shift()); } }
+  // 아직 없으면 먼저 만들어 달라고 하고, 그동안은 이미 있는 다른 단계나 변주로 대신한다.
+  function pull(s,index,lv){
+    const m=s.mixes[index]?.[lv]; if(m) return m;
+    if(!crew) return mix(s,index,lv);
+    order(s,index,lv,true); hand();
+    return s.mixes[index]?.find(Boolean)||s.mixes.find(Boolean)?.find(Boolean);
+  }
+  let ac,on=false,master,ambient,music,scene=null,moodLevel=0,timer,beat=0,next=0,until=0,warming=false,preview;
+  const buses={}, active=new Set();
   const gains={무기:.64,타격:.55,장수:.52,대장:.77,화면:.73,배경:.22};
   // 맨 끝에서 부드럽게 포화시켜 여러 포성이 한꺼번에 나도 출력을 제한한다.
   function boot(){
@@ -271,21 +300,20 @@ const SOUND = (() => {
       g.gain.value=value;
       g.connect(master);
     }
-    for(const s of bank.values()) for(let j=0;j<(s.id==='na_hit'?6:frequent.has(s.id)?3:1);j++) jobs.push([s,j]);
-    jobs.sort((a,b)=>a[0].duration-b[0].duration);
+    if(typeof BGM==='function') music=BGM(ac,buses.배경,syncMusic);
     return true;
   }
-  // 빈 시간마다 효과음 한 개씩 준비한다.
+  // 일꾼을 쓸 수 없는 곳에서는 예전처럼 빈 시간마다 하나씩 만든다.
   function warm(){
-    warming=on&&jobs.length>0;
+    warming=on&&crew===false&&todo.length>0;
     if(!warming) return;
-    const [s,j]=jobs.shift();
-    mix(s,j,1);
+    const [key]=todo.shift(), [id,index,lv]=key.split('|');
+    mix(bank.get(id),+index,+lv);
     if(window.requestIdleCallback) window.requestIdleCallback(warm,{timeout:180});
     else setTimeout(warm,42);
   }
-  // 겹친 강조 구간 중 가장 늦게 끝나는 시각까지 나머지 소리를 낮춘다.
-  function duck(sec){
+  // 겹친 강조 구간 중 가장 늦게 끝나는 시각까지 곡과 나머지 소리를 낮춘다.
+  function duck(sec=1){
     if(!on) return;
     const t=ac.currentTime;
     until=Math.max(until,t+sec);
@@ -312,6 +340,9 @@ const SOUND = (() => {
     if(lab) stop(preview);
     if(!lab&&!looping&&now-s.last<(quick?.075:Math.min(.38,s.duration*.16))) return;
     if(lab&&!only.length) return;
+    const variant=(quick&&!lab?s.turn++%3:0)+(id==='na_hit'&&n===2?3:0), step=Math.min(3,Math.max(1,Math.round(lv)));
+    const sound=lab?mix(s,variant,step,only):pull(s,variant,step);
+    if(!sound) return;
     const rank=lab||looping?4:focus||id==='gun'?3:quick?0:1;
     const hero=!lab&&s.bus==='장수';
     const heroes=hero?[...active].filter(a=>a.hero):[];
@@ -324,8 +355,7 @@ const SOUND = (() => {
     }
     if(!lab) s.last=now;
     const src=ac.createBufferSource(),g=ac.createGain(),p=ac.createStereoPanner();
-    const variant=(quick&&!lab?s.turn++%3:0)+(id==='na_hit'&&n===2?3:0);
-    src.buffer=mix(s,variant,Math.min(3,Math.max(1,Math.round(lv))),lab?only:null).buf;
+    src.buffer=tape(sound);
     src.loop=looping;
     const count=Math.min(2,Math.max(0,n)), jitter=quick&&!lab;
     src.playbackRate.value=2**(count*(id==='combo'?.12:.055))*(jitter?.98+Math.random()*.04:1);
@@ -340,13 +370,16 @@ const SOUND = (() => {
     src.start(Math.max(when,ac.currentTime));
     return voice;
   }
-  // 바다와 들판 중 하나만 계속 재생한다.
+  // 지도에서는 곡만, 전장에서는 곡과 자연 소리를 함께 켠다.
   function loop(id){
-    scene=['land','sea'].includes(id)?id:null;
-    if(ambient&&ambient.id===scene) return;
-    stop(ambient);
-    ambient=on&&scene?play(scene,{},0,true):null;
-    if(ambient) ambient.id=scene;
+    scene=['map','land','sea'].includes(id)?id:null;
+    const field=on&&scene!=='map'?scene:null;
+    if(ambient?.id!==field){
+      stop(ambient);
+      ambient=field?play(field,{},0,true):null;
+      if(ambient) ambient.id=field;
+    }
+    syncMusic();
   }
   // 열두 칸 장단을 오디오 시계에 미리 예약한다.
   function tick(){
@@ -361,12 +394,22 @@ const SOUND = (() => {
       beat=(beat+1)%12;
     }
   }
-  // 장단이 바뀌어도 이어지는 박을 보존한다.
+  // 매 프레임 같은 단계가 들어와도 음량 전환을 다시 시작하지 않는다.
   function mood(level){
-    moodLevel=Math.min(3,Math.max(0,Math.round(level)));
-    if(!moodLevel||!on){
+    const value=Math.min(3,Math.max(0,Math.round(level)));
+    if(value===moodLevel) return;
+    moodLevel=value;
+    syncMusic();
+  }
+  // 전투 곡이 준비될 때까지만 열두 칸 장단을 대신 울린다.
+  function syncMusic(){
+    const level=on&&scene?(scene==='map'?1:moodLevel):0;
+    const playing=music?.(level?scene:null,level);
+    if(!level||scene==='map'||playing){
+      if(!timer) return;
       clearInterval(timer);
       timer=null;
+      beat=next=0;
       for(const a of active) if(a.rhythm) stop(a);
       return;
     }
@@ -378,7 +421,7 @@ const SOUND = (() => {
       on=false;
       for(const a of active) stop(a);
       ambient=null;
-      mood(moodLevel);
+      syncMusic();
       for(const s of bank.values()) s.last=-10;
       if(ac){
         until=0;
@@ -390,12 +433,12 @@ const SOUND = (() => {
       }
       return false;
     }
+    hire();
     if(!ac&&!boot()) return false;
     ac.resume().catch(()=>{});
     if(!on){
       on=true;
       loop(scene);
-      mood(moodLevel);
       if(!warming) setTimeout(warm,30);
     }
     return true;
@@ -412,5 +455,5 @@ const SOUND = (() => {
     });
   }
   const kit={note,roll,drum,wood,ring,wind,burst,bass,string,flame};
-  return {kit,add,get on(){return on;},set,play,stop,loop,mood,duck,list,waves};
+  return {kit,add,get on(){return on;},set,play,stop,loop,mood,duck,list,waves,hire,get ready(){return crew===false||(crew&&!todo.length&&!busy);}};
 })();

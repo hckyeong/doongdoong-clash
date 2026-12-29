@@ -56,7 +56,8 @@ const CLASHVIEW = (() => {
     stage(id) {
       if (this.id === id) return; for (const h of [this.home, this.keep]) if (h) this.act.remove(h.o); this.home = this.keep = null; if (this.back) { this.scene.remove(this.back, this.dirt); this.back.material.map.dispose(); this.dirt.traverse(o => o.geometry?.dispose()); } super.stage(id); Object.assign(this.lt.userData.sun.shadow.camera, { left: -20 * max(1, K) }); if (this.raft) { this.scene.remove(this.raft); this.raft = null; }
       if (!SEA(id)) for (const o of [...this.world.group.children]) if (o.position.lengthSq() > 0.01 && (o.position.z > 2 || (o.position.z > -6.2 && o.position.y < 1)) && o.position.x < 10.5 && o.position.x > X(-14)) this.world.group.remove(o);   // 싸움터를 가리는 대나무
-      this.scene.add(this.back = sky(id)); this.dirt = SEA(id) ? new THREE.Group() : trampled(MAPS[id].dirt); this.scene.add(this.dirt); const w = this.world; this.paths = [makePath([[XL, Z0], [XR, Z0]])]; this.lanes = [this.laneAt(Z0)]; this.hp = px(XR - 0.4, 0, Z0);
+      this.scene.add(this.back = sky(id)); this.dirt = SEA(id) ? new THREE.Group() : trampled(MAPS[id].dirt); this.scene.add(this.dirt); for (const o of [this.back, this.dirt]) o.traverse(q => q.layers.set(1)); const [l, y, z0, z1] = SEA(id) ? [XR + 2.3, 0.6, -4, 8] : [X(XL) - 6, 0.07, -7, 13]; this.shade.scale.set(XR + 8 - l, 1, z1 - z0); this.shade.position.set((XR + 8 + l) / 2, y, (z0 + z1) / 2);   // 바다에서는 물이 그림자를 스스로 받으니 성 오른쪽 언덕 위에만 깐다
+      const w = this.world; this.paths = [makePath([[XL, Z0], [XR, Z0]])]; this.lanes = [this.laneAt(Z0)]; this.hp = px(XR - 0.4, 0, Z0);
       this.build(1, 1); this.build(-1, 1); this.y0 = px(0, w.laneY, ZA)[1]; this.y1 = px(0, w.laneY, ZB)[1];
     }
     // 폰에서는 두 겹으로 나눈다. 위쪽 막대와 글자(top)는 화면 높이에 맞추고, 싸움터(frame)는 카메라를 뒤로 빼서 단추가 없는 자리에 넣는다. 단추 밑은 풍경이 채운다

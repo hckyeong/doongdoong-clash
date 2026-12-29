@@ -61,7 +61,7 @@
     for (let i = 0; i < n; i += 3) { if (cell) { const q = [slot[i], slot[i + 1], slot[i + 2]].sort((a, b) => a - b), id = q.join(); if (q[0] === q[1] || q[1] === q[2] || done.has(id)) continue; done.add(id); } if (!keep(i)) continue;
       for (let j = i; j < i + 3; j++) { K.push(k.getX(j), k.getY(j), k.getZ(j)); if (!cell) { P.push(p.getX(j), p.getY(j), p.getZ(j)); N.push(nn.getX(j), nn.getY(j), nn.getZ(j)); } else { const t = sum[slot[j]], l = Math.hypot(t[3], t[4], t[5]) || 1; P.push(t[0] / t[6], t[1] / t[6], t[2] / t[6]); N.push(t[3] / l, t[4] / l, t[5] / l); } } }
     const g = bare(P, N, K); g.userData.from = geo; lite.set(key, g); return g; };
-  const bare = (P, N, K) => { const g = new THREE.BufferGeometry(); [['position', P], ['normal', N], ['color', K]].forEach(([k, a]) => g.setAttribute(k, new THREE.Float32BufferAttribute(a, 3))); g.computeBoundingSphere(); return g; };
+  const bare = TK.sorted;
   const join = (a, b, M) => { const g = b.clone().applyMatrix4(M), c2 = k => [...a.attributes[k].array, ...g.attributes[k].array]; return bare(c2('position'), c2('normal'), c2('color')); };
   const POSES = [[0, 9], [.4, 0], [.9, .05], [1.3, .11], [1.7, .2], [2.2, .32]], recipe = {}, meshes = a => { const L = []; a.traverse(o => { if (o.isMesh) L.push(o); }); return L; };
   // 무엇을 합치고 뺄지 모형마다 한 번만 정한다: 서로 가장 덜 어긋나는 짝부터 합치고, 합칠 것이 없으면 가장 작은 조각을 뺀다. 보였다 사라지는 조각(화살, 불꽃)은 합치지 않는다
