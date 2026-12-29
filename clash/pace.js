@@ -18,4 +18,6 @@ const PACE = () => {
     return scale;
   };
 };
+// 초당 60장 제한. 144Hz 같은 빠른 모니터에서 다음 장면을 그릴 때가 됐는지 알려 준다. 화면 신호는 조금씩 어긋나서 4ms까지는 일찍 그려도 된다
+const SIXTY = () => { let due = 0; return now => { if (now < due - 4) return false; due = (now - due > 50 ? now : due) + 1000 / 60; return true; }; };
 if (typeof module !== 'undefined') module.exports = PACE;

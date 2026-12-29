@@ -250,8 +250,10 @@ const CAMP = (() => {
     part(0, '단계마다 세지는 힘', '', dl([['물리치면', `군량 ${grow(f.food, K.food)}`], ['체력', grow(f.hp, man ? [1, 1.35, 1.7] : K.unit)], ['공격', grow(f.dmg, K.unit)]]));
   }
   // 도감을 보는 동안만 모형을 움직인다.
+  const beat = SIXTY();
   function loop(t) {
     raf = requestAnimationFrame(loop);
+    if (!beat(t)) return;
     const dt = last ? Math.min(0.1, (t - last) / 1000) : 0;
     last = t;
     now += dt;

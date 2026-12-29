@@ -118,7 +118,8 @@ const GACHA = (() => {
     if (!S) return; S.T += dt; S.t += dt; for (const p of S.bits) { p.b += dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.kind) { p.vx *= 1 - dt * 1.6; p.vy = min(p.vy, 150); } } S.bits = S.bits.filter(p => p.b < p.life);
     if (S.st === 'tap') { const n = floor(S.t / 0.7); if (n !== S.n) { S.n = n; SOUND.play('gacha_shake'); } } if (S.t >= (LEN[S.st] || 1e9)) go(NEXT[S.st]);
   }
-  function loop(now) { if (!live()) { raf = 0; S = null; return; } raf = requestAnimationFrame(loop); const dt = S.last ? min(0.05, (now - S.last) / 1000) : 0; S.last = now; step(dt); if (S) paint(); }
+  const beat = SIXTY();
+  function loop(now) { if (!live()) { raf = 0; S = null; return; } raf = requestAnimationFrame(loop); if (!beat(now)) return; const dt = S.last ? min(0.05, (now - S.last) / 1000) : 0; S.last = now; step(dt); if (S) paint(); }
   const live = () => !!S && S.root.isConnected && !S.box.hidden, $ = q => S.root.querySelector(q);
   const STAR = n => `<span class="gc-star"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#rw-star"/></svg>${n}</span>`;   // 뽑기는 모은 별로 한다
   function count() { $('.gc-n b').innerHTML = STAR(GROWTH.HERO.free); return GROWTH.pulls(S.id); }

@@ -209,8 +209,10 @@
     const p = getComputedStyle($('.cl-bar')), [sl, sr, sb] = ['paddingLeft', 'paddingRight', 'paddingBottom'].map(k => parseFloat(p[k]) || 0), z = phone ? 1 : cl(Math.min(w / 900, h / 562.5), 1, 2.3), n = 2 + slots.length + g.team.length; root.style.setProperty('--z', z + 'px'); root.classList.toggle('cl-side', full && ((w - sl - sr) / z - 132 - 4 * n) / n < 47);
     if (!V) return; V.soft = scale < (phone ? 0.45 : 0.65); const s = phone ? 1 : Math.min(w / 720, h / 450); full ? V.fit(w, h, { l: sl, r: w - sr - 78 * s, b: h - sb - 104 * s, t: h * 0.125 + 28 * s }) : V.fit();
   }
+  // 싸움은 1초에 60번 움직이고, 움직였을 때만 그린다. 빠른 모니터에서도 초당 60장을 넘지 않는다. 화면 신호가 조금씩 어긋나니 4ms까지는 일찍 움직여도 된다
+  const BEAT = 1 / 60 - 0.004; let gap = 0;
   // 자동 전투가 끝나 다음 전장을 짓기 시작하면 현재 장면 그리기도 끝낸다.
-  function loop(now) { raf = requestAnimationFrame(loop); if (GACHA.on) { last = 0; return; } const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now; sum += dt; if (++cnt === 50) { if (!queue.length) { const s = pace(sum / cnt, document.documentElement.classList.contains('desk') ? 0.55 : 0.37); if (s !== scale) { scale = s; size(); } } sum = cnt = 0; } acc = Math.min(0.1, acc + dt); while (acc >= 1 / 60) { acc -= 1 / 60; V.T += 1 / 60; step(1 / 60); if (loading) return; } V.draw(g); ui(); idle(dt); }
+  function loop(now) { raf = requestAnimationFrame(loop); if (GACHA.on) { last = 0; return; } const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now; acc = Math.min(0.1, acc + dt); gap += dt; if (acc < BEAT) return; const gone = gap; gap = 0; sum += gone; if (++cnt === 50) { if (!queue.length) { const s = pace(sum / cnt, document.documentElement.classList.contains('desk') ? 0.55 : 0.37); if (s !== scale) { scale = s; size(); } } sum = cnt = 0; } while (acc >= BEAT) { acc -= 1 / 60; V.T += 1 / 60; step(1 / 60); if (loading) return; } V.draw(g); ui(); idle(gone); }
   let hold = 0; // 폰 가로 화면(wide.js)이 멈춘다. 1은 메뉴, 2는 게임에서 나감
   // 전장을 바꾸는 중에는 이전 장면의 반복 그리기를 멈춘다.
   const run = v => { v = v && !loading && !camp && !hold && !cover; if (v && !raf) { last = 0; raf = requestAnimationFrame(loop); } else if (!v && raf) { cancelAnimationFrame(raf); raf = 0; } };
