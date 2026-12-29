@@ -36,6 +36,7 @@ const GROWTH = (() => {
   const RELIC = ROAD.map(id => ({ key: id, id, get grade() { return metal(id); } }));
   return {
     HERO: HEROUP, MAX, PULL, RELIC, extra, prize, roster, team, pulls, pull, open, next, won, metal, stars3, best: (id, hard) => best(id + hard), relic: id => RELIC.find(r => r.id === id), get relics() { return RELIC.filter(r => r.grade).length; }, all,
+    get wins() { return every ? ROAD.length : ROAD.filter(won).length; }, get done() { return every || won(ROAD[ROAD.length - 1]); },   // done: 마지막 전투를 이겨서 엔딩을 볼 수 있나
     get own() { return { hard: s.hard, help: s.help }; }, get record() { return record(); },   // record: 전투마다 가장 좋은 별만 센 것. 지도에 보여 준다
     hard(n) { s.hard = n; s.help = 0; save(); },
     // 지면 적이 조금 약해지고(두 번까지) 이기면 제자리로 돌아온다. 처음 이기면 별을 다 받고, 이미 이긴 전투를 같은 힘으로 다시 이기면 둘 적게 받는다(그래도 하나는 준다). 더 좋은 기록을 세워 늘어난 별이 그보다 많으면 그만큼 준다. had: 이기기 전의 테두리, fresh: 이 전투를 처음 이겼나

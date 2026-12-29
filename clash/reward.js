@@ -71,7 +71,7 @@ const REWARD = (() => {
           <div class="wn-why"><p>${did}</p><p>${hint}</p></div>${b.after ? `<div class="wn-real"><h3>진짜로는?</h3><p>${b.after}</p></div>` : ''}</div>
         <div class="wn-r"><p class="wn-got"><span>${!up ? '이미 모은 유물' : r.had ? `<b>${METAL[R.grade]}테두리</b>로 바뀌었어요!` : `<b>첫 승리!</b> ${METAL[R.grade]}테두리 유물`}</span><span>${GROWTH.relics === all ? '<b>모두 모았어요!</b>' : `모은 유물 <b>${GROWTH.relics} / ${all}</b>`}</span></p>
           <div class="wn-slot"><div class="wn-back" aria-hidden="true">?</div><figure class="wn-card mt${R.grade}"><div><h2>${d.name}</h2><span class="ph"><img src="${W}${d.img}.webp" alt="${d.name} 사진"></span><figcaption><p>${d.kid}</p><small>${d.credit}</small></figcaption></div></figure></div></div>
-        <div class="wn-go">${btn('map', `${icon('map')}지도 보기`, next ? '' : 'on')}${btn('again', '다시 하기')}${n ? btn('team', `${BAG}장수 뽑기${cost()}`, 'blue') : ''}${free ? btn('grow', `장수 강화${starNow()}`, grow(g.team) ? 'green' : '') : ''}${next ? btn('next', `다음 전투로${icon('play')}`, 'on next') : ''}</div></div></div>`;
+        <div class="wn-go">${btn('map', `${icon('map')}지도 보기`)}${btn('again', '다시 하기')}${n ? btn('team', `${BAG}장수 뽑기${cost()}`, 'blue') : ''}${free ? btn('grow', `장수 강화${starNow()}`, grow(g.team) ? 'green' : '') : ''}${next ? btn('next', `다음 전투로${icon('play')}`, 'on next') : btn('end', `마지막 이야기${icon('play')}`, 'on next')}</div></div></div>`;
       const root = box.firstChild, card = root.querySelector('.wn-r'), $ = q => root.querySelector(q); bags(box); fill(root); $('.wn-go .on').focus({ preventScroll: true });
       root.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
         if (b.dataset.a !== 'grow') { jump = b.dataset.a === 'team' && n > 0; act(b.dataset.a); return; }

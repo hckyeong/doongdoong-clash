@@ -1,0 +1,51 @@
+/* 엔딩 컷신: 장면, 자막, 건너뛰기, 마지막 기록 화면. 크기는 모두 게임 틀의 가로(cqw)와 세로(cqh)에 맞춘다. 움직임은 end.js가 한다 */
+.ed{position:absolute;inset:0;z-index:31;overflow:hidden;container-type:size;background:#0c1226;color:#fff;font-family:Jua,"Malgun Gothic",sans-serif;user-select:none;-webkit-user-select:none;--r:max(2.4cqw,var(--sr,0px));--l:max(2.4cqw,var(--sl,0px));animation:ed-in .4s ease-out}
+.ed [hidden]{display:none!important}
+.ed-view,.ed-l{position:absolute;inset:0;overflow:hidden}.ed-l{will-change:opacity}
+.ed-im{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}.ed-im>img{display:none}.ed-cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ed-im>:is(i,b,span){position:absolute;display:block}
+.ed-shade{position:absolute;inset:auto 0 0;height:36%;background:linear-gradient(transparent,#0a1026b0);pointer-events:none}
+/* 물결의 반짝임, 갈매기, 불빛, 북 울림, 총통과 불화살과 물기둥, 밥의 김, 숟가락의 반짝임 */
+.ed-lit{width:1.5%}.ed-lit svg,.ed-gull svg,.ed-spark svg{display:block;width:100%}.ed-gull{left:0;top:0}
+.ed-lamp{width:15%;aspect-ratio:1;translate:-50% -50%;background:radial-gradient(circle,#ffc65e88,#ffb84500 68%)}.ed-lamp.big{width:46%}.ed-lamp.fire{background:radial-gradient(circle,#ff9a3c5c,#ff8a2b1f 34%,#ff8a2b00 62%)}
+.ed-ring{width:9%;aspect-ratio:1;border:.8cqh solid #ffe9a8;border-radius:50%;opacity:0}
+.ed-boom{overflow:hidden;opacity:0;transform-origin:20% 60%;-webkit-mask:radial-gradient(closest-side,#000 84%,#0000);mask:radial-gradient(closest-side,#000 84%,#0000)}.ed-boom img{position:absolute;max-width:none}
+.ed-arrow{left:0;top:0;width:7%;height:.9cqh;margin:-.45cqh 0 0 -7%;transform-origin:100% 50%;border-radius:99px;background:linear-gradient(90deg,#ff7a1a00,#ff9d2e 62%,#fff3b0);box-shadow:0 0 1.6cqh #ff8a1f80;opacity:0}
+.ed-hush{inset:0;background:#0a1238;opacity:0}
+.ed-steam{width:4%;aspect-ratio:1.3}.ed-steam i{position:absolute;inset:0;background:radial-gradient(closest-side,#ffffffd9,#fff0);opacity:0}
+.ed-spark{width:9%;opacity:0;filter:drop-shadow(0 0 .8cqh #ffd45e)}
+.ed-sail{position:absolute;top:-12%;left:0;width:190%;height:130%;display:none;will-change:transform}
+.ed-flash{position:absolute;inset:0;background:radial-gradient(circle at 42% 45%,#fff1c9,#ffbe69);opacity:0;pointer-events:none}
+/* 닫힌 문과 달려온 아이의 뒷모습 */
+.ed-gate,.ed-back{position:absolute;inset:0;width:100%;height:100%}.ed-door::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 48% 42%,#0000 45%,#1b0f0a80);pointer-events:none}
+/* 두루마리 지도 */
+.ed-chart{position:absolute;left:50%;top:3.5%;height:73%;width:min(47cqw,83cqh);transform:translateX(-50%);background:linear-gradient(#9beff3,#5eccf6);border:.6cqh solid #1a2140;border-radius:2.4cqh}
+.ed-chart text{font:400 8px Jua,sans-serif;fill:#193350;paint-order:stroke fill;stroke:#f5ffff;stroke-width:2;stroke-linejoin:round;text-anchor:middle}.ed-pin .r{fill:none;stroke:#ffcf34;stroke-width:1.5}
+.ed-map{background:#e9d2a0}
+.ed-paper{position:absolute;left:6cqw;width:88cqw;top:7%;height:86%;background:#fff3d2;border-block:.7cqh solid #1a2140;box-shadow:inset 0 0 9cqh #d9b36c88}
+.ed-paper>div{position:absolute;inset:0}
+.ed-rod{position:absolute;top:2.5%;height:95%;width:3.4cqw;border-radius:2cqw;background:linear-gradient(90deg,#8d4422,#d27c3b 45%,#a35528);border:.7cqh solid #1a2140}
+.ed-who{position:absolute;margin:0;width:15cqw;text-align:center;color:#1a2140;font-size:min(4.4cqh,2.5cqw);line-height:1.2;opacity:0}.ed-who img{width:min(11.6cqw,21cqh);aspect-ratio:1;border-radius:50%;border:.7cqh solid #1a2140;display:block;margin:0 auto .8cqh;background:#b9eeff}.ed-who small{display:block;font-size:.78em;color:#7a4a22}
+/* 자막 */
+.ed-cap{position:absolute;inset:auto var(--r) max(6cqh,var(--sb,0px)) var(--l);margin:0;text-align:center;font-size:min(6.6cqh,4.4cqw);line-height:1.32;white-space:pre-line;word-break:keep-all;color:#fff;-webkit-text-stroke:.95cqh #141b38;paint-order:stroke fill;opacity:0;pointer-events:none}
+.ed-cap.side{left:54%;font-size:min(6cqh,3.9cqw)}
+.ed-cap.top{bottom:auto;top:max(7cqh,var(--st,0px));color:#fff6dc}
+.ed-cap.ink{color:#1a2140;-webkit-text-stroke-color:#fff3d2;bottom:7.5cqh;font-size:min(5.8cqh,3.9cqw);line-height:1.22}
+.ed .btn{min-height:max(44px,8cqh);font-size:max(15px,min(4.2cqh,2.6cqw));padding:.25em 1.1em .5em;border-radius:.9em;cursor:pointer}
+.ed .btn:focus-visible{outline:3px solid #00baff;outline-offset:2px}
+.ed .ed-skip{position:absolute;top:max(3.4cqh,var(--st,0px));right:var(--r);min-height:44px;padding-block:.2em .35em;border:2px solid #ffffff80;background:#141b3899;box-shadow:none;color:#fff;font-size:max(14px,min(3.8cqh,2.3cqw));opacity:.86}
+.ed .ed-skip:hover{background:#141b38d9;opacity:1}.ed .ed-skip:focus:not(:focus-visible){outline:0}
+.ed-wait{position:absolute;inset:0;display:grid;place-items:center;background:#0c1226;transition:opacity .6s}.ed-wait.off{opacity:0;pointer-events:none}.ed-wait p{margin:0;font-size:min(6cqh,4cqw)}
+/* 마지막 기록 화면: 뒤에서는 마지막 장면이 계속 움직인다 */
+.ed-end{position:absolute;inset:0;background:linear-gradient(#0c1a3c66,#0c1a3cb0 45%,#0c1a3cd0);animation:ed-in .8s ease-out}
+.ed-in{position:absolute;inset:max(3cqh,var(--st,0px)) var(--r) max(4.5cqh,var(--sb,0px)) var(--l);display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center}
+.ed-title{height:29cqh;max-width:70cqw;filter:drop-shadow(0 .8cqh 0 #0006)}
+.ed-in h2{margin:0;font-size:min(6.4cqh,4.6cqw);font-weight:400}
+.ed-in .ed-sum{margin:0;display:flex;gap:1.4em;align-items:center;padding:.3em 1.4em .4em;border:3px solid #ffcf34;border-radius:99px;background:#16204ae6;font-size:min(4.8cqh,3.2cqw);color:#fff}.ed-sum span{display:inline-flex;align-items:center;gap:.35em}.ed-sum b{font-weight:400;color:#ffdf4f}.ed-sum svg{width:1.3em;height:1.3em}
+.ed-row{display:flex;gap:3cqw;align-items:flex-end;justify-content:center}.ed-row figure{margin:0}.ed .ed-row figcaption{margin-top:.8cqh;color:#fff;font:400 max(13px,min(3.6cqh,2.3cqw))/1.2 Jua,"Malgun Gothic",sans-serif;-webkit-text-stroke:4px #1a2140;paint-order:stroke fill;text-align:center}
+.ed-team,.ed-relic{display:flex;gap:.8cqw;justify-content:center}
+.ed-row img{display:block;width:min(13.5cqh,7.4cqw);aspect-ratio:1;object-fit:cover;background:#fff;border:3px solid #1a2140;border-radius:1.6cqh}.ed-team img{border-radius:50%;background:#b9eeff;border-color:#ffcf34}
+.ed-relic .mt1{border-color:#d08a4e}.ed-relic .mt2{border-color:#dfe8f3}.ed-relic .mt3{border-color:#ffc42e}.ed-relic .no{filter:grayscale(1) brightness(.45)}
+.ed-go{display:flex;gap:1.4cqw;align-items:center}.ed .ed-go .on{font-size:max(18px,min(5.4cqh,3.4cqw));padding-inline:1.7em}
+@container (max-aspect-ratio:6/5){.ed-row{flex-direction:column;align-items:center;gap:2cqh}.ed-row img{width:10cqw}.ed-title{height:auto;width:70cqw}}
+@keyframes ed-in{from{opacity:0}}

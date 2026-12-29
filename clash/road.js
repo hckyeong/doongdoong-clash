@@ -79,23 +79,25 @@ const MARCH = (() => {
   }
 
   // 시작과 끝, 사이 이야기의 원문을 차례대로 읽고 닫으면 두루마리로 돌아간다.
-  function readTales(dialog, before) {
+  function readTales(dialog, before, act) {
     const list = tales().filter(s => s.before === before);
     // 여러 편일 때만 앞뒤 이동 단추를 보여 준다.
     function show(i) {
       const s = list[i], last = i === list.length - 1;
       dialog.innerHTML = `<div class="kt-in"><small>${s.when}${list.length > 1 ? ` · ${i+1} / ${list.length}` : ''}</small>
         <h3 class="kt-ribbon" id="mr-tale">${s.name}</h3><p>${s.text}</p>
-        <div><button type="button" class="btn mr-close">${last ? '다 읽었어요' : '닫기'}</button>
+        <div>${before !== 'end' ? '' : GROWTH.done ? '<button type="button" class="btn on mr-film">▶ 엔딩 보기</button>' : `<button type="button" class="btn" disabled>${LOCK}노량 해전에서 이기면 엔딩이 열려요</button>`}<button type="button" class="btn mr-close">${last ? '다 읽었어요' : '닫기'}</button>
         ${i ? '<button type="button" class="btn mr-prev">이전</button>' : ''}
         ${last ? '' : '<button type="button" class="btn on mr-next">다음 이야기</button>'}</div></div>`;
       const close = dialog.querySelector('.mr-close'), next = dialog.querySelector('.mr-next');
-      close.classList.toggle('on', last);
+      const film = dialog.querySelector('.mr-film');
+      if (film) film.onclick = () => { dialog.close(); act.film(); };
+      close.classList.toggle('on', last && !film);
       close.onclick = () => dialog.close();
       if (i) dialog.querySelector('.mr-prev').onclick = () => show(i - 1);
       if (next) next.onclick = () => show(i + 1);
       if (!dialog.open) dialog.showModal();
-      (next || close).focus({ preventScroll: true });
+      (next || film || close).focus({ preventScroll: true });
     }
     say('open');
     show(0);
@@ -143,7 +145,7 @@ const MARCH = (() => {
         $(`[data-b="${id}"]`).focus({ preventScroll: true });
       }
       for (const btn of buttons) btn.onclick = () => { say('pick'); select(btn.dataset.b); };
-      for (const btn of root.querySelectorAll('[data-story]')) btn.onclick = () => readTales(dialog, btn.dataset.story);
+      for (const btn of root.querySelectorAll('[data-story]')) btn.onclick = () => readTales(dialog, btn.dataset.story, act);
       dialog.onclose = () => say('close');
       dialog.onclick = e => { if (e.target === dialog) dialog.close(); };
       root.onkeydown = e => {
@@ -198,5 +200,5 @@ const MARCH = (() => {
     }
     draw();
   }
-  return { open, brief, get bonus() { return bonus; }, spend() { bonus = 0; }, info, star };
+  return { open, brief, chart, point, get bonus() { return bonus; }, spend() { bonus = 0; }, info, star };
 })();
