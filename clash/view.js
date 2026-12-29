@@ -430,7 +430,15 @@ const CLASHVIEW = (() => {
       for (const v of E.units) if (v.e.hero) { const w = 58, x = v.x - w / 2, y = v.y - v.h - 16; c.fillStyle = INK; c.fillRect(x - 3, y - 3, w + 6, 13); c.fillStyle = '#fff'; c.fillRect(x, y, w, 7); c.fillStyle = '#3f8cff'; c.fillRect(x, y, w * cl(v.e.hp / v.e.max), 7); v.e.sk.forEach((s, i) => { if (!v.e.hl[i + 1]) return; const k = cl(1 - s / v.e.hero.sk[i].cool), X = v.x - 9 + i * 18; c.beginPath(); c.arc(X, y - 11, 7, 0, 7); c.fillStyle = INK; c.fill(); c.beginPath(); c.moveTo(X, y - 11); c.arc(X, y - 11, 5, -PI / 2, -PI / 2 + k * PI * 2); c.closePath(); c.fillStyle = k >= 1 ? GOLD : i ? '#ff8a5c' : '#8ceaf4'; c.fill(); }); }
       for (const e of this.p) if (e.top) this.part(c, e, t - e.b, E, o?.hud || 1);   // 스킬 이름은 이펙트와 체력 막대에 가리지 않게 맨 위에
       if (!this.event) { this.heads(g); this.hud(g); }
-      const v = this.event; if (v) { const q = T - v.b; if (q > v.d) this.event = null; else if (q >= 0) this.full(c, k => v.F.draw(k, q, v.a)); }
+      if (this.event?.hold) { const s = this.still ||= document.createElement('canvas'), { width: W, height: H } = this.cv; if (s.width !== W || s.height !== H) { s.width = W; s.height = H; } s.getContext('2d').drawImage(this.cv, 0, 0); this.stillOf = g; }
+      this.play();
+    }
+    play() { const { c, T } = this, v = this.event; if (v) { const q = T - v.b; if (q > v.d) this.event = null; else if (q >= 0) this.full(c, k => v.F.draw(k, q, v.a)); } }
+    // 가위바위보와 필살기 연출 동안에는 싸움이 멈춰 있다. 싸움터는 첫 장면에 한 번만 담아 두고, 그 위에 연출만 그린다(폰 발열)
+    draw(g, o) {
+      const { c, cv, still: s } = this, F = this.frame || { x: 0, y: 0, w: STAGE3D.VW }, S = cv.width / F.w; if (!this.event?.hold) this.stillOf = null;
+      if (this.stillOf !== g || s.width !== cv.width || s.height !== cv.height) return super.draw(g, o);
+      c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.drawImage(s, 0, 0); c.setTransform(S, 0, 0, S, F.x * S, F.y * S); this.play();
     }
     // 각 자리에는 마지막 그림 한 장만 두고 표시 값이나 해상도가 달라질 때 다시 그린다.
     tile(slot, key, x, y, w, h, paint) {
