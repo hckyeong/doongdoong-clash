@@ -247,7 +247,7 @@ const CAMP = (() => {
     if (FORT[id]) { part(0, '단계마다 느는 무기', '', steps(FORT[id].slice(1))); part(1, '단계가 오르면', '', '<p>체력과 공격력이 오르고 무기가 하나씩 늘어요.</p>'); return; }
     if (u) { part(0, '하는 일', u.job, steps(['기본 모습이에요', ...UNIT[id]])); part(1, '단계마다 세지는 힘', '', dl([['체력', grow(u.hp, C.grow.unit)], ['공격', grow(u.dmg, C.grow.unit)]])); return; }
     if (man) JSK[id].forEach((n, i) => part(i + 1, i ? '두 번째 스킬' : '첫 번째 스킬', n[0], `<p>${n[1]}.</p>${n[2] ? `<p>막는 방법: <em>${n[2]}</em></p>` : ''}`)); else part(1, '싸우는 방법', '', `<p>${FOE[id]}.</p>${f.best ? `<p>잘 통하는 병사: <em>${C.units[f.best].name}</em></p>` : ''}`);
-    part(0, '단계마다 세지는 힘', '', dl([['물리치면', `군량 ${grow(f.food, K.food)}`], ['체력', grow(f.hp, K.unit)], ['공격', grow(f.dmg, K.unit)]]));
+    part(0, '단계마다 세지는 힘', '', dl([['물리치면', `군량 ${grow(f.food, K.food)}`], ['체력', grow(f.hp, man ? [1, 1.35, 1.7] : K.unit)], ['공격', grow(f.dmg, K.unit)]]));
   }
   // 도감을 보는 동안만 모형을 움직인다.
   function loop(t) {

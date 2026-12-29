@@ -123,11 +123,11 @@ const GACHA = (() => {
   const STAR = n => `<span class="gc-star"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#rw-star"/></svg>${n}</span>`;   // 뽑기는 모은 별로 한다
   function count() { $('.gc-n b').innerHTML = STAR(GROWTH.HERO.free); return GROWTH.pulls(S.id); }
   function begin() { if (!GROWTH.pulls(S.id)) return; const h = GROWTH.pull(S.id); S.h = h; S.fig = figure(h); S.fresh.push(h); S.bits = []; count(); $('.gc-card').hidden = true; $('.gc-go').hidden = true; go('turn'); }
-  // 전신 카드 옆에서 두 스킬을 소개하고 각 칸을 누르면 영상을 연다.
+  // 전신 카드 옆에서 두 스킬을 소개한다.
   function result() {
     const d = CLASH.C.heroes[S.h], n = count(), b = $('.gc-card'), T = CAMP.TREE[S.h], left = GROWTH.roster(S.id).filter(r => !r.open).length;
     $('.gc-hero').innerHTML = `${TIER.frame(S.h, 'large', S.id.startsWith('sea'))}<img src="${REWARD.body(S.h, 1)}" alt=""><b>${TIER.name(S.h)}</b><h3>${d.name}</h3><p>${REWARD.ROLE[S.h]}</p>`;
-    b.innerHTML = `<div class="rw-sash"><i></i><i></i><h2 class="kt-ribbon">새 장수가 왔어요!</h2></div><div class="kt-in">${TIER.stats(S.h)}<ul>${d.sk.map((k, i) => `<li><b>${k.name}</b>${T[i + 1][1]}${DEMO.button(S.h, i, 'gc-film')}</li>`).join('')}</ul><div class="gc-btns">${n ? `<button type="button" class="btn on" data-g="more">또 뽑기 ${STAR(GROWTH.PULL)}</button>` : ''}<button type="button" class="btn${n ? '' : ' on'}" data-g="done">장수 고르기</button></div>${left ? '' : '<p class="gc-all">장수를 모두 모았어요!</p>'}</div>`; b.hidden = false;
+    b.innerHTML = `<div class="rw-sash"><i></i><i></i><h2 class="kt-ribbon">새 장수가 왔어요!</h2></div><div class="kt-in">${TIER.stats(S.h)}<ul>${d.sk.map((k, i) => `<li><b>${k.name}</b>${T[i + 1][1]}</li>`).join('')}</ul><div class="gc-btns">${n ? `<button type="button" class="btn on" data-g="more">또 뽑기 ${STAR(GROWTH.PULL)}</button>` : ''}<button type="button" class="btn${n ? '' : ' on'}" data-g="done">장수 고르기</button></div>${left ? '' : '<p class="gc-all">장수를 모두 모았어요!</p>'}</div>`; b.hidden = false;
     b.querySelector('[data-g=done]').onclick = close; const m = b.querySelector('[data-g=more]'); if (m) m.onclick = begin; (m || b.querySelector('[data-g=done]')).focus({ preventScroll: true });
   }
   function press() { if (!S) return; if (S.st === 'wait') begin(); else if (S.st === 'tap' && S.t > 0.15) go('open'); }

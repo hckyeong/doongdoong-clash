@@ -6,8 +6,10 @@ const CLASH = (() => {
   const XL = -12.6, XR = 11.6, Z0 = 2.5, ZA = -5, ZB = 10, { abs, min, max, hypot, sign, floor, round } = Math;
   const C = {
     food: { start: 7, cap: [14, 18, 24], low: 5, slow: 0.66 },                                              // 군량은 적을 물리쳐야 생긴다. 바닥나면 카드 한 장 값(low)까지만 천천히 찬다
+    // 한 번에 나와 있을 수 있는 병사 수. 두 나라가 똑같다. 장수와 지원군, 스킬로 나온 것은 이 수에 막히지 않는다
+    crowd: 15,
     gun: { every: 16, push: 3, dmg: [50, 85, 130] },                                                      // 큰북이 가득 차면 성의 대포가 쾅. 모든 적을 민다
-    boss: { first: 5.5, every: 11.8, mult: 2, fail: 3, prize: 4, guard: 0.35, duel: 11, gap: 3.4, busy: [1, 1.3, 1.6], z: [2.5, -2.4, 7.4] },                    // duel: 가위바위보가 다시 벌어지기까지 걸리는 시간
+    boss: { first: 5.5, every: 11.8, mult: 2, fail: 3, prize: 4, guard: 0.35, back: 21, duel: 11, gap: 3.4, busy: [1, 1.3, 1.6], z: [2.5, -2.4, 7.4] },                    // duel: 가위바위보가 다시 벌어지기까지 걸리는 시간
     // 싸우는 도중에 군량으로 강화한다. army: 병사 모두를 한꺼번에, fort: 성. 일본군도 모은 군량으로 plan 차례대로 강화한다
     // hit, skill, cool: 싸움 밖에서 별로 키운 장수의 기본 공격과 스킬이 세지는 정도
     grow: { unit: [1, 1.28, 1.58], hit: [1, 1.25, 1.55], skill: [1, 1.28, 1.6], cool: [1, 0.9, 0.8], army: [12, 14], fortCost: [12, 18], fort: [1, 1.5, 2.2], shot: [1, 1.35, 1.8], hard: [0.91, 1.15, 1.25] },
@@ -21,7 +23,7 @@ const CLASH = (() => {
     // 후퇴(징): 몇 초 동안 성 앞에 모이나, 다시 칠 때까지, 물러나는 빠르기, 등을 보일 때 덜 아픈 정도, 성에서 앞줄과 뒷줄까지의 거리
     fall: { time: 5, cool: 28, speed: 2.1, guard: 0.7, van: 4.6, rear: 1.8 },
     // stand: 성이 이만큼 남을 때마다 한 번씩 성문을 열고 되받아친다. push: 밀어내는 거리, safe: 성이 안 다치는 시간, gift: 우리 성이 내주는 군량, aid: 적의 지원군, rally: 되받아치는 쪽의 기세(몇 초, 더 아프게, 더 빠르게)
-    tide: { grit: 0.2, gritMax: 0.44, siege: [55, 22], home: [0.2, 0.34], rally: { time: 5.2, dmg: 0.7, speed: 1.65 }, fade: [105, 60], food: 2.1, low: 4, calm: 0.13, rush: 0.04, stand: { '-1': [0.67, 0.34], 1: [0.7, 0.35] }, push: 6.2, safe: 1.6, gift: 0, aid: 2, help: 2, rout: [0, 0.4, 0.6, 0.8], gate: 3, shot: 6 },
+    tide: { grit: 0.35, gritMax: 0.6, siege: [50, 19], home: [0.2, 0.34], rally: { time: 5.2, dmg: 0.7, speed: 1.65 }, fade: [105, 60], food: 2.1, low: 4, calm: 0.13, rush: 0.04, stand: { '-1': [0.67, 0.34], 1: [0.7, 0.35] }, push: 6.2, safe: 1.6, gift: 0, aid: 2, help: 2, rout: [0, 0.4, 0.6, 0.8], gate: 3, shot: 6 },
     // 성의 공격. a는 1단계, b는 2단계, c는 3단계부터. hit: 쏜 뒤 맞기까지, gap: 여러 자리에 차례로 떨어지는 간격
     fort: {
       '-1': { a: { id: 'arrow', name: '성벽 궁수', every: 3.2, range: 8.5, n: 1, r: 1.2, dmg: 26, hit: 0.45, type: 'fort' }, b: { id: 'cannon', name: '성 화포', every: 8, range: 15, n: 1, r: 2.4, dmg: 78, hit: 0.55, type: 'fort', push: 0.8 }, c: { id: 'rocket', name: '신기전', every: 13, range: 26, n: 7, r: 1.7, dmg: 44, hit: 0.8, gap: 0.09, need: 3, type: 'fort' } },
@@ -67,20 +69,20 @@ const CLASH = (() => {
       heojun1: { echo: 1.5, r: 1.8, more: 0.5, end: 2.25, kill: 0.7, dur: [1.9, 2.3, 3.1] }, heojun: { echo: 1.9, more: 0.15, end: 2.7, kill: 0.22, dur: [2.8, 2.8, 3.6] } },
     // 장수: 저마다 따로 부른다. 쓰러지면 back초 뒤에 다시 부를 수 있다. 스킬 두 개는 cool초가 차면 알아서 쓴다. need는 쓸 만한 때인지 보는 적의 수
     heroes: {
-      yi: { name: '이순신', cost: 9, hp: 1250, dmg: 80, every: 1.1, range: 3, speed: 1.5, type: 'slash', reach: 4.4, half: 1.7, back: 22, w: 1, sk: [{ id: 'yi1', name: '학익진', cool: 13, first: 3, need: 2, pre: 0.7, dur: 2.6, dmg: 98, r: 1.9 }, { id: 'yi', name: '거북선 돌격', cool: 26, first: 9, need: 3, pre: 0.55, dur: 2.8, dmg: 265, half: 3 }] },
-      eo: { name: '어영담', cost: 8, hp: 900, dmg: 55, every: 1.05, range: 3, speed: 1.6, type: 'slash', reach: 4.2, half: 2, push: 0.5, back: 20, w: 1, sk: [{ id: 'eo1', name: '밀물', cool: 13, first: 3, need: 3, pre: 0.45, dur: 1.9, dmg: 50, reach: 10 }, { id: 'eo', name: '물길 소용돌이', cool: 25, first: 9, need: 4, pre: 0.5, dur: 3.9, dmg: 50, r: 4, time: 2.7 }] },
-      na: { name: '나대용', cost: 8, hp: 700, dmg: 0, heal: 21, every: 1.4, range: 9.5, speed: 1.6, type: 'mend', stay: 5.2, back: 20, w: 1, sk: [{ id: 'na1', name: '뚝딱 수리', cool: 13, first: 5, need: 0, pre: 0.5, dur: 1.8, heal: 0.14, shield: 4 }, { id: 'na', name: '뚝딱! 거북선 변신', cool: 26, first: 8, need: 2, pre: 0.6, dur: 2.4, time: 6, mult: 1.55, dmg: 62 }] },
-      gwak: { name: '곽재우', cost: 9, hp: 1200, dmg: 74, every: 0.9, range: 1.9, speed: 2.3, type: 'slash', reach: 3.4, half: 1.8, back: 20, w: 1, sk: [{ id: 'gwak1', name: '붉은 돌진', cool: 11, first: 2.5, need: 2, pre: 0.25, dur: 1.5, dmg: 125, reach: 9.5, half: 2.6 }, { id: 'gwak', name: '붉은 옷 분신', cool: 25, first: 9, need: 4, pre: 0.6, dur: 5.2, dmg: 165, r: 3.8, n: 3, from: 1.3, to: 4.6 }] },
-      gwon: { name: '권율', cost: 9, hp: 640, dmg: 32, every: 1.5, range: 7.6, speed: 1.35, type: 'rocket', r: 1.3, back: 22, w: 1, sk: [{ id: 'gwon1', name: '목책 세우기', cool: 15, first: 3, need: 2, pre: 0.5, dur: 1.5, time: 9 }, { id: 'gwon', name: '신기전 소나기', cool: 26, first: 9, need: 4, pre: 1.3, dur: 3, dmg: 46, n: 3, gap: 0.45 }] },
-      samyeong: { name: '사명대사', cost: 9, hp: 780, dmg: 54, every: 1.2, range: 2.6, speed: 1.45, type: 'slash', reach: 3.8, half: 2.1, chill: 1.6, back: 22, w: 1, sk: [{ id: 'samyeong1', name: '염주 굴리기', cool: 13, first: 3, need: 3, pre: 0.4, dur: 2.2, dmg: 58, reach: 10.5 }, { id: 'samyeong', name: '얼음 글씨', cool: 27, first: 9, need: 4, pre: 0.7, dur: 4.9, time: 3.4, dmg: 125 }] },
+      yi: { name: '이순신', cost: 9, hp: 1880, dmg: 80, every: 1.1, range: 3, speed: 1.5, type: 'slash', reach: 4.4, half: 1.7, back: 21, w: 1, sk: [{ id: 'yi1', name: '학익진', cool: 13, first: 3, need: 2, pre: 0.7, dur: 2.6, dmg: 98, r: 1.9 }, { id: 'yi', name: '거북선 돌격', cool: 26, first: 9, need: 3, pre: 0.55, dur: 2.8, dmg: 265, half: 3 }] },
+      eo: { name: '어영담', cost: 8, hp: 1350, dmg: 55, every: 1.05, range: 3, speed: 1.6, type: 'slash', reach: 4.2, half: 2, push: 0.5, back: 21, w: 1, sk: [{ id: 'eo1', name: '밀물', cool: 13, first: 3, need: 3, pre: 0.45, dur: 1.9, dmg: 50, reach: 10 }, { id: 'eo', name: '물길 소용돌이', cool: 25, first: 9, need: 4, pre: 0.5, dur: 3.9, dmg: 50, r: 4, time: 2.7 }] },
+      na: { name: '나대용', cost: 8, hp: 1050, dmg: 0, heal: 21, every: 1.4, range: 9.5, speed: 1.6, type: 'mend', stay: 5.2, back: 21, w: 1, sk: [{ id: 'na1', name: '뚝딱 수리', cool: 13, first: 5, need: 0, pre: 0.5, dur: 1.8, heal: 0.14, shield: 4 }, { id: 'na', name: '뚝딱! 거북선 변신', cool: 26, first: 8, need: 2, pre: 0.6, dur: 2.4, time: 6, mult: 1.55, dmg: 62 }] },
+      gwak: { name: '곽재우', cost: 9, hp: 1800, dmg: 74, every: 0.9, range: 1.9, speed: 2.3, type: 'slash', reach: 3.4, half: 1.8, back: 21, w: 1, sk: [{ id: 'gwak1', name: '붉은 돌진', cool: 11, first: 2.5, need: 2, pre: 0.25, dur: 1.5, dmg: 125, reach: 9.5, half: 2.6 }, { id: 'gwak', name: '붉은 옷 분신', cool: 25, first: 9, need: 4, pre: 0.6, dur: 5.2, dmg: 165, r: 3.8, n: 3, from: 1.3, to: 4.6 }] },
+      gwon: { name: '권율', cost: 9, hp: 960, dmg: 32, every: 1.5, range: 7.6, speed: 1.35, type: 'rocket', r: 1.3, back: 21, w: 1, sk: [{ id: 'gwon1', name: '목책 세우기', cool: 15, first: 3, need: 2, pre: 0.5, dur: 1.5, time: 9 }, { id: 'gwon', name: '신기전 소나기', cool: 26, first: 9, need: 4, pre: 1.3, dur: 3, dmg: 46, n: 3, gap: 0.45 }] },
+      samyeong: { name: '사명대사', cost: 9, hp: 1170, dmg: 54, every: 1.2, range: 2.6, speed: 1.45, type: 'slash', reach: 3.8, half: 2.1, chill: 1.6, back: 21, w: 1, sk: [{ id: 'samyeong1', name: '염주 굴리기', cool: 13, first: 3, need: 3, pre: 0.4, dur: 2.2, dmg: 58, reach: 10.5 }, { id: 'samyeong', name: '얼음 글씨', cool: 27, first: 9, need: 4, pre: 0.7, dur: 4.9, time: 3.4, dmg: 125 }] },
       // 별을 모으면 열리는 장수들. guard: 맨 앞에서 버틴다, snipe: 한 명을 겨눠 쏜다, slam: 둘레를 내려친다
-      jeongun: { name: '정운', cost: 8, hp: 1850, dmg: 80, every: 1.2, range: 2.4, speed: 1.7, type: 'slash', reach: 3.4, half: 1.8, push: 0.35, back: 21, w: 1, sk: [{ id: 'jeongun1', name: '앞장서라', cool: 12, first: 2.5, need: 2, pre: 0.35, dur: 1.5, dmg: 110, reach: 6.5, half: 2.4, r: 2.6, shield: 4 }, { id: 'jeongun', name: '총통 일제히', cool: 26, first: 9, need: 3, pre: 0.6, dur: 2.8, dmg: 200, r: 1.9, n: 6 }] },
-      gwonjun: { name: '권준', cost: 9, hp: 700, dmg: 114, every: 1.7, range: 9, speed: 1.5, type: 'snipe', back: 22, w: 1, sk: [{ id: 'gwonjun1', name: '한 발 명중', cool: 13, first: 3, need: 1, pre: 0.9, dur: 1.9, dmg: 430, stun: 1.4 }, { id: 'gwonjun', name: '편전 꿰뚫기', cool: 26, first: 9, need: 4, pre: 0.7, dur: 2.4, dmg: 176, reach: 18, half: 1.5, n: 3 }] },
-      jeonggeol: { name: '정걸', cost: 8, hp: 740, dmg: 50, every: 1.6, range: 7, speed: 1.4, type: 'rocket', r: 1.2, back: 21, w: 1, sk: [{ id: 'jeonggeol1', name: '화살 배달', cool: 15, first: 3, need: 2, pre: 0.5, dur: 1.9, time: 6.5 }, { id: 'jeonggeol', name: '판옥선 부르기', cool: 30, first: 11, need: 3, pre: 0.7, dur: 2.4, n: 2, life: 11 }] },
-      simin: { name: '김시민', cost: 8, hp: 1150, dmg: 62, every: 1.25, range: 2.6, speed: 1.45, type: 'slash', reach: 4, half: 2.2, chill: 1, back: 21, w: 1, sk: [{ id: 'simin1', name: '끓는 물 붓기', cool: 13, first: 3, need: 2, pre: 0.5, dur: 2.4, dmg: 90, reach: 7.5, half: 3.2, slow: 4, burn: 20 }, { id: 'simin', name: '진주성 지키기', cool: 27, first: 9, need: 4, pre: 0.7, dur: 3.2, dmg: 92, heal: 0.12, time: 4, shield: 4, push: 4 }] },
-      deok: { name: '김덕령', cost: 9, hp: 1450, dmg: 120, every: 1.3, range: 1.9, speed: 1.75, type: 'slam', r: 2.1, back: 21, w: 1.2, sk: [{ id: 'deok1', name: '철퇴 쿵', cool: 12, first: 2.5, need: 2, pre: 0.55, dur: 1.7, dmg: 165, r: 4, stun: 1.6 }, { id: 'deok', name: '쌍철퇴 회오리', cool: 26, first: 9, need: 3, pre: 0.5, dur: 3.2, dmg: 78, r: 2.8, run: 6.5, to: 2.7, gap: 0.3 }] },
-      munbu: { name: '정문부', cost: 8, hp: 880, dmg: 70, every: 1.15, range: 3, speed: 1.6, type: 'slash', reach: 4.8, half: 1.4, back: 20, w: 1, sk: [{ id: 'munbu1', name: '비석 쿵', cool: 15, first: 3, need: 2, pre: 0.8, dur: 2, dmg: 110, r: 2.8, stun: 0.9, life: 10 }, { id: 'munbu', name: '의병 모여라', cool: 26, first: 9, need: 3, pre: 0.6, dur: 2.4, n: 5, life: 13 }] },
-      heojun: { name: '허준', cost: 8, hp: 560, dmg: 0, heal: 56, every: 1.4, range: 9.5, speed: 1.6, type: 'mend', stay: 4.8, back: 20, w: 1, sk: [{ id: 'heojun1', name: '따끔! 침 놓기', cool: 10, first: 3, need: 2, pre: 0.5, dur: 1.9, dmg: 170, stun: 1.5, n: 3 }, { id: 'heojun', name: '동의보감 펼치기', cool: 26, first: 8, need: 2, pre: 0.7, dur: 2.8, heal: 0.34, n: 3, up: 0.8 }] }
+      jeongun: { name: '정운', cost: 8, hp: 2780, dmg: 80, every: 1.2, range: 2.4, speed: 1.7, type: 'slash', reach: 3.4, half: 1.8, push: 0.35, back: 21, w: 1, sk: [{ id: 'jeongun1', name: '앞장서라', cool: 12, first: 2.5, need: 2, pre: 0.35, dur: 1.5, dmg: 110, reach: 6.5, half: 2.4, r: 2.6, shield: 4 }, { id: 'jeongun', name: '총통 일제히', cool: 26, first: 9, need: 3, pre: 0.6, dur: 2.8, dmg: 200, r: 1.9, n: 6 }] },
+      gwonjun: { name: '권준', cost: 9, hp: 1050, dmg: 114, every: 1.7, range: 9, speed: 1.5, type: 'snipe', back: 21, w: 1, sk: [{ id: 'gwonjun1', name: '한 발 명중', cool: 13, first: 3, need: 1, pre: 0.9, dur: 1.9, dmg: 430, stun: 1.4 }, { id: 'gwonjun', name: '편전 꿰뚫기', cool: 26, first: 9, need: 4, pre: 0.7, dur: 2.4, dmg: 176, reach: 18, half: 1.5, n: 3 }] },
+      jeonggeol: { name: '정걸', cost: 8, hp: 1110, dmg: 50, every: 1.6, range: 7, speed: 1.4, type: 'rocket', r: 1.2, back: 21, w: 1, sk: [{ id: 'jeonggeol1', name: '화살 배달', cool: 15, first: 3, need: 2, pre: 0.5, dur: 1.9, time: 6.5 }, { id: 'jeonggeol', name: '판옥선 부르기', cool: 30, first: 11, need: 3, pre: 0.7, dur: 2.4, n: 2, life: 11 }] },
+      simin: { name: '김시민', cost: 8, hp: 1720, dmg: 62, every: 1.25, range: 2.6, speed: 1.45, type: 'slash', reach: 4, half: 2.2, chill: 1, back: 21, w: 1, sk: [{ id: 'simin1', name: '끓는 물 붓기', cool: 13, first: 3, need: 2, pre: 0.5, dur: 2.4, dmg: 90, reach: 7.5, half: 3.2, slow: 4, burn: 20 }, { id: 'simin', name: '진주성 지키기', cool: 27, first: 9, need: 4, pre: 0.7, dur: 3.2, dmg: 92, heal: 0.12, time: 4, shield: 4, push: 4 }] },
+      deok: { name: '김덕령', cost: 9, hp: 2180, dmg: 120, every: 1.3, range: 1.9, speed: 1.75, type: 'slam', r: 2.1, back: 21, w: 1.2, sk: [{ id: 'deok1', name: '철퇴 쿵', cool: 12, first: 2.5, need: 2, pre: 0.55, dur: 1.7, dmg: 165, r: 4, stun: 1.6 }, { id: 'deok', name: '쌍철퇴 회오리', cool: 26, first: 9, need: 3, pre: 0.5, dur: 3.2, dmg: 78, r: 2.8, run: 6.5, to: 2.7, gap: 0.3 }] },
+      munbu: { name: '정문부', cost: 8, hp: 1320, dmg: 70, every: 1.15, range: 3, speed: 1.6, type: 'slash', reach: 4.8, half: 1.4, back: 21, w: 1, sk: [{ id: 'munbu1', name: '비석 쿵', cool: 15, first: 3, need: 2, pre: 0.8, dur: 2, dmg: 110, r: 2.8, stun: 0.9, life: 10 }, { id: 'munbu', name: '의병 모여라', cool: 26, first: 9, need: 3, pre: 0.6, dur: 2.4, n: 5, life: 13 }] },
+      heojun: { name: '허준', cost: 8, hp: 840, dmg: 0, heal: 56, every: 1.4, range: 9.5, speed: 1.6, type: 'mend', stay: 4.8, back: 21, w: 1, sk: [{ id: 'heojun1', name: '따끔! 침 놓기', cool: 10, first: 3, need: 2, pre: 0.5, dur: 1.9, dmg: 170, stun: 1.5, n: 3 }, { id: 'heojun', name: '동의보감 펼치기', cool: 26, first: 8, need: 2, pre: 0.7, dur: 2.8, heal: 0.34, n: 3, up: 0.8 }] }
     },
     // 가위바위보에서 이긴 장수만 쓰는 맞대결 스킬. 진 일본 장수는 share(최대 체력의 몫)만큼 더 다친다. 고치는 장수(나대용, 허준)는 맞대결을 하지 않는다
     duels: {
@@ -101,31 +103,31 @@ const CLASH = (() => {
     foes: {
       kobaya: { name: '작은 배', cool: 2.6, hp: 205, dmg: 19, every: 0.9, range: 0.9, speed: 2.3, kb: 2, w: 0.8, food: 2, best: 'boat', also: 'pojak', res: { arrow: 3.52, cannon: 0.06, heavy: 0.043, blast: 0.55, net: 2.2, flame: 0.3 } },
       seki: { name: '싸움배', cool: 3.6, hp: 510, dmg: 32, every: 1.3, range: 3, speed: 1.6, kb: 2, w: 1, food: 5, shot: 1, best: 'panok', res: { arrow: 0.07, cannon: 3.96, heavy: 0.12, blast: 0.105, net: 0.3, flame: 1.1 } },
-      atake: { name: '큰 배', cool: 9, hp: 1350, dmg: 70, every: 2.1, range: 3.6, speed: 0.95, kb: 2, w: 1.6, food: 7, shot: 1, splash: 1.7, best: 'gunboat', also: 'hwajeon', res: { arrow: 0.018, heavy: 4.29, cannon: 0.035, blast: 0.05, net: 0.2, flame: 3.4 } },
-      teppo: { name: '조총 배', cool: 4, hp: 430, dmg: 37, every: 3.1, range: 6.4, speed: 1.3, kb: 2, w: 1, food: 5, type: 'volley', aim: 0.6, best: 'bombboat', res: { arrow: 0.08, cannon: 0.06, heavy: 0.105, blast: 4.51, net: 0.3, flame: 0.5 } },
+      atake: { name: '큰 배', cool: 5.5, hp: 1350, dmg: 70, every: 2.1, range: 3.6, speed: 0.95, kb: 2, w: 1.6, food: 7, shot: 1, splash: 1.7, best: 'gunboat', also: 'hwajeon', res: { arrow: 0.018, heavy: 4.29, cannon: 0.035, blast: 0.05, net: 0.2, flame: 3.4 } },
+      teppo: { name: '조총 배', cool: 3.4, hp: 430, dmg: 37, every: 3.1, range: 6.4, speed: 1.3, kb: 2, w: 1, food: 5, type: 'volley', aim: 0.6, best: 'bombboat', res: { arrow: 0.08, cannon: 0.06, heavy: 0.105, blast: 4.51, net: 0.3, flame: 0.5 } },
       horoku: { name: '불단지 배', cool: 5.5, hp: 345, dmg: 54, every: 4.2, range: 6.8, speed: 1.35, kb: 2, w: 0.9, food: 5, type: 'pot', fly: 0.9, splash: 2.4, best: 'boat', also: 'pojak', res: { arrow: 3.63, cannon: 0.08, heavy: 0.12, blast: 0.5, net: 1.6, flame: 0.8 } },
-      grapple: { name: '갈고리 배', cool: 5, hp: 380, dmg: 18, every: 4.6, range: 4.6, speed: 1.7, kb: 2, w: 0.9, food: 5, type: 'grip', hold: 1.8, best: 'pojak', also: 'boat', res: { arrow: 1.5, cannon: 0.3, heavy: 0.2, blast: 0.3, net: 6, flame: 0.5 } },
-      bamboat: { name: '대나무 방패 배', cool: 8, hp: 950, dmg: 20, every: 1.6, range: 1.6, speed: 1.1, kb: 2, w: 1.3, food: 6, siege: 0.5, cover: 0.55, best: 'hwajeon', res: { arrow: 0.04, pierce: 0.25, cannon: 0.5, heavy: 0.3, blast: 0.6, net: 0.2, flame: 4 } },
+      grapple: { name: '갈고리 배', cool: 2.4, hp: 380, dmg: 18, every: 4.6, range: 4.6, speed: 1.7, kb: 2, w: 0.9, food: 5, type: 'grip', hold: 1.8, best: 'pojak', also: 'boat', res: { arrow: 1.5, cannon: 0.3, heavy: 0.2, blast: 0.3, net: 6, flame: 0.5 } },
+      bamboat: { name: '대나무 방패 배', cool: 6.5, hp: 950, dmg: 20, every: 1.6, range: 1.6, speed: 1.1, kb: 2, w: 1.3, food: 6, siege: 0.5, cover: 0.55, best: 'hwajeon', res: { arrow: 0.04, pierce: 0.25, cannon: 0.5, heavy: 0.3, blast: 0.6, net: 0.2, flame: 4 } },
       spear: { name: '창병', cool: 2.6, hp: 320, dmg: 20, every: 0.9, range: 1.1, speed: 1.6, kb: 2, food: 2, best: 'archer', also: 'hwacha', res: { arrow: 2.75, melee: 0.24, heavy: 0.16, blast: 1.54, lance: 0.8, fan: 2.6 } },
       runner: { name: '칼잡이', cool: 2.6, hp: 230, dmg: 27, every: 0.7, range: 0.7, speed: 3, kb: 1, food: 2, best: 'foot', also: 'hwacha', res: { arrow: 0.16, melee: 4.18, heavy: 0.1, blast: 0.5, lance: 1.2, fan: 2.4 } },
-      jochong: { name: '조총병', cool: 4, hp: 370, dmg: 35, every: 3.1, range: 6, speed: 1.35, kb: 2, food: 5, type: 'volley', aim: 0.6, fig: [[0.35, -1, 'jochong'], [0.75, 0, 'jochongK'], [0.35, 1, 'jochong']], best: 'bomb', also: 'rider', res: { arrow: 0.18, melee: 0.24, heavy: 0.24, blast: 4.29, lance: 3.2, fan: 0.5 } },
+      jochong: { name: '조총병', cool: 3.4, hp: 370, dmg: 35, every: 3.1, range: 6, speed: 1.35, kb: 2, food: 5, type: 'volley', aim: 0.6, fig: [[0.35, -1, 'jochong'], [0.75, 0, 'jochongK'], [0.35, 1, 'jochong']], best: 'bomb', also: 'rider', res: { arrow: 0.18, melee: 0.24, heavy: 0.24, blast: 4.29, lance: 3.2, fan: 0.5 } },
       ozutsu: { name: '대통병', cool: 5.5, hp: 430, dmg: 67, every: 4.4, range: 7.4, speed: 1.15, kb: 2, food: 5, type: 'shell', fly: 0.7, splash: 2.3, best: 'rider', also: 'archer', res: { arrow: 2.4, melee: 1.54, heavy: 1.87, blast: 0.18, lance: 3.4, fan: 0.6 } },
-      armor: { name: '갑옷 무사', cool: 9, hp: 1000, dmg: 44, every: 1.4, range: 1, speed: 1.05, kb: 2, food: 7, stout: 1, best: 'cannon', res: { arrow: 0.04, melee: 0.12, heavy: 4.29, blast: 0.12, lance: 0.35, fan: 0.08 } },
-      kiba: { name: '기마 무사', cool: 6, hp: 420, dmg: 40, every: 1, range: 1.1, speed: 2.6, kb: 1, w: 0.8, food: 5, type: 'lance', siege: 0.4, charge: { see: 5, len: 5.5, v: 8.5, mult: 1.5, gap: 8 }, best: 'foot', res: { arrow: 0.6, melee: 3, heavy: 0.5, blast: 0.3, lance: 1, fan: 0.7 } },
-      kikko: { name: '귀갑차', cool: 10, hp: 900, dmg: 30, every: 1.8, range: 1, speed: 0.85, kb: 1, w: 1.2, food: 7, siege: 0.4, stout: 1, best: 'bomb', also: 'cannon', res: { arrow: 0.03, pierce: 0.2, melee: 0.3, heavy: 1.5, blast: 3.5, lance: 0.4, fan: 0.1 } },
+      armor: { name: '갑옷 무사', cool: 5.5, hp: 1000, dmg: 44, every: 1.4, range: 1, speed: 1.05, kb: 2, food: 7, stout: 1, best: 'cannon', res: { arrow: 0.04, melee: 0.12, heavy: 4.29, blast: 0.12, lance: 0.35, fan: 0.08 } },
+      kiba: { name: '기마 무사', cool: 5, hp: 420, dmg: 40, every: 1, range: 1.1, speed: 2.6, kb: 1, w: 0.8, food: 5, type: 'lance', siege: 0.4, charge: { see: 5, len: 5.5, v: 8.5, mult: 1.5, gap: 8 }, best: 'foot', res: { arrow: 0.6, melee: 3, heavy: 0.5, blast: 0.3, lance: 1, fan: 0.7 } },
+      kikko: { name: '귀갑차', cool: 6, hp: 900, dmg: 30, every: 1.8, range: 1, speed: 0.85, kb: 1, w: 1.2, food: 7, siege: 0.4, stout: 1, best: 'bomb', also: 'cannon', res: { arrow: 0.03, pierce: 0.2, melee: 0.3, heavy: 1.5, blast: 3.5, lance: 0.4, fan: 0.1 } },
       // 일본군 장수는 한 판에 셋. skills: 첫 번째는 need의 병사가 모여 있으면 막힌다. 두 번째는 넓은 스킬이라 장수의 필살기로 끊는다
-      waki: { name: '와키자카', boss: 1, hp: 3500, dmg: 63, every: 1.7, range: 3.2, speed: 1.1, kb: 3, w: 1.7, food: 12, shot: 1, splash: 1.6, res: { arrow: 0.5, blast: 0.6 }, skills: ['dash', 'rain'], need: ['panok', 2], say: '판옥선 두 척이 막았다!' },
-      todo: { name: '도도', boss: 1, hp: 3500, dmg: 65, every: 2, range: 3, speed: 1.05, kb: 3, w: 1.7, food: 12, shot: 1, splash: 1.7, res: { cannon: 0.5, heavy: 0.6 }, skills: ['mochi', 'hop'], need: ['boat', 3], say: '궁수 배가 찰떡을 다 맞혔다!' },
-      kuki: { name: '구키', boss: 1, hp: 3350, dmg: 88, every: 2.1, range: 2.8, speed: 0.95, kb: 3, w: 1.7, food: 12, shot: 1, splash: 1.6, res: { arrow: 0.4, cannon: 0.6 }, skills: ['iron', 'hook'], need: ['gunboat', 2], say: '화포 배가 쇠판을 날려 버렸다!' },
-      kuroda: { name: '구로다', boss: 1, hp: 3300, dmg: 78, every: 1.5, range: 1.4, speed: 1.15, kb: 3, w: 1, food: 12, splash: 1.5, res: { arrow: 0.5, melee: 0.6, blast: 0.6 }, skills: ['horn', 'quake'], need: ['foot', 2], say: '보병 두 겹에 막혔다!' },
-      kato: { name: '가토', boss: 1, hp: 2900, dmg: 58, every: 1.4, range: 2.3, speed: 1.15, kb: 3, w: 1, food: 12, splash: 1.5, res: { melee: 0.5, heavy: 0.6 }, skills: ['tiger', 'stab'], need: ['archer', 3], say: '궁수들이 호랑이를 쫓았다!' },
-      hide: { name: '히데요시', boss: 1, hp: 3000, dmg: 59, every: 1.5, range: 2.4, speed: 1.05, kb: 3, w: 1, food: 12, splash: 1.5, res: { blast: 0.5, arrow: 0.6 }, skills: ['fan', 'clog'], need: ['cannon', 2], say: '화포가 황금 부채를 날렸다!' },
-      kuru: { name: '구루시마', boss: 1, hp: 3550, dmg: 72, every: 1.8, range: 3, speed: 1.1, kb: 3, w: 1.7, food: 12, shot: 1, splash: 1.6, res: { arrow: 0.5, cannon: 0.6 }, skills: ['ink', 'whirl'], need: ['bombboat', 2], say: '진천뢰 배가 먹물을 날려 버렸다!' },
-      shima: { name: '시마즈', boss: 1, hp: 3600, dmg: 68, every: 1.7, range: 3.1, speed: 1.1, kb: 3, w: 1.7, food: 12, shot: 1, splash: 1.6, res: { blast: 0.5, heavy: 0.6 }, skills: ['yarn', 'cats'], need: ['boat', 3], say: '궁수 배가 털실을 다 끊었다!' },
-      kame: { name: '가메이', boss: 1, hp: 3650, dmg: 86, every: 2, range: 2.8, speed: 1, kb: 3, w: 1.7, food: 12, shot: 1, splash: 1.7, res: { arrow: 0.4, blast: 0.6 }, skills: ['shell', 'spout'], need: ['panok', 2], say: '판옥선 두 척이 등딱지를 뒤집었다!' },
-      koni: { name: '고니시', boss: 1, hp: 3400, dmg: 76, every: 1.5, range: 2.2, speed: 1.1, kb: 3, w: 1, food: 12, splash: 1.5, res: { arrow: 0.5, cannon: 0.6 }, skills: ['sleep', 'abacus'], need: ['bomb', 2], say: '비격진천뢰가 졸음 가루를 날렸다!' },
-      uki: { name: '우키타', boss: 1, hp: 2850, dmg: 58, every: 1.5, range: 1.9, speed: 1.1, kb: 3, w: 1, food: 12, splash: 1.5, res: { melee: 0.5, blast: 0.6 }, skills: ['drum', 'koma'], need: ['cannon', 2], say: '화포가 대장 북을 뻥 뚫었다!' },
-      tachi: { name: '다치바나', boss: 1, hp: 3100, dmg: 66, every: 1.4, range: 2.2, speed: 1.2, kb: 3, w: 1, food: 12, splash: 1.5, res: { heavy: 0.6, melee: 0.5 }, skills: ['orange', 'bolt'], need: ['archer', 3], say: '궁수들이 귤을 다 맞혔다!' }
+      waki: { name: '와키자카', boss: 1, hp: 1750, dmg: 63, every: 1.7, range: 3.2, speed: 1.1, kb: 3, w: 1.7, food: 12, shot: 1, splash: 1.6, res: { arrow: 0.5, blast: 0.6 }, skills: ['dash', 'rain'], need: ['panok', 2], say: '판옥선 두 척이 막았다!' },
+      todo: { name: '도도', boss: 1, hp: 1750, dmg: 65, every: 2, range: 3, speed: 1.05, kb: 3, w: 1.7, food: 12, shot: 1, splash: 1.7, res: { cannon: 0.5, heavy: 0.6 }, skills: ['mochi', 'hop'], need: ['boat', 3], say: '궁수 배가 찰떡을 다 맞혔다!' },
+      kuki: { name: '구키', boss: 1, hp: 1680, dmg: 88, every: 2.1, range: 2.8, speed: 0.95, kb: 3, w: 1.7, food: 12, shot: 1, splash: 1.6, res: { arrow: 0.4, cannon: 0.6 }, skills: ['iron', 'hook'], need: ['gunboat', 2], say: '화포 배가 쇠판을 날려 버렸다!' },
+      kuroda: { name: '구로다', boss: 1, hp: 1650, dmg: 78, every: 1.5, range: 1.4, speed: 1.15, kb: 3, w: 1, food: 12, splash: 1.5, res: { arrow: 0.5, melee: 0.6, blast: 0.6 }, skills: ['horn', 'quake'], need: ['foot', 2], say: '보병 두 겹에 막혔다!' },
+      kato: { name: '가토', boss: 1, hp: 1450, dmg: 58, every: 1.4, range: 2.3, speed: 1.15, kb: 3, w: 1, food: 12, splash: 1.5, res: { melee: 0.5, heavy: 0.6 }, skills: ['tiger', 'stab'], need: ['archer', 3], say: '궁수들이 호랑이를 쫓았다!' },
+      hide: { name: '히데요시', boss: 1, hp: 1500, dmg: 59, every: 1.5, range: 2.4, speed: 1.05, kb: 3, w: 1, food: 12, splash: 1.5, res: { blast: 0.5, arrow: 0.6 }, skills: ['fan', 'clog'], need: ['cannon', 2], say: '화포가 황금 부채를 날렸다!' },
+      kuru: { name: '구루시마', boss: 1, hp: 1780, dmg: 72, every: 1.8, range: 3, speed: 1.1, kb: 3, w: 1.7, food: 12, shot: 1, splash: 1.6, res: { arrow: 0.5, cannon: 0.6 }, skills: ['ink', 'whirl'], need: ['bombboat', 2], say: '진천뢰 배가 먹물을 날려 버렸다!' },
+      shima: { name: '시마즈', boss: 1, hp: 1800, dmg: 68, every: 1.7, range: 3.1, speed: 1.1, kb: 3, w: 1.7, food: 12, shot: 1, splash: 1.6, res: { blast: 0.5, heavy: 0.6 }, skills: ['yarn', 'cats'], need: ['boat', 3], say: '궁수 배가 털실을 다 끊었다!' },
+      kame: { name: '가메이', boss: 1, hp: 1820, dmg: 86, every: 2, range: 2.8, speed: 1, kb: 3, w: 1.7, food: 12, shot: 1, splash: 1.7, res: { arrow: 0.4, blast: 0.6 }, skills: ['shell', 'spout'], need: ['panok', 2], say: '판옥선 두 척이 등딱지를 뒤집었다!' },
+      koni: { name: '고니시', boss: 1, hp: 1700, dmg: 76, every: 1.5, range: 2.2, speed: 1.1, kb: 3, w: 1, food: 12, splash: 1.5, res: { arrow: 0.5, cannon: 0.6 }, skills: ['sleep', 'abacus'], need: ['bomb', 2], say: '비격진천뢰가 졸음 가루를 날렸다!' },
+      uki: { name: '우키타', boss: 1, hp: 1420, dmg: 58, every: 1.5, range: 1.9, speed: 1.1, kb: 3, w: 1, food: 12, splash: 1.5, res: { melee: 0.5, blast: 0.6 }, skills: ['drum', 'koma'], need: ['cannon', 2], say: '화포가 대장 북을 뻥 뚫었다!' },
+      tachi: { name: '다치바나', boss: 1, hp: 1550, dmg: 66, every: 1.4, range: 2.2, speed: 1.2, kb: 3, w: 1, food: 12, splash: 1.5, res: { heavy: 0.6, melee: 0.5 }, skills: ['orange', 'bolt'], need: ['archer', 3], say: '궁수들이 귤을 다 맞혔다!' }
     },
     boss2: { rain: { name: '불화살 비', pre: 1.6, dur: 3.4, gap: 0.35, n: 3, r: 2.6, dmg: 92 }, quake: { name: '땅 가르기', pre: 1.3, dur: 2.6, run: 0.45, len: 12, half: 3.4, dmg: 110 },
       hop: { name: '토끼 뜀', pre: 1.4, dur: 2.6, up: 0.75, reach: 7, r: 3.1, dmg: 105 }, hook: { name: '갈고리 낚시', pre: 1.4, dur: 2.8, n: 3, reach: 16, hit: 1.7, end: 2.3, dmg: 90 },
@@ -184,17 +186,17 @@ const CLASH = (() => {
     }
     // 나와 있는 일본군 장수들. boss는 그 가운데 스킬이 가장 먼저 나갈 장수
     get bosses() { return this.gens.filter(q => q.s === 1).map(q => q.e); } get boss() { return this.bosses.sort((a, b) => a.sk - b.sk)[0] || null; }
-    get cap() { return C.food.cap[this.own.fort - 1]; } get army() { return this.men.reduce((n, u) => n + (C.units[u.id] ? 1 : 0), 0); }
+    get cap() { return C.food.cap[this.own.fort - 1]; } get army() { return this.men.reduce((n, u) => n + (C.units[u.id] ? 1 : 0), 0); } get full() { return this.army >= C.crowd; } get foeArmy() { return this.en.reduce((n, e) => n + (e.d.boss ? 0 : 1), 0); }
     heroLv(h) { return this.own.hero[h] || HERO.start; }
     form(h) { return HERO.form(this.heroLv(h)); }   // 장수의 단계는 싸움 밖에서 모은 별로 올린다(growth.js). 싸움 중에는 바뀌지 않는다
     add(side, id, x, z) {
-      const hero = C.heroes[id], d = side < 0 ? C.units[id] || hero || C.extra[id] || C.fence : C.foes[id], i = side < 0 ? 0 : 1, lv = side < 0 ? hero ? this.form(id) : C.units[id] ? this.own.army : 1 : d.boss ? this.genLv : this.own.foeArmy, k = side < 0 ? hero ? 1 + (lv - 1) * 0.35 : C.grow.unit[lv - 1] : this.power * C.foe.unit[lv - 1] * (d.boss && C.might[id] || 1);
+      const hero = C.heroes[id], d = side < 0 ? C.units[id] || hero || C.extra[id] || C.fence : C.foes[id], i = side < 0 ? 0 : 1, lv = side < 0 ? hero ? this.form(id) : C.units[id] ? this.own.army : 1 : d.boss ? this.genLv : this.own.foeArmy, k = side < 0 ? hero ? 1 + (lv - 1) * 0.35 : C.grow.unit[lv - 1] : this.power * C.foe.unit[lv - 1] * (d.boss && C.might[id] || 1), hp = d.hp * (d.boss ? (1 + (lv - 1) * 0.35) * (C.might[id] || 1) : k);   // 장수의 체력은 두 나라가 똑같이 단계만큼만 는다. 적의 힘(power)은 곱하지 않는다
       if (z === undefined) z = ROW[this.row[i]++ % ROW.length] + (this.R() - 0.5) * 0.7;
-      const u = { uid: ++this.n, side, id, d, x, z, home: z, lane: 0, d0: x - XL, hp: d.hp * k, max: d.hp * k, k, cd: 0.15 + this.R() * 0.3, left: d.kb || 1, lv, down: 0, stun: 0, turtle: 0, kb: 0, born: this.t, shot: -9, hits: 0, flash: 0, slow: 0, shield: 0, ice: 0, aim: 0 };
+      const u = { uid: ++this.n, side, id, d, x, z, home: z, lane: 0, d0: x - XL, hp, max: hp, k, cd: 0.15 + this.R() * 0.3, left: d.kb || 1, lv, down: 0, stun: 0, turtle: 0, kb: 0, born: this.t, shot: -9, hits: 0, flash: 0, slow: 0, shield: 0, ice: 0, aim: 0 };
       if (d.boss) { u.sk = u.sk0 = C.boss.first; u.pre = 0; u.fail = 0; u.turn = 0; u.skill = d.skills[0]; } if (hero) { u.hero = hero; u.hl = this.heroLv(id); u.sk = hero.sk.map(s => s.first); } (side < 0 ? this.men : this.en).push(u); return u;
     }
     // ---------- 손님이 하는 일: 병사 내보내기, 강화하기, 북, 장수 부르기. 장수 스킬은 알아서 나간다
-    can(id) { return !this.over && this.food >= C.units[id].cost && !(this.cool[id] > 0); }
+    can(id) { return !this.over && !this.full && this.food >= C.units[id].cost && !(this.cool[id] > 0); }
     send(id) { if (!this.can(id)) return false; this.food -= C.units[id].cost; this.cool[id] = C.units[id].cool; const e = this.add(-1, id, XR); this.log.sent[id] = (this.log.sent[id] || 0) + 1; this.fx.push({ k: 'send', e }); return true; }
     // 강화: 이미 나가 있는 병사도 그 자리에서 바뀐다
     evolve(u, lv, k) { const f = k / u.k; u.lv0 = u.lv; u.lvAt = this.t + 0.4; u.lv = lv; u.k = k; u.hp = min(u.max * f, u.hp * f + u.max * f * 0.25); u.max *= f; this.fx.push({ k: 'evolve', e: u, lv }); }
@@ -242,7 +244,7 @@ const CLASH = (() => {
     // ---------- 맞고 밀리기
     hurt(f, dmg, type) {
       if (f.dead || f.safe > 0) return; const k = (f.d.res?.[type] ?? 1) * (f.side > 0 && !f.d.cover && COVER[type] && this.en.some(c => c.d.cover && !c.dead && c.x > f.x && c.x - f.x < 4.5 && abs(c.z - f.z) < 3) ? CV : 1); f.hp -= dmg * this.edge[-f.side] * k * (f.fail > 0 ? C.boss.mult : 1) * (f.ice > 0 ? 1.4 : 1) * (f.shield > 0 ? 0.5 : 1) * (f.iron > 0 ? this.plate(f, type) : 1) * (f.flee ? C.fall.guard : 1); f.flash = 0.15; if (k < 0.5 && dmg > 3) this.fx.push({ k: 'ting', e: f });
-      if (f.hp <= 0) { f.dead = true; if (f.d.type === 'grip') for (const m of this.men) if (m.hook === f.uid) m.stun = min(m.stun, 0.01); if (f.side > 0) { const n = round(f.d.food * C.foe.food[f.lv - 1]); this.food = min(this.cap, this.food + n); this.log.got += n; this.fx.push({ k: 'grain', e: f, n }); } else if (!f.d.still && f.life === undefined) this.foeFood += (f.d.cost || 0) * C.foe.loot * this.income * (1 - C.tide.calm * this.front); if (f.side < 0 && C.units[f.id]) { this.fallen.push(f.id); if (this.fallen.length > 6) this.fallen.shift(); } if (f.hero) { const s = this.hs[f.id]; s.u = null; s.cool = f.hero.back; } this.fx.push({ k: f.d.boss ? 'bossdown' : 'poof', e: f }); if (f.d.boss) { this.gens.find(q => q.e === f).s = 2; this.log.beat = (this.log.beat || 0) + 1; for (const c of this.casts) if (c.e === f) c.off = 1; if (this.rout) this.fx.push({ k: 'rout' }); } return; }
+      if (f.hp <= 0) { f.dead = true; if (f.d.type === 'grip') for (const m of this.men) if (m.hook === f.uid) m.stun = min(m.stun, 0.01); if (f.side > 0) { const n = round(f.d.food * C.foe.food[f.lv - 1]); this.food = min(this.cap, this.food + n); this.log.got += n; this.fx.push({ k: 'grain', e: f, n }); } else if (!f.d.still && f.life === undefined) this.foeFood += (f.d.cost || 0) * C.foe.loot * this.income * (1 - C.tide.calm * this.front); if (f.side < 0 && C.units[f.id]) { this.fallen.push(f.id); if (this.fallen.length > 6) this.fallen.shift(); } if (f.hero) { const s = this.hs[f.id]; s.u = null; s.cool = f.hero.back; } this.fx.push({ k: f.d.boss ? 'bossdown' : 'poof', e: f }); if (f.d.boss) { Object.assign(this.gens.find(q => q.e === f), { s: 2, cool: C.boss.back, beat: 1 }); this.log.beat = (this.log.beat || 0) + 1; for (const c of this.casts) if (c.e === f) c.off = 1; if (this.rout) this.fx.push({ k: 'rout' }); } return; }
       while (f.left > 1 && f.hp < f.max * (f.left - 1) / f.d.kb) { f.left--; if (!(f.pre > 0) && !(f.fail > 0) && !(f.horn > 0)) this.knock(f, 1.5, 0.42); }
     }
     // 쇠판을 두른 구키: 화포와 폭탄이 한 장씩 벗겨 낸다
@@ -252,9 +254,9 @@ const CLASH = (() => {
       const o = -side, us = o < 0, m = us ? this.castleMax : this.baseMax, st = this.rout && !us ? undefined : C.tide.stand[o][this.stood[o]]; this.fx.push({ k: 'base', side }); if (this.hold[o] > 0) return; let v = (us ? this.castle : this.base) - dmg * (1 + max(0, this.t - C.tide.siege[0]) / C.tide.siege[1]);
       if (!us && this.guard) v = max(v, m * C.boss.guard); if (st !== undefined && v <= m * st) { v = m * st; if (!us && this.came <= this.stood[1] * 2) this.stood[1]++, this.hold[1] = C.tide.safe, this.rally[1] = C.tide.rally.time, this.rally[-1] = 0; else this.stand(o); } if (us) this.castle = max(0, v); else this.base = max(0, v);   // 진영의 고비에는 대장이 나와 밀어낸다
     }
-    // 앞의 두 장수를 물리쳐야 진영을 끝까지 부술 수 있다. 마지막 장수는 진영과 함께 무너뜨려도 된다
-    get guard() { return this.gens.slice(0, -1).some(q => q.s < 2) || !this.gens.at(-1).s; }
-    // 총공격: 일본군 장수 셋을 모두 물리치면 조선군이 세지고, 진영은 더 되받아치지 못한다
+    // 앞의 두 장수를 한 번씩 물리쳐야 진영을 끝까지 부술 수 있다. 마지막 장수는 진영과 함께 무너뜨려도 된다
+    get guard() { return this.gens.slice(0, -1).some(q => !q.beat) || !this.gens.at(-1).e; }
+    // 총공격: 일본군 장수가 모두 쓰러져 쉬는 동안 조선군이 세지고, 진영은 되받아치지 못한다
     get rout() { return this.gens.every(q => q.s === 2); }
     // 성이 알아서 쏜다. 단계가 오르면 무기가 하나씩 늘고 더 아프다
     fortFire(side, dt) {
@@ -607,7 +609,8 @@ const CLASH = (() => {
       while (this.q.length && this.q[0][0] <= this.t) { const [, id, n] = this.q.shift(); this.fx.push({ k: 'wave', id, n }); this.line(id, n); }
       if (!this.q.length) this.next -= dt * C.tide.rush * max(0, -this.front);
       if (this.t >= this.next) { const L = this.S.loop, r = L[2][this.round % L[2].length]; this.next = max(this.next, this.t - 0.1) + L[1][this.round++ % L[1].length]; this.fx.push({ k: 'wave', id: r[0][0], n: r[0][1] }); r.forEach(([id, n], i) => this.line(id, n + (this.round > 4 && !i ? 1 : 0))); }
-      const G = this.came; if (G < this.gens.length && (this.base <= this.baseMax * this.S.bossAt[this.turns[G]] + 1 || this.t > this.S.bossT[this.turns[G]])) this.enter();
+      const G = this.came; if (G < this.gens.length && (this.base <= this.baseMax * this.S.bossAt[this.turns[G]] + 1 || this.t > this.S.bossT[this.turns[G]])) this.enter(this.gens[this.came++]);
+      if (this.q.length || this.S.loop[0] < Infinity) for (const q of this.gens) if (q.s === 2 && (q.cool -= dt) <= 0) this.enter(q);
       this.muster(dt); if (this.later.length) { const l = this.later.filter(q => q.t <= this.t); this.later = this.later.filter(q => q.t > this.t); for (const q of l) q.f(); }
       for (const u of this.men.slice()) if (!u.dead) this.act(u, dt); for (const u of this.en.slice()) if (!u.dead) this.act(u, dt); this.spread(this.men, dt); this.spread(this.en, dt);
       for (const b of this.bombs) { b.fuse -= dt; if (b.fuse <= 0) { this.fx.push({ k: 'boom', x: b.x, z: b.z, r: b.d.splash }); this.area(this.en, b.x, b.z, b.d.splash, b.d.dmg, 'blast', 1); if (b.x < XL + b.d.splash) this.hitBase(-1, b.d.dmg); } } this.bombs = this.bombs.filter(b => b.fuse > 0);
@@ -617,14 +620,14 @@ const CLASH = (() => {
       if (this.base <= 0 || (this.S.hold && this.t >= this.S.hold && this.castle > 0)) { this.over = 'win'; this.fx.push(this.base > 0 ? { k: 'kept', fled: this.en.splice(0).map(u => (u.dead = true, u)) } : { k: 'end', side: 1 }); } else if (this.castle <= 0) { this.over = 'lose'; this.fx.push({ k: 'end', side: -1 }); }
       if (this.over) this.stars = this.over === 'win' ? 1 + (this.castle >= this.castleMax * 0.6) + (this.log.cut > 0) : 0;
     }
-    // 일본군 장수가 차례로 나온다. 첫째와 셋째는 진영 앞의 우리 병사를 밀어낸다
-    enter() {
-      const n = this.came++, q = this.gens[n], e = q.e = this.add(1, q.id, XL + 0.4, C.boss.z[n]); q.s = 1; e.sk += n * 1.2; e.safe = 1.2; this.fx.push({ k: 'bossin', e, n: n + 1 });
-      if (n !== 1) for (const u of this.men) if (u.x < XL + 11) { this.knock(u, 5.5 - (u.x - XL) * 0.25, 0.65); u.stun = 0.9; }
+    // 일본군 장수가 차례로 나온다. 처음 나올 때 첫째와 셋째는 진영 앞의 우리 병사를 밀어낸다. 쓰러지면 우리 장수처럼 쉬었다가 다시 나온다
+    enter(q) {
+      const n = this.gens.indexOf(q), e = this.add(1, q.id, XL + 0.4, C.boss.z[n]), again = !!q.beat; q.e = e; q.s = 1; e.sk += n * 1.2; e.safe = 1.2; this.fx.push({ k: 'bossin', e, n: n + 1, again });
+      if (n !== 1 && !again) for (const u of this.men) if (u.x < XL + 11) { this.knock(u, 5.5 - (u.x - XL) * 0.25, 0.65); u.stun = 0.9; }
     }
     // 일본군도 병사마다 쿨타임을 지킨다. 몰려올 때가 되면 줄을 서고, 쉬는 시간이 끝난 병사부터 하나씩 나온다
     line(id, n) { const l = this.wait.filter(w => w === id).length; for (let i = l; i < min(4, l + n); i++) this.wait.push(id); }
-    muster(dt) { for (const k in this.rest) this.rest[k] -= dt; if (this.rest.all > 0) return; const i = this.wait.findIndex(id => !(this.rest[id] > 0)); if (i < 0) return; const [id] = this.wait.splice(i, 1); this.rest[id] = C.foes[id].cool; this.rest.all = 0.6; this.add(1, id, XL); }
+    muster(dt) { for (const k in this.rest) this.rest[k] -= dt; if (this.rest.all > 0 || this.foeArmy >= C.crowd) return; const i = this.wait.findIndex(id => !(this.rest[id] > 0)); if (i < 0) return; const [id] = this.wait.splice(i, 1); this.rest[id] = C.foes[id].cool; this.rest.all = 0.5; this.add(1, id, XL); }
   }
   const B0 = CFG.bossSkill; B0.mochi.dur = C.boss1.mochi.stun + 0.5;   // 화면이 떡이 붙은 시간을 이 값으로 센다
 
@@ -656,7 +659,14 @@ const CLASH = (() => {
   }; };
   // 사람처럼 한 번 누른 뒤 gap초를 쉰다
   const paced = (kind, gap) => { const b = bot(kind), key = g => JSON.stringify([g.log.sent, g.own, g.gun < 0.01]); let w = 0.5; return (g, dt) => { if ((w -= dt) > 0) return; const k = key(g); b(g, 99); w = key(g) !== k ? gap : 0.2; }; };
+  // 쿨타임이 다 차고 군량도 모여 누를 수 있게 된 카드를 delay초 늦게 누른다. 이어서 누를 때는 gap초를 쉰다
+  const late = (kind, delay = 1, gap = 0.5) => {
+    const b = bot(kind), since = {}; let w = 0.5, hand, of;
+    const see = g => { const on = (k, v) => { since[k] = v ? since[k] ?? g.t : undefined; }; for (const u of g.S.cards) on(u, g.can(u)); for (const h of g.team) on(h, g.canHero(h)); on('gun', g.gun >= 1); on('army', g.armyCost <= g.food); on('fort', g.fortCost <= g.food); }, ok = (g, k) => g.t - since[k] >= delay;
+    const wrap = g => { const go = (k, f) => { if (!ok(g, k) || !f()) return false; w = gap; return true; }, my = { can: u => ok(g, u), canHero: h => ok(g, h), send: u => go(u, () => g.send(u)), call: h => go(h, () => g.call(h)), fire: () => go('gun', () => g.fire()), growArmy: () => go('army', () => g.growArmy()), growFort: () => go('fort', () => g.growFort()) }; return new Proxy(g, { get: (o, k) => k in my ? my[k] : o[k] }); };
+    return (g, dt) => { see(g); if ((w -= dt) > 0) return; if (of !== g) { of = g; hand = wrap(g); } w = 0.1; b(hand, 99); };
+  };
   const run = (id, kind, seed, own) => { const g = new Fight(id, seed, own), b = bot(kind); while (!g.over && g.t < 240) { b(g, 1 / 30); g.step(1 / 30); g.fx.length = 0; } return g; };
-  return { C, SK, HERO, stat, Fight, bot, paced, pick, advise, run, fresh, XL, XR, Z0, ZA, ZB };
+  return { C, SK, HERO, stat, Fight, bot, paced, pick, advise, run, fresh, late, XL, XR, Z0, ZA, ZB };
 })();
 if (typeof module !== 'undefined') module.exports = CLASH;

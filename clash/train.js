@@ -31,10 +31,11 @@ const TRAIN = (() => {
 
   // 강화 창을 열고 만난 장수만 문장과 함께 보여 준다.
   function open(box, h, done) {
-    const all = ['sea1', 'land1'].map(s => GROWTH.roster(s)), mine = all.flat().filter(r => r.open).map(r => r.h); if (!h || !mine.includes(h)) h = mine.find(x => G.ready(x)) || mine[0]; let form = 0, timer = 0, note = 0;
+    const all = ['sea1', 'land1'].map(s => GROWTH.roster(s)), mine = all.flat().filter(r => r.open).map(r => r.h); if (!h || !mine.includes(h)) h = mine.find(x => G.ready(x)) || mine[0]; let timer = 0, note = 0, seen = 0, next = 0;   // seen: 영상이 나오는 칸, next: 모습이 바뀐 뒤 영상을 틀 칸
     box.innerHTML = `<div class="tn" role="dialog" aria-label="장수 강화"><div class="tn-in kt-panel">
       <div class="tn-top"><span class="kt-stars tn-free">${STAR}남은 별 <b></b></span><h3 class="kt-ribbon">장수 강화</h3><button type="button" class="btn on tn-x">닫기</button></div>
-      <div class="tn-l"><div class="tn-look"><p class="tn-say"></p><div class="tn-stage"></div></div><div class="tn-back"><p>싸움에서 이기면 별을 모아요. <br>강화에 쓴 별은 돌려받아요.</p><button type="button" class="btn tn-undo"></button></div></div>
+      <div class="tn-l"><div class="tn-look"><p class="tn-say"></p><div class="tn-stage"></div>
+        <div class="tn-show"><p class="tn-cap" aria-live="polite"></p><div class="dm-screen"></div><div class="tn-lv" role="group" aria-label="볼 단계 고르기">${[1, 2, 3].map(k => `<button type="button" class="btn" data-lv="${k}">${k}단계</button>`).join('')}<button type="button" class="btn blue tn-still" aria-label="모습 보기">모습<span>보기</span></button></div></div></div><div class="tn-back"><p>싸움에서 이기면 별을 모아요. <br>강화에 쓴 별은 돌려받아요.</p><button type="button" class="btn tn-undo"></button></div></div>
       <div class="tn-r">${[0, 1, 2].map(i => `<div class="tn-row"><div class="tn-pic"></div><div class="tn-txt"></div><button type="button" class="btn tn-buy" data-i="${i}"></button></div>`).join('')}</div>
       <div class="tn-who" role="group" aria-label="장수 바꾸기">${all.map((l, k) => `<div class="${k ? 'land' : 'sea'}" role="group" aria-label="${k ? '육지' : '바다'} 장수" style="flex:${l.length}">${l.map(r => { const n = C.heroes[r.h].name; return r.open ? `<button type="button" data-g="${r.h}" title="${n}"><img src="${W}face_${r.h}.webp" alt="${n}">${TIER.mark(r.h)}${UP}</button>` : `<button type="button" class="shut" data-g="${r.h}" aria-disabled="true" aria-label="아직 못 만난 장수"><img src="${W}face_${r.h}.webp" alt="">${LOCK}</button>`; }).join('')}</div>`).join('')}</div>
       <p class="tn-msg" role="status"></p></div></div>`; box.hidden = false;
@@ -44,14 +45,26 @@ const TRAIN = (() => {
 
     // 왼쪽: 지금 모습과 다음 모습. 다 크면 하나만 크게
     function stage() {
-      const L = G.lv(h), f = form = H.form(L), left = (f < 2 ? 2 : 5) - H.ups(L), n = TIER.name(h) + ' ' + C.heroes[h].name, end = f > 2; $('.tn-look').classList.toggle('one', end); $('.tn-look').classList.remove('evo');
+      still(); const L = G.lv(h), f = H.form(L), left = (f < 2 ? 2 : 5) - H.ups(L), n = TIER.name(h) + ' ' + C.heroes[h].name, end = f > 2; $('.tn-look').classList.toggle('one', end); $('.tn-look').classList.remove('evo');
       put($('.tn-say'), end ? `<span>${n}, <b>다 큰 모습</b>이에요!</span>` : `<span>${n},</span> <span>${NUM[left]} 번 더 키우면 <b>${f + 1}단계 모습</b>!</span>`);
       put($('.tn-stage'), end ? stand(3, 'now') + `<em class="nx">3단계 모습</em><div class="tn-glint" aria-hidden="true">${GLINT}</div>` : stand(f, 'now') + NEXT + stand(f + 1, 'next') + `<em>지금 ${f}단계</em><em class="nx">다음 ${f + 1}단계</em><div class="tn-glint" aria-hidden="true">${GLINT}</div>`);
     }
     // 모습이 바뀌는 순간: 지금 모습이 통통 튀다가 새 모습으로 바뀐다
     function evolve(from, to) {
-      form = to; $('.tn-look').classList.add('one', 'evo'); put($('.tn-say'), `<span><b>${to}단계 모습</b>이 됐어요!</span>`); put($('.tn-stage'), stand(to, 'now', `<img class="old" src="${body(h, from)}" alt=""><img class="new" src="${body(h, to)}" alt="${C.heroes[h].name} ${to}단계 모습">`) + `<div class="tn-glint" aria-hidden="true">${GLINT}</div>`); timer = setTimeout(stage, 2100);
+      still(); $('.tn-look').classList.add('one', 'evo'); put($('.tn-say'), `<span><b>${to}단계 모습</b>이 됐어요!</span>`); put($('.tn-stage'), stand(to, 'now', `<img class="old" src="${body(h, from)}" alt=""><img class="new" src="${body(h, to)}" alt="${C.heroes[h].name} ${to}단계 모습">`) + `<div class="tn-glint" aria-hidden="true">${GLINT}</div>`); timer = setTimeout(after, 2100);
     }
+    // 영상과 소리를 멈추고 모습 그림으로 돌아간다
+    function still() { clearTimeout(timer); DEMO.stop(); seen = 0; $('.tn-look').classList.remove('film'); $('.dm-screen').textContent = ''; mark(); }
+    const mark = () => $$('.tn-row').forEach((row, i) => { const on = !!i && i === seen; row.classList.toggle('see', on); row.querySelector('.tn-film')?.setAttribute('aria-pressed', on); });
+    // 왼쪽 칸에서 i번째 기술의 영상을 튼다. 단계를 안 정하면 지금 단계부터 보여 준다
+    function film(i, k) {
+      const s = i && DEMO.films(h).find(a => a.slot === i); if (!s?.first) return stage();
+      const clip = s.clips.find(c => c.level === k) || s.first; let now; clearTimeout(timer); seen = i; mark(); $('.tn-look').classList.remove('one', 'evo'); $('.tn-look').classList.add('film');
+      put($('.tn-cap'), `<b>${s.name} ${clip.level}단계</b><span${clip.hint ? ' class="up"' : ''}>${clip.hint || clip.text}</span>`);
+      for (const b of $$('[data-lv]')) { const l = +b.dataset.lv, on = l === clip.level; b.hidden = !s.clips.some(c => c.level === l); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.onclick = () => film(i, l); if (on) now = b; }
+      DEMO.roll($('.dm-screen'), s, clip, now);
+    }
+    const after = () => { stage(); if (next) film(next); };
     // 글과 단추만 다시 쓴다. 그림은 그대로 두어 깜빡이지 않는다
     function fresh() {
       const L = G.lv(h), T = CAMP.TREE[h], free = G.free, used = H.spent(L); $('.tn-free b').textContent = free;
@@ -65,15 +78,24 @@ const TRAIN = (() => {
       for (const b of $$('[data-g]')) { const g = b.dataset.g; b.classList.toggle('can', !b.classList.contains('shut') && G.ready(g)); b.setAttribute('aria-pressed', g === h); }
     }
     // 장수를 바꾸면 스킬 그림과 영상 단추도 함께 바꾼다.
-    function pick(x) { clearTimeout(timer); h = x; const f = H.form(G.lv(h)); $$('.tn-pic').forEach((e, i) => put(e, art(h, i, f) + (i ? DEMO.button(h, i - 1, 'tn-film') : ''))); stage(); fresh(); }
-    const close = () => { clearTimeout(timer); clearTimeout(note); SOUND.play('close'); root.remove(); box.hidden = true; done?.(); };
+    function pick(x) {
+      h = x; const f = H.form(G.lv(h)), l = DEMO.films(h);
+      $$('.tn-pic').forEach((e, i) => put(e, art(h, i, f) + (l.some(s => s.slot === i && s.first) ? `<button type="button" class="dm-link tn-film" data-film="${i}" aria-label="${CAMP.TREE[h][i][0]} 스킬 보기"><span aria-hidden="true">▶<u>스킬</u>보기</span></button>` : ''))); stage(); fresh();
+    }
+    // 메뉴로 다른 화면에 가서 창이 가려지거나 지워져도 영상과 소리를 멈춘다
+    const away = new ResizeObserver(() => { if (seen && !$('.tn-look').offsetWidth) stage(); }); away.observe($('.tn-look'));
+    const close = () => { away.disconnect(); still(); clearTimeout(note); SOUND.play('close'); root.remove(); box.hidden = true; done?.(); };
 
     $('.tn-x').onclick = close; root.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+    $('.tn-r').addEventListener('click', e => { const b = e.target.closest('.tn-film'); if (b) film(+b.dataset.film); });
+    $('.tn-still').onclick = () => { const b = $(`[data-film="${seen}"]`); stage(); b?.focus({ preventScroll: true }); };
     for (const b of $$('[data-g]')) b.onclick = () => { if (b.classList.contains('shut')) { SOUND.play('no'); tell(`아직 못 만난 장수예요. 싸우기 전에 별 ${GROWTH.PULL}개로 뽑아요.`); return; } if (b.dataset.g !== h) { SOUND.play('pick'); pick(b.dataset.g); } };
     $$('.tn-buy').forEach((b, i) => b.onclick = () => {
       const was = H.form(G.lv(h)), l = G.lv(h)[i], c = G.cost(h, i); if (!G.up(h, i)) { SOUND.play('no'); if (c) tell(`별이 ${c - G.free}개 모자라요. 싸움에서 이기면 별을 모아요.`); return; }
       const now = H.form(G.lv(h)), row = b.closest('.tn-row'), more = now > was; more ? SOUND.play('evolve', { lv: now }) : l ? SOUND.play('learn', { lv: l + 1 }) : SOUND.play('unit_up', { lv: 3 });
-      fresh(); again(row, 'pop'); again($('.tn-free'), 'pop'); tell(`${CAMP.TREE[h][i][0]}, ${l ? `${l + 1}단계가 됐어요!` : '이제 쓸 수 있어요!'}`); if (more) { clearTimeout(timer); calm.matches ? stage() : evolve(was, now); put($('.tn-pic'), art(h, 0, now)); } else if (!$('.tn-look').classList.contains('evo')) stage();
+      fresh(); again(row, 'pop'); again($('.tn-free'), 'pop'); tell(`${CAMP.TREE[h][i][0]}, ${l ? `${l + 1}단계가 됐어요!` : '이제 쓸 수 있어요!'}`);
+      // 모습이 바뀔 때는 그 연출을 다 보여 준 다음에 영상으로 넘어간다
+      if (more) { next = i; if (calm.matches) { stage(); timer = setTimeout(after, 2100); } else evolve(was, now); put($('.tn-pic'), art(h, 0, now)); } else if ($('.tn-look').classList.contains('evo')) next = i || next; else film(i);
     });
     $('.tn-undo').onclick = () => { if (!H.spent(G.lv(h))) { SOUND.play('no'); tell('이 장수에게는 아직 쓴 별이 없어요.'); return; } const n = G.undo(h); SOUND.play('pick'); pick(h); again($('.tn-free'), 'pop'); tell(`별 ${n}개를 돌려받았어요.`); };
     pick(h); ($$('.tn-buy').find(b => !b.hasAttribute('aria-disabled')) || $('.tn-x')).focus({ preventScroll: true });

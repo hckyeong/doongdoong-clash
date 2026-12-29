@@ -173,10 +173,7 @@ const CLASHVIEW = (() => {
     if (!on) { c.fillStyle = '#1a2140ad'; c.fillRect(0, 0, d, d); }
     c.restore();
     if (!q.s) label(c, '?', r + 2, r + 1, 17, d, '#fff', 'center', 3);
-    if (q.s === 2) {
-      c.beginPath(); c.moveTo(r - 6, r); c.lineTo(r - 1, r + 5); c.lineTo(r + 7, r - 5);
-      c.strokeStyle = '#83ff95'; c.lineWidth = 3.5; c.stroke();
-    }
+    if (q.s === 2) label(c, Math.max(1, Math.ceil(q.cool)), r + 2, r + 1, 15, d, '#83ff95', 'center', 3);   // 쓰러진 장수는 다시 나올 때까지 남은 시간
     TIER.draw(c, q.id, 0, 0, d * .49);
     const lv = on ? q.e.lv : 0;
     if (lv > 1) for (let i = 0; i < lv; i++) star5(c, r + (i - (lv - 1) / 2) * 9, d - 3, 4.5, 0, '#ffaf76', 1.2);
@@ -498,7 +495,7 @@ const CLASHVIEW = (() => {
       const y = b ? 107 : 58;
       for (const q of g.gens) {
         const big = q === first, size = big ? d : 28, hp = q.s === 1 ? Math.round(q.e.hp / q.e.max * 100) : 0;
-        this.tile('face' + q.id, [q.s, hp, q.e?.lv, face(q.id).naturalWidth].join(), big ? 9 : x, big ? 80 - d / 2 : y, size, size + 3,
+        this.tile('face' + q.id, [q.s, q.s === 2 ? Math.ceil(q.cool) : hp, q.e?.lv, face(q.id).naturalWidth].join(), big ? 9 : x, big ? 80 - d / 2 : y, size, size + 3,
           c => portrait(c, q, size));
         if (!big) x += 31;
       }

@@ -15,16 +15,15 @@ const DEMO = (() => {
       return { ...s, clips, first: clips.find(c => c.level === lv) || clips[0] };
     });
   }
-  // 순서는 스킬부터 0, 1, 2다. 무대에서는 처음으로 볼 수 있는 영상을 고른다.
+  // 순서는 스킬부터 0, 1, 2다.
   function find(list, key) {
-    return key == null ? list.find(s => s.first) : typeof key === 'number' ? list[key] : list.find(s => s.id === key || s.clips.some(c => c.id === key));
+    return typeof key === 'number' ? list[key] : list.find(s => s.id === key || s.clips.some(c => c.id === key));
   }
-  // 네 화면의 단추는 재생 표시를 공유하고 도감에서만 첫 그림을 읽는다.
+  // 도감에서 큰 창을 여는 단추. 영상의 첫 그림을 보여 준다.
   function button(h, key, cls) {
     const s = find(films(h), key);
     if (!s?.first) return '';
-    const pic = cls === 'cp-film' ? `<img loading="lazy" src="clash/demo/${s.first.id}.webp" width="384" height="216" alt="">` : '';
-    return `<button type="button" class="dm-link ${cls}" data-demo="${s.id}" data-owner="${h}" aria-label="${(C.heroes[h] || C.foes[h]).name} ${s.name} 영상 보기">${pic}<span aria-hidden="true">▶${cls === 'pk-film' ? ' 스킬 보기' : ''}</span></button>`;
+    return `<button type="button" class="dm-link ${cls}" data-demo="${s.id}" data-owner="${h}" aria-label="${(C.heroes[h] || C.foes[h]).name} ${s.name} 영상 보기"><img loading="lazy" src="clash/demo/${s.first.id}.webp" width="384" height="216" alt=""><span aria-hidden="true">▶</span></button>`;
   }
   // 원래 화면의 단추를 기억해 두고 닫은 뒤 그 자리로 돌아간다.
   root.addEventListener('click', e => {
@@ -48,9 +47,8 @@ const DEMO = (() => {
     video = null;
   }
   // 영상 시계를 따라 첫 바퀴만 소리를 낸다. 멈췄다가 이어질 때는 지나간 소리를 반복하지 않는다.
-  function play(v, sounds, auto) {
+  function play(v, sounds, auto, start, again) {
     let i = 0, last = 0, done = false;
-    const start = box.querySelector('.dm-start'), again = box.querySelector('.dm-again');
     // 시간이 처음으로 돌아가면 남은 소리도 끊는다.
     function sync() {
       const t = v.currentTime;
@@ -84,6 +82,22 @@ const DEMO = (() => {
     };
     if (auto) run();
   }
+  // 정해 준 칸에 영상을 튼다. 큰 창과 강화 창이 함께 쓰고 한 번에 하나만 나온다. again은 처음부터 다시 보는 단추다.
+  function roll(screen, s, clip, again) {
+    release();
+    const url = 'clash/demo/' + clip.id, auto = !calm.matches;
+    screen.innerHTML = `<video muted playsinline loop ${auto ? 'autoplay' : ''} preload="none" poster="${url}.webp" aria-label="${s.name}"></video>
+      <button type="button" class="btn on dm-start" ${auto ? 'hidden' : ''}>▶ 재생</button>`;
+    const v = video = screen.querySelector('video');
+    v.muted = true;
+    v.onerror = () => {
+      release();
+      screen.innerHTML = '<p role="alert">영상을 불러오지 못했어요</p>';
+      again.onclick = () => roll(screen, s, clip, again);
+    };
+    v.src = url + '.mp4';
+    play(v, DEMOS[clip.id].s, auto, screen.querySelector('.dm-start'), again);
+  }
   // 기술을 바꾸면 강화 단계도 그 기술의 현재 단계로 맞춘다.
   function show(s, clip = s.first) {
     const levels = box.querySelector('.dm-levels');
@@ -94,25 +108,13 @@ const DEMO = (() => {
   }
   // 영상 주소와 설명은 선택한 단계의 것으로 함께 바꾼다.
   function load(s, clip) {
-    release();
     for (const b of box.querySelectorAll('[data-film],[data-level]')) {
       const on = b.dataset.film === s.id || +b.dataset.level === clip.level;
       b.setAttribute('aria-pressed', on);
       b.classList.toggle('on', on);
     }
     box.querySelector('.dm-skill').innerHTML = `<h3>${s.name}</h3><p>${clip.text}</p>${clip.hint ? `<strong>${clip.hint}</strong>` : ''}`;
-    const screen = box.querySelector('.dm-screen'), url = 'clash/demo/' + clip.id, auto = !calm.matches;
-    screen.innerHTML = `<video muted playsinline loop ${auto ? 'autoplay' : ''} preload="none" poster="${url}.webp" aria-label="${s.name}"></video>
-      <button type="button" class="btn on dm-start" ${auto ? 'hidden' : ''}>▶ 재생</button>`;
-    const v = video = screen.querySelector('video');
-    v.muted = true;
-    v.onerror = () => {
-      release();
-      screen.innerHTML = '<p role="alert">영상을 불러오지 못했어요</p>';
-      box.querySelector('.dm-again').onclick = () => load(s, clip);
-    };
-    v.src = url + '.mp4';
-    play(v, DEMOS[clip.id].s, auto);
+    roll(box.querySelector('.dm-screen'), s, clip, box.querySelector('.dm-again'));
   }
   // 창 안에서만 초점을 옮기고 뒤 화면의 단축키를 막는다.
   function keys(e) {
@@ -162,5 +164,5 @@ const DEMO = (() => {
     back?.focus({ preventScroll: true });
     back = null;
   }
-  return { open, has, button };
+  return { open, has, button, films, roll, stop: release };
 })();

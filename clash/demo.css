@@ -1,16 +1,9 @@
-/* 스킬 영상으로 이어지는 단추. 그림과 글 위에 투명한 누름 자리를 둔다. */
+/* 스킬 영상을 보는 단추. 도감과 강화 창이 함께 쓴다. */
 .cl .dm-link{display:grid;place-items:center;min-height:44px;min-width:44px;border:0;background:none;padding:0;touch-action:manipulation}
 .dm-link span{display:grid;place-items:center;background:linear-gradient(#ffec7b,var(--gold) 55%);color:var(--ink);border:2px solid var(--ink);box-shadow:inset 0 -3px var(--gold2),0 2px #12183688;border-radius:99px;font:400 max(13px,1em)/1 Jua,"Malgun Gothic",sans-serif;min-width:1.9em;height:1.9em;padding:0 .3em .12em .44em;white-space:nowrap}
 .dm-link:hover span,.dm-link:focus-visible span{background:#fff}
 .dm-link:active span{transform:translateY(2px)}
 .dm-link:focus-visible,.dm button:focus-visible{outline:3px solid #00baff;outline-offset:1px}
-.gc-card li:has(.gc-film){position:relative;padding-right:2.65em}
-.cl .gc-film,.cl .pk-film,.cl .tn-film{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit}
-.cl .gc-film{justify-items:end;padding-right:.4em}
-.cl .pk-film{align-items:end;font-size:max(13px,15*var(--z))}
-.pk-film span{padding-inline:.72em}
-.cl .tn-film{place-items:end start;width:70%;padding:0 0 .3em .3em}
-.tn-film span{font-size:max(13px,.87em)}
 .cl .cp-film{position:relative;width:min(100%,12em);aspect-ratio:16/9;border:3px solid var(--ink);border-radius:.8em;overflow:hidden;background:var(--navy2);margin:.3em 0 .55em}
 .cp-film img{display:block;width:100%;height:auto}
 .cp-film span{position:absolute;font-size:1.15em}
@@ -19,7 +12,7 @@
 /* 게임 틀의 가로와 세로를 기준으로 영상과 설명의 크기를 맞춘다. */
 .dm{position:absolute;inset:0;z-index:30;display:grid;place-items:center;container-type:size;background:#060e2ecf;padding:max(6px,var(--st,0px)) max(9px,var(--sr,0px)) max(12px,var(--sb,0px)) max(9px,var(--sl,0px));overscroll-behavior:contain}
 .dm button{cursor:pointer}
-.dm [hidden]{display:none!important}
+:is(.dm,.dm-screen) [hidden]{display:none!important}
 .dm-panel{--z:clamp(.85px,min(.13cqw,.24cqh),1.7px);font-size:clamp(14px,min(1.98cqw,3.75cqh),24px);width:min(100%,1230px,calc(260cqh - 225px));max-height:100%;display:grid;grid-template:auto auto/minmax(0,1fr) 31%;gap:.72em;padding:.7em}
 .dm-top{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:.5em}
 .dm-top .rw-sash{margin-left:1.6em}

@@ -16,12 +16,11 @@ const REWARD = (() => {
   const info = id => (typeof BATTLES !== 'undefined' && BATTLES[id]) || { name: C.stages[id].name, date: '' }, relic = id => RELICS[id] || { img: '', name: '유물', kid: '', credit: '' };
   // 두 화면이 같이 쓰는 조각: 리본, 별 셋, 원판 위의 장수, 반짝이는 점. 전신 그림은 창을 먼저 그린 뒤 하나씩 이어서 채운다
   const sash = t => `<div class="rw-sash"><i></i><i></i><h2 class="kt-ribbon">${t}</h2></div>`, trio = n => `<span class="rw-three" role="img" aria-label="별 ${n}개">${[1, 2, 3].map(i => star(i <= n)).join('')}</span>`;
-  // 고르기 무대에만 장수별 영상 단추를 얹는다.
-  const stand = (h, cls, film) => { const lv = GROWTH.HERO.form(h), src = BODY[h + lv]; return `<div class="rw-stand lv${lv} ${cls}"><i></i><img ${src ? `src="${src}"` : `data-h="${h}"`} decoding="sync" alt="${C.heroes[h].name} ${lv}단계 모습" draggable="false">${film}</div>`; };
+  const stand = (h, cls) => { const lv = GROWTH.HERO.form(h), src = BODY[h + lv]; return `<div class="rw-stand lv${lv} ${cls}"><i></i><img ${src ? `src="${src}"` : `data-h="${h}"`} decoding="sync" alt="${C.heroes[h].name} ${lv}단계 모습" draggable="false"></div>`; };
   const glints = l => `<div class="rw-glints" aria-hidden="true">${l.map(([x, y, w]) => `<i style="left:${x}%;top:${y}%;--w:${w}"></i>`).join('')}</div>`, field = id => `<div class="rw-bg ${id.startsWith('sea') ? 'sea' : 'land'}" style="background-image:url(${W}field_${id}.webp)"></div>`;
   const fill = root => setTimeout(() => { const im = root.isConnected && root.querySelector('img[data-h]'); if (!im) return; im.src = body(im.dataset.h); delete im.dataset.h; im.classList.add('in'); fill(root); }, 40);
   // 가운데에 맨 먼저 고른 장수, 그다음은 왼쪽과 오른쪽. 왼쪽 장수는 가운데를 보게 돌려세운다
-  const line = (l, cls = () => '', film = () => '') => (l.length > 2 ? [l[1], l[0], l[2]] : l).map((h, i) => stand(h, `${h === l[0] ? 'top' : ''}${i === 0 && l.length > 1 ? ' turn' : ''} ${cls(h)}`, film(h))).join('');
+  const line = (l, cls = () => '') => (l.length > 2 ? [l[1], l[0], l[2]] : l).map((h, i) => stand(h, `${h === l[0] ? 'top' : ''}${i === 0 && l.length > 1 ? ' turn' : ''} ${cls(h)}`)).join('');
   const plus = k => k > 1 ? `<i class="st-plus" aria-label="이기면 별 ${GROWTH.extra(k)}개 더">${icon('star')}+${GROWTH.extra(k)}</i>` : '', cost = () => `<b class="rw-num">${icon('star')}${GROWTH.PULL}</b>`, starNow = () => `<b class="rw-num">${icon('star')}${GROWTH.HERO.free}</b>`, grow = l => l.some(h => GROWTH.HERO.ready(h));
 
   // ---------- 장수 고르기: 셋까지. 고른 수만큼 일본 장수도 나온다. go: 싸우러, back: 전투 지도로(없으면 단추도 없다)
@@ -42,7 +41,7 @@ const REWARD = (() => {
       const hard = GROWTH.own.hard, n = GROWTH.pulls(id), more = L.some(r => !r.open), m = GROWTH.metal(id), d = relic(id), up = grow(L.filter(r => r.open || r.lend).map(r => r.h));
       const tip = sel.length >= GROWTH.MAX && L.length > sel.length ? '바꾸려면 고른 장수를 먼저 눌러요.' : sel.length < GROWTH.MAX ? `아래 얼굴을 누르면 함께 가요. ${GROWTH.MAX}명까지 돼요.` : '', tell = poor ? `별이 ${GROWTH.PULL - GROWTH.HERO.free}개 모자라요. 이기면 별을 모아요.` : n ? `별 ${GROWTH.PULL}개로 새 장수를 뽑아요!` : more ? '별을 모아 새 장수를 뽑아요.' : `${sea ? '바다' : '육지'} 장수를 모두 모았어요.`;
       box.innerHTML = `<div class="pk rw"><div class="rw-in">${field(id)}
-        <div class="pk-stage" data-n="${sel.length}">${line(sel, h => h === came ? 'come' : '', h => DEMO.button(h, null, 'pk-film'))}${glints([[4, 46, 15], [24, 30, 9], [30, 58, 18], [37, 14, 15], [61, 9, 9], [66, 44, 22], [79, 18, 9], [96, 38, 11], [90, 70, 15], [13, 76, 9]])}</div>
+        <div class="pk-stage" data-n="${sel.length}">${line(sel, h => h === came ? 'come' : '')}${glints([[4, 46, 15], [24, 30, 9], [30, 58, 18], [37, 14, 15], [61, 9, 9], [66, 44, 22], [79, 18, 9], [96, 38, 11], [90, 70, 15], [13, 76, 9]])}</div>
         <div class="pk-top">${back ? `<button type="button" class="btn pk-back">${icon('map')}지도</button>` : ''}<div><h3 class="kt-out">${b.name}</h3><p>${b.date.replace(/ \d+일.*$/, '')}</p></div></div>
         <div class="pk-row"><p class="pk-tip${full || poor ? ' no' : ''}" role="status">${tell} <b>${poor ? '' : tip}</b></p>${more ? `<button type="button" class="btn pk-pull${n ? ' blue can' : ''}" ${n ? '' : 'aria-disabled="true" '}aria-label="장수 뽑기, 별 ${GROWTH.PULL}개">${BAG}장수 뽑기${cost()}</button>` : ''}<button type="button" class="btn pk-train${up ? ' green can' : ''}" aria-label="장수 강화, 남은 별 ${GROWTH.HERO.free}개">장수 강화${starNow()}</button></div>
         <div class="kt-panel pk-side">${sash('장수 고르기')}<div class="kt-in"><div class="pk-team"><span>우리 장수 <b>${sel.length} / ${GROWTH.MAX}</b></span><p>일본 장수도 ${sel.length}명</p></div>
