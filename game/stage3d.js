@@ -48,13 +48,15 @@ const STAGE3D = (() => {
   // 움직이는 것의 그림자만 받는 투명한 판. 땅 높이에 깔고, 그늘진 곳을 햇빛이 빠진 만큼(k) 어둡게 한다. 찍어 둔 배경 위에 얹으므로 검은색을 옅게 칠한다
   const shade = () => { const k = { value: 0.5 }, mat = new THREE.ShadowMaterial({ transparent: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }); mat.onBeforeCompile = s => { s.uniforms.k = k; s.fragmentShader = 'uniform float k;\n' + s.fragmentShader.replace(/gl_FragColor = vec4\([^;]*;/, 'gl_FragColor = vec4( 0.0, 0.0, 0.0, k * ( 1.0 - getShadowMask() ) );'); };
     const q = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2), mat); q.receiveShadow = true; q.frustumCulled = false; q.renderOrder = 1.5; q.visible = false; q.userData.k = k; return q; };
+  // 큰 스킬에서 배경을 어둡게 덮을 때, 사진 위에 따로 그린 깃발과 강물도 같은 만큼 어둡게 하는 판. 이미 그려진 곳에만 묻는다
+  const veil = () => { const k = { value: 0 }, q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { k }, vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'uniform float k;void main(){gl_FragColor=vec4(vec3(26.,33.,64.)/255.*k,k);}', depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.DstAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor })); q.frustumCulled = false; q.renderOrder = 1.3; q.visible = false; q.userData.k = k; return q; };
   const NONE = new THREE.Scene();
   class View {
     constructor(cv) {
       this.cv = cv; this.c = cv.getContext('2d'); this.T = 0; this.pool = {}; this.scene = new THREE.Scene(); this.act = new THREE.Group(); this.scene.add(this.act); this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches; this.soft = false;
-      // 그리는 차례는 배경, 바닥 이펙트, 캐릭터다. 배경은 세 장에 한 번만 찍어(land) 두고 2D 화면에 깐다. 3D에서는 배경의 깊이만 쓰고 색은 지우는 판(seam)으로 덮어, 캐릭터만 투명한 바탕에 남긴다
+      // 그리는 차례는 배경, 바닥 이펙트, 캐릭터다. 배경은 찍어(land) 두고 2D 화면에 깐다. 물결이 화면을 덮는 바다는 세 장에 한 번, 육지는 뒤쪽 강물 때문에 열두 장에 한 번(강이 없으면 전투마다 한 번) 찍는다. 3D에서는 배경의 깊이만 쓰고 색은 지우는 판(seam)으로 덮어, 캐릭터만 투명한 바탕에 남긴다
       // iPhone에서 재 보니 바닥 이펙트를 3D로 올리면 한 장에 10ms, 한 장을 끊어 두 번 옮기면 5ms가 더 들었다
-      this.land = document.createElement('canvas'); this.lc = this.land.getContext('2d', { alpha: false }); this.seam = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'void main(){gl_FragColor=vec4(0.);}', depthTest: false, depthWrite: false, blending: THREE.NoBlending })); this.seam.onBeforeRender = () => this.split?.(); this.seam.frustumCulled = false; this.seam.renderOrder = 1; this.plate = plate(); this.shade = shade(); this.scene.add(this.seam, this.plate, this.shade); this.reset();
+      this.land = document.createElement('canvas'); this.lc = this.land.getContext('2d', { alpha: false }); this.seam = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'void main(){gl_FragColor=vec4(0.);}', depthTest: false, depthWrite: false, blending: THREE.NoBlending })); this.seam.onBeforeRender = () => this.split?.(); this.seam.frustumCulled = false; this.seam.renderOrder = 1; this.plate = plate(); this.shade = shade(); this.dim = veil(); this.scene.add(this.seam, this.plate, this.shade, this.dim); this.reset();
     }
     reset() { for (const a of [...(this.live || [])]) this.free(a); this.live = new Set(); this.units = {}; this.foes = new Map(); this.balls = []; this.p = []; this.shake = 0; this.bf = null; this.hero = null; this.heroId = null; this.heroShot = -9; this.heroCast = -9; }
     // 다음 전투의 풍경을 미리 지어 둔다. 화면 비율(k)이 바뀌면 다시 짓는다
@@ -72,6 +74,8 @@ const STAGE3D = (() => {
     stage(id) {
       if (this.id === id) return; this.reset(); if (this.world) { this.scene.remove(this.world.group, this.lt); this.world.dispose?.(); this.lt.userData.sun.shadow.dispose(); }
       this.ahead(id); this.id = id; const map = this.map = MAPS[id], w = this.world = this.next.w; this.next = null; this.sea = map.ch === 'sea'; this.scene.background = new THREE.Color(w.bg); this.lt = TK.lights(w.light); this.lt.children.forEach(l => l.layers.enable(1)); this.shot = null; if (TK.lite) this.lt.userData.sun.shadow.mapSize.set(1024, 1024); this.turn = 0; this.scene.add(w.group, this.lt);
+      // 육지에서 움직이는 배경 가운데 깃발, 등불, 앞쪽 풀은 사진에 넣지 않고 병사처럼 매번 그린다. 싸움터 뒤의 강과 배, 풀은 키 큰 스킬을 가리면 안 되니 사진에 남긴다(far)
+      this.far = false; if (!this.sea) w.group.traverse(o => { if (!o.isMesh || !(o.layers.mask & 1)) return; const b = new THREE.Box3().setFromObject(o); if (o.userData.river || (b.max.z < -4 && b.min.x < 9)) this.far = true; else o.renderOrder = 1.2; });
       this.raft && this.scene.remove(this.raft); if (this.sea) { this.raft = raft(); this.raft.renderOrder = 2; this.raft.position.set(map.hero[0], 0, map.hero[1]); this.scene.add(this.raft); }
       this.paths = map.lanes.map(makePath); this.lanes = this.paths.map(p => { const L = []; for (let i = 0; i <= 140; i++) { const [x, z] = p.at(p.len * i / 140); L.push(px(x, w.laneY, z)); } const f = k => { const v = cl(k) * 140, i = min(139, floor(v)), u = v - i, a = L[i], b = L[i + 1]; return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]; }; return f; });
       this.spots = {}; for (const s of map.slots) this.spots[s.id] = px(s.x, w.top(s), s.z); this.hy = this.sea ? 0.42 : w.top({ k: 'hero' }); this.hp = px(map.hero[0], this.hy, map.hero[1]);
@@ -182,7 +186,7 @@ const STAGE3D = (() => {
       if (!this.rt || this.rt.width !== W || this.rt.height !== H) { this.rt?.depthTexture.dispose(); this.rt?.dispose(); const t = this.rt = new THREE.WebGLRenderTarget(W, H, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); t.depthTexture = new THREE.DepthTexture(W, H, THREE.UnsignedIntType); U.m.value = t.texture; U.d.value = t.depthTexture; }
       C.layers.set(1); size(2048); sm.needsUpdate = true;
       r.setRenderTarget(this.rt); r.render(this.scene, C); r.setRenderTarget(null); r.render(this.scene, C); r.copyFramebufferToTexture(new THREE.Vector2(), this.rt.texture);   // 깊이는 따로, 색은 계단이 다듬어진 화면에서 가져온다
-      C.layers.set(0); size(1024); this.turn = 0; this.bare = false; plate.visible = shade.visible = true;
+      C.layers.set(0); size(1024); this.turn = this.beat = 0; this.bare = false; plate.visible = shade.visible = true;
       const k = shade.userData.k, s = sun.color, i = sun.intensity, j = a.intensity; k.value = 1 - ['r', 'g', 'b'].reduce((v, c) => v + a.color[c] * j / (a.color[c] * j + s[c] * i) / 3, 0);
     }
 
@@ -200,8 +204,8 @@ const STAGE3D = (() => {
       if (this.sea) for (const s of g.slots) if (s.u?.d.cling && !(s.u.stun > 0) && g.en.some(e => e.cling > 0 && hypot(e.x - s.x, e.z - s.z) <= s.u.d.cling + 0.3)) { for (let i = 0; i < 2; i++) { const k = (T * 0.55 + i / 2) % 1; this.ground(uc, s.x, s.z, 1.2 + (s.u.d.cling - 1.2) * k, 0.02); uc.globalAlpha = 0.85 * (1 - k * k); uc.lineWidth = 6 * (1 - k * 0.5); uc.strokeStyle = '#e9fbff'; uc.stroke(); uc.globalAlpha = 1; } }
       if (g.wing) { const q = g.slots.filter(s => s.k === 'sea').map(s => this.spots[s.id]).sort((a, b) => a[1] - b[1]), P = () => { uc.beginPath(); uc.moveTo(q[0][0], q[0][1]); const m = q[1], a = q[0], b = q[2] || q[1]; uc.quadraticCurveTo(m[0] * 1.1 - (a[0] + b[0]) * 0.05 + 40, m[1], b[0], b[1]); }; uc.lineCap = 'round'; P(); uc.lineWidth = 17; uc.strokeStyle = `rgba(233,251,255,${0.5 + 0.18 * sin(T * 4)})`; uc.stroke(); P(); uc.setLineDash([3, 26]); uc.lineDashOffset = -T * 40; uc.lineWidth = 7; uc.strokeStyle = GOLD; uc.stroke(); uc.setLineDash([]); }
       for (const [F, q, e] of L) { uc.save(); F.under(uc, q, e); uc.restore(); } c.restore();
-      // 3D 한 장. 물결 같은 움직이는 배경은 세 장에 한 번 다시 찍는다
-      this.beat = (this.beat | 0) + 1; this.split = this.beat % 3 === 0 ? shoot : null; if (r.domElement.width !== W || r.domElement.height !== H) r.setSize(W, H, false);
+      // 3D 한 장. 배경을 다시 찍는 장면은 무거우니, 육지에서는 그림자를 새로 그리지 않는 짝수 장에만 찍는다. WebGL 1에서는 배경이 병사 그림자를 스스로 받아서 육지도 바다처럼 찍는다
+      this.beat = (this.beat | 0) + 1; this.split = (this.sea || !r.capabilities.isWebGL2 ? this.beat % 3 === 0 : this.far && this.beat % 12 === 0) ? shoot : null; this.dim.visible = !this.sea && this.veil > 0; this.dim.userData.k.value = this.veil || 0; if (r.domElement.width !== W || r.domElement.height !== H) r.setSize(W, H, false);
       // 많이 느린 기기(soft)는 그림자 그림을 한 번 비워 두고 더 만들지 않는다. 햇빛의 그림자를 아예 끄면 모든 재질의 셰이더를 다시 만드느라 1초 넘게 멈춘다
       if (!this.soft) { this.bare = false; sm.needsUpdate = !TK.lite || this.turn++ % 2 === 0; } else { sm.needsUpdate = !this.bare; if (!this.bare) sm.render([this.lt.userData.sun], NONE, C); this.bare = true; }
       r.render(this.scene, C); this.split = null; sm.autoUpdate = true; c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.drawImage(r.domElement, sx, sy); c.setTransform(S, 0, 0, S, F.x * S + sx, F.y * S + sy);
