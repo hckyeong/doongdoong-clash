@@ -84,7 +84,7 @@ const FX_JOSEON = (() => {
   // 튀는 물방울·부스러기: 한 점에서 튀어 포물선으로 떨어진다
   const fly = (x, y, t, i, v, up, g = 620) => { const a = R(i) * TAU, q = v * (.45 + .55 * R(i + 50)); return [x + cos(a) * q * t, y + sin(a) * q * .45 * t - up * (.5 + .5 * R(i + 90)) * t + g * t * t / 2]; };
   const ring = (c, x, y, rx, ry, w, col) => { if (rx < 2 || w < .5) return; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); ink(c, w + 6); c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); ink(c, w, col); };
-  const word = (c, s, x, y, size, col, rot = 0) => { if (size < 4) return; c.save(); c.translate(x, y); c.rotate(rot); c.font = `${size}px Jua,"Malgun Gothic",sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = size * .19; c.strokeStyle = INK; c.strokeText(s, 0, 0); c.fillStyle = col; c.fillText(s, 0, 0); c.restore(); };
+  const word = (c, s, x, y, size, col, rot = 0) => { if (size < 4) return; c.save(); c.translate(x, y); c.rotate(rot); TYPE.put(c, s, size, { col, lw: .19 }); c.restore(); };
   // 금빛 물고기(어영담 전립의 장식). 머리가 a 쪽
   function fish(c, x, y, s, a, wag) {
     if (s < 1) return; c.save(); c.translate(x, y); c.rotate(a); if (cos(a) < 0) c.scale(1, -1);

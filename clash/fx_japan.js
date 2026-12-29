@@ -40,7 +40,7 @@ const FX_JAPAN = (() => {
   const dust = (c, x, y, k, s = 1, dir = 0, n = 5, id = 0) => { if (k <= 0 || k >= 1) return; for (let i = 0; i < n; i++) { const a = dir ? (dir > 0 ? 0 : PI) + (h01(i + id) - .5) * 1.5 : -PI * (i + .5) / n, d = s * (12 + 42 * out(k) * (.6 + .5 * h01(i + id + 9))); chip(c, x + cos(a) * d, y - 5 * s + sin(a) * d * .55 - 8 * s * k, s * (12 - 11 * k) * (.7 + .6 * h01(i + id + 3)), i + k * 3, i % 2 ? DUST : DUST2); } };
   const dizzy = (c, x, y, rx, t, n = 4, s = 1) => { for (let i = 0; i < n; i++) { const a = t * 5 + i * TAU / n; star(c, x + cos(a) * rx, y + sin(a) * rx * .3, 11 * s * (1 + .25 * sin(a)), 4.8 * s * (1 + .25 * sin(a)), 5, a, i % 2 ? '#fff' : GOLD); } };
   const sweat = (c, x, y, k, dir, n = 3) => { if (k <= 0 || k >= 1) return; for (let i = 0; i < n; i++) { const a = -PI / 2 + dir * (.4 + i * .42), d = 14 + 26 * out(k); at(c, x + cos(a) * d, y + sin(a) * d + 16 * k * k, a + PI / 2, 1 - k * .5, 1 - k * .5, () => { c.beginPath(); c.moveTo(0, -10); c.quadraticCurveTo(9, 4, 0, 7); c.quadraticCurveTo(-9, 4, 0, -10); c.fillStyle = SKY; c.fill(); ink(c, 2.5); }); } };
-  const word = (c, s, x, y, size, col, r = 0, k = 1) => { if (k <= 0) return; at(c, x, y, r, k, k, () => { c.font = `${size}px Jua,"Malgun Gothic",sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = 8; c.strokeStyle = INK; c.strokeText(s, 0, 0); c.fillStyle = col; c.fillText(s, 0, 0); }); };
+  const word = (c, s, x, y, size, col, r = 0, k = 1) => { if (k <= 0) return; at(c, x, y, r, k, k, () => { TYPE.put(c, s, size, { col, lw: 8 / size, top: size / max(k, .01) }); }); };
 
   // ---------- 길과 대장
   const ok = i => i && i.naturalWidth > 0;

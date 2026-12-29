@@ -1,5 +1,31 @@
+// 큰 글자를 작은 캔버스에 한 번만 그려 두고 다음부터는 크기만 바꿔 붙인다(clash의 fx_*.js가 함께 쓴다).
+// TYPE.put(c, 글자, 크기, o): 지금 붓 자리에 붙인다. o = { col 채움(없으면 테두리만), lw 테두리 굵기(크기의 몇 배), ink 테두리 색, sh [dx, dy] 테두리 색 그림자, sh2 [dx, dy] 테두리까지 두른 그림자, al 'center'|'left', top 그림의 또렷함을 정할 크기(커졌다 작아졌다 할 때는 다 커졌을 때의 크기를 준다) }
+const TYPE = (() => {
+  const INK = '#1A2140', { ceil, max, min, hypot } = Math, FONT = s => `${s}px Jua,"Malgun Gothic",sans-serif`, STEPS = [48, 68, 96, 136, 192, 216, 272, 304, 384], MANY = 90, ROOM = 5e6; // STEPS: 그려 두는 글자 크기(화면 점), ROOM: 기억해 둘 점의 수(약 20MB)
+  let box = new Map(), room = 0, ver = 0, wide = new Map(); const pen = document.createElement('canvas').getContext('2d');
+  const drop = k => { const g = box.get(k); box.delete(k); if (!g.keep) room -= g.cv.width * g.cv.height; g.cv.width = g.cv.height = 0; };   // 사파리는 크기를 0으로 해야 바로 비운다
+  const clear = () => { for (const k of [...box.keys()]) drop(k); wide.clear(); ver++; };
+  document.fonts?.addEventListener('loadingdone', clear);   // 글꼴이 오기 전에 그린 것은 버린다
+  const name = (s, o) => `${s}|${o.col || ''}|${(o.lw || 0).toFixed(2)}|${o.ink || INK}|${o.sh || ''}|${o.sh2 || ''}|${o.al || ''}|`;
+  function make(s, P, o) {
+    pen.font = FONT(P); pen.textAlign = o.al || 'center'; pen.textBaseline = 'middle'; const m = pen.measureText(s), lw = (o.lw || 0) * P, S = o.sh2 || o.sh || [0, 0], q = lw / 2 + 3, l = ceil((m.actualBoundingBoxLeft ?? m.width / 2) + q), t = ceil((m.actualBoundingBoxAscent ?? P * .6) + q);
+    const cv = document.createElement('canvas'); cv.width = max(1, l + ceil((m.actualBoundingBoxRight ?? m.width / 2) + q + S[0] * P)); cv.height = max(1, t + ceil((m.actualBoundingBoxDescent ?? P * .6) + q + S[1] * P)); const g = cv.getContext('2d');
+    g.font = FONT(P); g.textAlign = o.al || 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = lw; g.strokeStyle = o.ink || INK; g.translate(l, t); if (lw) g.strokeText(s, 0, 0); if (o.sh2) g.strokeText(s, S[0] * P, S[1] * P); if (o.sh) { g.fillStyle = o.ink || INK; g.fillText(s, S[0] * P, S[1] * P); } if (o.col) { g.fillStyle = o.col; g.fillText(s, 0, 0); }
+    return { cv, P, l, t };
+  }
+  // need 크기로 보여도 흐리지 않은 그림. 이미 있는 더 큰 그림이 세 배 안이면 그것을 쓴다
+  function get(s, need, o, keep) {
+    const n = name(s, o); let i = STEPS.findIndex(p => p >= need * .98); if (i < 0) i = STEPS.length - 1; for (let j = i; j < STEPS.length && (j === i || STEPS[j] < need * 3); j++) { const k = n + STEPS[j], g = box.get(k); if (g) { if (!g.keep) { box.delete(k); box.set(k, g); } return g; } }
+    const k = n + STEPS[i], g = make(s, STEPS[i], o), a = g.cv.width * g.cv.height; g.keep = keep; box.set(k, g); if (!keep) { room += a; if (room > ROOM || box.size > MANY) for (const [q, v] of box) { if (room <= ROOM && box.size <= MANY) break; if (!v.keep && v !== g) drop(q); } } return g;
+  }
+  function put(c, s, size, o) { const m = c.getTransform(), z = max(hypot(m.a, m.b), hypot(m.c, m.d)), g = get(s, z * (o.top || size), o), k = size / g.P; c.drawImage(g.cv, -g.l * k, -g.t * k, g.cv.width * k, g.cv.height * k); }
+  const width = s => { let w = wide.get(s); if (w === undefined) { if (wide.size > 400) wide.clear(); pen.font = FONT(100); wide.set(s, w = pen.measureText(s).width / 100); } return w; };   // 크기 1일 때의 글자 폭
+  return { put, width, warm: (s, need, o) => get(s, need, o, true), clear, get ver() { return ver; }, get stat() { let a = 0; for (const g of box.values()) a += g.cv.width * g.cv.height; return { n: box.size, mb: a * 4 / 1048576 }; } };
+})();
+
 // 장수와 대장이 부딪칠 때의 가위바위보 화면. 그림은 넘겨받은 값만으로 정해진다(상태 저장·난수·시계 없음).
 // FXR.draw(c, t, a): a.phase 'pick'(고를 때까지 되풀이) → 'show'(1.3초) → 'end'(1.3초)
+// c.edge가 -1이나 1이면 화면 양옆을 채울 맨 끝 줄만 쓰는 붓이다(view.js의 wide). 끝에 닿지 않는 글자와 번쩍, 끝에서 먼 손은 건너뛴다
 // FXR.hand(c, kind, x, y, s, o): 통통한 손 하나. kind 0 가위, 1 바위, 2 보. (x, y)는 가운데, s는 소매까지 넣은 키. o = { sleeve, cuff, flip, glow, rot }
 const FXR = (() => {
   // ───────────────────────── 색과 셈, 그리기 도우미 (fx_hero.js에서 옮겨 적음)
@@ -19,12 +45,11 @@ const FXR = (() => {
   const spin = (x, y, pts, a, s = 1) => { const C = cos(a) * s, S = sin(a) * s; return pts.map(p => [x + p[0] * C - p[1] * S, y + p[0] * S + p[1] * C]); };
   const starPts = (x, y, r, n, inner, rot = 0) => { const o = []; for (let i = 0; i < n * 2; i++) { const a = rot + i * PI / n, q = i % 2 ? r * inner : r; o.push([x + cos(a) * q, y + sin(a) * q]); } return o; };
   const spiky = (x, y, r, n, sd, inner = .48, wide = 1) => { const o = []; for (let i = 0; i < n * 2; i++) { const a = i * PI / n + R(sd) * 3, q = i % 2 ? r * inner : r * (.72 + .45 * R(sd + i)); o.push([x + cos(a) * q * wide, y + sin(a) * q]); } return o; };
-  const FONT = s => `${s}px Jua,"Malgun Gothic",sans-serif`;
-  const word = (c, s, x, y, size, col, rot = 0, lw = .2) => { if (size < 4) return; c.save(); c.translate(x, y); c.rotate(rot); c.font = FONT(size); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = size * lw; c.strokeStyle = INK; c.strokeText(s, 0, 0); c.fillStyle = INK; c.fillText(s, size * .03, size * .06); c.fillStyle = col; c.fillText(s, 0, 0); c.restore(); };
+  const word = (c, s, x, y, size, col, rot = 0, top = 0) => { if (size < 4 || c.edge) return; c.save(); c.translate(x, y); c.rotate(rot); TYPE.put(c, s, size, { col, lw: .2, sh: SH, top }); c.restore(); }, SH = [.03, .06], EDGE = { lw: .21, sh2: [.02, .07] };
   // 글자마다 따로 움직이는 큰 글씨. fn(i) → { dy, k(크기), rot, col }
-  function letters(c, s, x, y, size, fn) {
-    c.save(); c.font = FONT(size); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; const L = [...s], ws = L.map(q => q === ' ' ? size * .3 : c.measureText(q).width * 1.02), all = ws.reduce((a, b) => a + b, 0);
-    for (const pass of [0, 1]) { let X = x - all / 2; L.forEach((q, i) => { const px = X + ws[i] / 2, f = fn(i) || {}, k = f.k === undefined ? 1 : f.k; X += ws[i]; if (q === ' ' || k < .04) return; c.save(); c.translate(px + (f.dx || 0), y + (f.dy || 0)); c.rotate(f.rot || 0); c.scale(k, k); if (pass) { c.fillStyle = f.col || GOLD; c.fillText(q, 0, 0); } else { c.lineWidth = size * .21; c.strokeStyle = INK; c.strokeText(q, 0, 0); c.strokeText(q, size * .02, size * .07); } c.restore(); }); } c.restore();
+  function letters(c, s, x, y, size, fn, top = size) {
+    if (c.edge) return; c.save(); const L = [...s], ws = L.map(q => size * (q === ' ' ? .3 : TYPE.width(q) * 1.02)), all = ws.reduce((a, b) => a + b, 0);
+    for (const pass of [0, 1]) { let X = x - all / 2; L.forEach((q, i) => { const px = X + ws[i] / 2, f = fn(i) || {}, k = f.k === undefined ? 1 : f.k; X += ws[i]; if (q === ' ' || k < .04) return; c.save(); c.translate(px + (f.dx || 0), y + (f.dy || 0)); c.rotate(f.rot || 0); c.scale(k, k); TYPE.put(c, q, size, pass ? { col: f.col || GOLD, top: top / k } : { ...EDGE, top: top / k }); c.restore(); }); } c.restore();
   }
   const minis = new WeakMap(); // 한 색으로 물들인 그림(그림마다 한 번만 만든다. 결과는 늘 같다)
   function mini(im, h, col) {
@@ -34,7 +59,7 @@ const FXR = (() => {
   const dark = (h, k) => { const n = parseInt(h.slice(1), 16), f = v => round(k < 0 ? v * (1 + k) : v + (255 - v) * k); return /^#[0-9a-f]{6}$/i.test(h) ? `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})` : h; }; // k<0 어둡게, k>0 밝게
   // 맞은 자리의 번쩍
   function bang(c, x, y, r, t, col, sd = 0, D = .3) {
-    const k = t / D; if (k < 0 || k >= 1) return; const g = (t < .05 ? .85 + 5 * t : 1.1) * (1 - inC(k)), L = [];
+    const k = t / D; if (k < 0 || k >= 1 || c.edge) return; const g = (t < .05 ? .85 + 5 * t : 1.1) * (1 - inC(k)), L = [];
     for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + R(sd + i) * .5, r0 = r * (.62 + outC(k)), r1 = r0 + r * (.7 + .6 * R(i + sd + 3)) * (1 - k), w = r * .09 * (1 - k * .7), m = mix(r0, r1, .35); L.push(spin(x, y, [[r0, 0], [m, -w], [r1, 0], [m, w]], a)); } batch(c, L, col[1], 2.6);
     shape(c, spiky(x, y, r * g, 9, sd), col[0], 4); shape(c, spiky(x, y, r * g * .74, 9, sd), col[1], 0); shape(c, spiky(x, y, r * g * .46, 9, sd), WHITE, 0);
   }
@@ -135,6 +160,7 @@ const FXR = (() => {
   // ───────────────────────── 판 하나. d=-1 왼쪽(대장), 1 오른쪽(우리 장수). xb는 갈라진 금의 가운데
   const PT = 50, PB = 392, SL = 42;
   function panel(c, d, xb, top, bot, L, id, t, pic, o = {}) {
+    if (c.edge && c.edge !== d && (d > 0 ? xb - SL > 8 : xb + SL < W - 8)) return; // 맞은편 끝에는 닿지 않는 판
     const p = d < 0 ? [[-980, top], [xb + SL, top], [xb - SL, bot], [-980, bot]] : [[xb + SL, top], [W + 980, top], [W + 980, bot], [xb - SL, bot]], C = L.c; shape(c, p, C[3], 5); const q = p.map(([x, y]) => [x + (d < 0 ? -9 : 9) * (abs(x - xb) < 60 ? 1 : 0), y + (y < 270 ? 9 : -9)]); shape(c, q, C[0], 3);
     c.save(); c.beginPath(); poly(c, q); c.clip(); const x0 = d < 0 ? min(-20, xb - 560) : max(-40, xb - 60), x1 = d < 0 ? xb + 60 : W + 60; (d < 0 ? weaveB : weaveH)(c, id, C, x0, top, x1, bot, t * 90);
     const S = []; for (let i = 0; i < 5; i++) { const l = 130 + 200 * R(i + 9), v = md(R(i) * 1200 + t * 1300, 1200), x = d < 0 ? v - 260 : 1220 - v, y = top + 14 + (bot - top - 28) * R(i + 5 + d), h = 2 + 6 * R(i + 2); S.push([[x, y], [x + d * l, y - h], [x + d * l, y + h]]); } batch(c, S, WHITE, 0);
@@ -143,6 +169,7 @@ const FXR = (() => {
   }
   // 양쪽 이름 옆에 각 장수의 자개 문장을 붙인다.
   function nameTag(c, d, a) {
+    if (c.edge) return;
     const left = d < 0, x = left ? 110 : W - 110, s = (left ? a.nameL : a.nameR) || '';
     word(c, s, x, PB - 22, min(40, 175 / max(3, s.length)), WHITE, -.03);
     word(c, left ? '일본군' : '우리 편', x, PB - 62, 22, left ? '#ffb9a8' : '#a6e6ff', -.03);
@@ -151,7 +178,8 @@ const FXR = (() => {
   const veil = (c, k) => { c.fillStyle = `rgba(14,20,52,${(.82 * k).toFixed(3)})`; c.fillRect(-60, -60, W + 120, H + 120); };
   const clipTop = (c, f) => { c.save(); c.beginPath(); c.rect(-60, -60, W + 120, PB + 57); c.clip(); f(); c.restore(); }; // 아래쪽 단추 자리는 비운다
   // 손 하나 놓기. lean 0 똑바로, PI/2면 가운데를 가리킨다
-  const put = (c, d, L, p, o = {}) => hand(c, p.kind, p.x, p.y, p.s, { sleeve: L.sl, cuff: L.cf, flip: d < 0, rot: -d * p.lean, open: p.open, limp: p.limp, sx: p.sx, sy: p.sy, arm: 240, ...o });
+  const near = (c, p) => { const m = c.getTransform(), x = m.a * p.x + m.c * p.y + m.e, r = m.a * p.s * (m.b ? 3.6 : .8 + 3 * abs(sin(p.lean))); return x - r < 8 && x + r > 0; }; // 소매까지 넣어 양옆 띠에 닿는 손인지
+  const put = (c, d, L, p, o = {}) => c.edge && !near(c, p) ? 0 : hand(c, p.kind, p.x, p.y, p.s, { sleeve: L.sl, cuff: L.cf, flip: d < 0, rot: -d * p.lean, open: p.open, limp: p.limp, sx: p.sx, sy: p.sy, arm: 240, ...o });
   const figure = (d, L, im, o = {}) => ({ im, x: d < 0 ? 172 : 788, y: L.y, h: L.h, ...o });
 
   // ───────────────────────── 고르는 동안
@@ -167,8 +195,8 @@ const FXR = (() => {
         put(c, d, L, { kind: 1, x, y, s: 188, lean: .3 + (calm ? 0 : .1 * sin(PI * u) - .5 * sq), sx: 1 + sq, sy: 1 - sq }); nameTag(c, d, a); }
     });
     if (hit > 0 && hit < .4) bang(c, 480, 230, 165, hit, [GOLD, LEMON], 11, .36);
-    const g = back(seg(t, .4, .56)); if (g > .04) { shape(c, spiky(480, 66, 62 * g, 15, 3, .74, 4), INK, 0); shape(c, spiky(480, 62, 57 * g, 15, 3, .74, 3.95), '#5B2BC0', 0); letters(c, TITLE, 480, 66, 78 * g, i => { const w = i < 2 ? 0 : i < 4 ? 1 : 2, on = q > 0 && (w === n), z = on ? sin(PI * min(1, u * 1.15)) : 0; return { dy: -(calm ? 5 : 15) * z, k: 1 + .16 * z, rot: [-.06, .05, -.04, .05, -.03, .08][i], col: on ? WHITE : GOLD }; }); }
-    const z = back(seg(t, .62, .8)); if (a.prize && z > .05) { const w = 15 * [...a.prize].length + 78, y = 134; shape(c, [[480 - w * z, y - 21 * z], [480 + w * z, y - 25 * z], [480 + (w - 10) * z, y + 21 * z], [480 - (w - 8) * z, y + 24 * z]], GOLD, 4); word(c, `이기면 ${a.prize}!`, 480, y, 29 * z, WHITE); } // 이기면 나오는 맞대결 스킬
+    const g = back(seg(t, .4, .56)); if (g > .04) { shape(c, spiky(480, 66, 62 * g, 15, 3, .74, 4), INK, 0); shape(c, spiky(480, 62, 57 * g, 15, 3, .74, 3.95), '#5B2BC0', 0); letters(c, TITLE, 480, 66, 78 * g, i => { const w = i < 2 ? 0 : i < 4 ? 1 : 2, on = q > 0 && (w === n), z = on ? sin(PI * min(1, u * 1.15)) : 0; return { dy: -(calm ? 5 : 15) * z, k: 1 + .16 * z, rot: [-.06, .05, -.04, .05, -.03, .08][i], col: on ? WHITE : GOLD }; }, 90); }
+    const z = back(seg(t, .62, .8)); if (a.prize && z > .05) { const w = 15 * [...a.prize].length + 78, y = 134; shape(c, [[480 - w * z, y - 21 * z], [480 + w * z, y - 25 * z], [480 + (w - 10) * z, y + 21 * z], [480 - (w - 8) * z, y + 24 * z]], GOLD, 4); word(c, `이기면 ${a.prize}!`, 480, y, 29 * z, WHITE, 0, 29); } // 이기면 나오는 맞대결 스킬
   }
 
   // ───────────────────────── 내는 순간. 두 손의 자세를 시간으로 정한다
@@ -206,13 +234,13 @@ const FXR = (() => {
       }
       if (t > .22 && t < HIT) { const S = []; for (const d of [1, -1]) for (let i = 0; i < 6; i++) { const y = P[d].y - 80 + i * 32, x = P[d].x + d * (60 + 40 * R(i)); S.push([[x, y], [x + d * (150 + 90 * R(i + 3)), y + 30 - 7], [x + d * (150 + 90 * R(i + 3)), y + 30 + 7]]); } batch(c, S, WHITE, 0); } // 쑥 나올 때의 바람 줄
       hands(c, P, a); for (const d of [1, -1]) nameTag(c, d, a);
-      if (t > HIT) { const z = back(seg(t, HIT + .04, HIT + .16)) * (1 - inC(seg(t, ACT + .02, ACT + .12))); if (z > .05) for (const d of [1, -1]) word(c, NAMES[P[d].kind], 480 + d * 66, 358, 52 * z, d > 0 ? GOLD : WHITE, d * .05); }
+      if (t > HIT) { const z = back(seg(t, HIT + .04, HIT + .16)) * (1 - inC(seg(t, ACT + .02, ACT + .12))); if (z > .05) for (const d of [1, -1]) word(c, NAMES[P[d].kind], 480 + d * 66, 358, 52 * z, d > 0 ? GOLD : WHITE, d * .05, 52); }
       if (m > 0) spatter(c, m, P, wd, draw); if (!draw && m > .06) { const L = wd > 0 ? BL : HL, x = wd > 0 ? 172 : 788, g = back(seg(m, .06, .2)); for (const [dx, dy, s] of [[92, -46, 24], [-96, -20, 20], [112, 14, 15]]) sweat(c, x + dx, L.y + dy + (calm ? 0 : 5 * sin(t * 18 + dx)), s * g, dx * .004); }
     });
     if (t > HIT) bang(c, 480, 252, 130, t - HIT, [FIRE, GOLD], 11, .17);
-    if (t < .24) { const g = 1 - inC(seg(t, .1, .24)); if (g > .05) { shape(c, spiky(480, 62, 57 * g, 15, 3, .74, 3.95), '#5B2BC0', 5); letters(c, TITLE, 480, 66, 78 * g, i => ({ rot: [-.06, .05, -.04, .05, -.03, .08][i] })); } }
-    const b = back(seg(t, HIT - .03, HIT + .1)) * (1 - inC(seg(t, ACT - .06, ACT + .06))); if (b > .05) word(c, '보!', 480, 78, 124 * b, WHITE, -.06);
-    const v = back(seg(m, 0, .12)); if (v > .05) word(c, draw ? '탱!' : ACTS[P[wd].kind], 480, 82, 104 * v, draw ? WHITE : GOLD, -.07 + (calm ? 0 : .05 * boing(m, 40, 6)));
+    if (t < .24) { const g = 1 - inC(seg(t, .1, .24)); if (g > .05) { shape(c, spiky(480, 62, 57 * g, 15, 3, .74, 3.95), '#5B2BC0', 5); letters(c, TITLE, 480, 66, 78 * g, i => ({ rot: [-.06, .05, -.04, .05, -.03, .08][i] }), 90); } }
+    const b = back(seg(t, HIT - .03, HIT + .1)) * (1 - inC(seg(t, ACT - .06, ACT + .06))); if (b > .05) word(c, '보!', 480, 78, 124 * b, WHITE, -.06, 124);
+    const v = back(seg(m, 0, .12)); if (v > .05) word(c, draw ? '탱!' : ACTS[P[wd].kind], 480, 82, 104 * v, draw ? WHITE : GOLD, -.07 + (calm ? 0 : .05 * boing(m, 40, 6)), 104);
   }
   // 부딪친 자리에서 튀는 것: 싹둑이면 종잇조각, 콩이면 별, 포옥이면 구름, 비기면 용수철 줄
   function spatter(c, m, P, wd, draw) {
@@ -255,11 +283,15 @@ const FXR = (() => {
     const off = inC(seg(t, 1.1, 1.3)) * 660, re = io(seg(t, .62, .8)), PP = poses(tt, a); veil(c, 1 - .5 * seg(t, 1.12, 1.3));
     clipTop(c, () => { for (const d of [1, -1]) { const L = d > 0 ? HL : BL; c.save(); c.translate(d * off, 0); panel(c, d, 480, PT, PB, L, d > 0 ? a.hero : a.boss, T, figure(d, L, d > 0 ? a.imgR : a.imgL, { rot: d * .09 * (1 - re), sy: 1 + .05 * boing(t - .62, 24, 6) })); sweat(c, (d < 0 ? 172 : 788) + d * 98, L.y - 34 + (calm ? 0 : 5 * sin(t * 16)), 23 * (1 - re)); c.restore(); }
       for (const d of [1, -1]) { const p = mixP(PP[d], { x: 480 + d * 128, y: 292 - (calm ? 0 : 30 * abs(sin(max(0, t - .8) * 14))), s: 188, lean: .3, sx: 1, sy: 1, limp: 0 }, re); p.x += d * off + (calm ? 0 : 5 * sin(t * 60) * (1 - seg(t, .1, .5))); if (re > .4) p.kind = 1; put(c, d, d > 0 ? HL : BL, p); if (off < 1) nameTag(c, d, a); } });
-    const o = 1 - inC(seg(t, 1.12, 1.28)), v = back(seg(t, .02, .16)) * o, w = back(seg(t, .42, .58)) * o; if (v > .05) { shape(c, spiky(480, 82, 66 * v, 15, 3, .76, 3.6), BLUE, 5); letters(c, '비겼다!', 480, 86, 104 * v, i => ({ dy: calm ? 0 : -10 * abs(sin(t * 9 - i * .7)) * (1 - re), rot: [-.07, .05, -.05, .08][i], col: WHITE })); }
-    if (w > .05) { shape(c, spiky(480, 458, 62 * w, 15, 8, .76, 4), FLAG, 5); letters(c, '한 번 더!', 480, 462, 86 * w, i => ({ dy: calm ? 0 : -9 * abs(sin(t * 10 - i * .6)), rot: [-.05, 0, .05, 0, -.04, .08][i] })); }
+    const o = 1 - inC(seg(t, 1.12, 1.28)), v = back(seg(t, .02, .16)) * o, w = back(seg(t, .42, .58)) * o; if (v > .05) { shape(c, spiky(480, 82, 66 * v, 15, 3, .76, 3.6), BLUE, 5); letters(c, '비겼다!', 480, 86, 104 * v, i => ({ dy: calm ? 0 : -10 * abs(sin(t * 9 - i * .7)) * (1 - re), rot: [-.07, .05, -.05, .08][i], col: WHITE }), 104); }
+    if (w > .05) { shape(c, spiky(480, 458, 62 * w, 15, 8, .76, 4), FLAG, 5); letters(c, '한 번 더!', 480, 462, 86 * w, i => ({ dy: calm ? 0 : -9 * abs(sin(t * 10 - i * .6)), rot: [-.05, 0, .05, 0, -.04, .08][i] }), 86); }
   }
 
   const SHOW = 1.3, END = 1.3;
+  // 이 화면의 글자는 정해져 있다. 싸움이 시작되기 전부터 하나씩 틈틈이 그려 두어 첫 장면이 멈칫하지 않게 한다
+  { let list = [], z = 0, ver = -1; const all = () => { const l = [], say = (s, top, f) => [...s].forEach((q, i) => q !== ' ' && l.push([q, top, EDGE], ...[f(i)].flat().map(col => [q, top, { col }]))), one = (s, top, col) => l.push([s, top, { col, lw: .2, sh: SH }]);
+      say(TITLE, 90, () => [GOLD, WHITE]); ['가위', '바위', '보'].forEach(s => { one(s, 52, GOLD); one(s, 52, WHITE); }); one('보!', 124, WHITE); ACTS.forEach(s => one(s, 104, GOLD)); one('탱!', 104, WHITE); say('이겼다!', 150, i => i % 2 ? WHITE : GOLD); say('졌다!', 144, i => ['#BFEFFF', '#8FDDF5', '#BFEFFF'][i]); say('비겼다!', 104, () => WHITE); say('한 번 더!', 86, () => GOLD); return l; };
+    const step = () => { if (!document.hidden) { if (list.length) { const [s, top, o] = list.shift(); TYPE.warm(s, top * z, o); } else { const cv = document.querySelector('.cl-screen canvas'), k = cv && cv.width > 400 ? min(cv.width / W, cv.height / H) : 0; if (k > z * 1.02 || (k && ver !== TYPE.ver)) { if (k > z * 1.02) TYPE.clear(); z = max(z, k); ver = TYPE.ver; list = all(); } } } setTimeout(list.length && window.requestIdleCallback ? () => requestIdleCallback(step, { timeout: 500 }) : step, list.length ? 40 : 1200); }; setTimeout(step, 1500); }
   function draw(c, t, a) {
     if (!a || !(t >= 0)) return; c.save(); if (a.phase === 'show') show(c, min(t, SHOW), a); else if (a.phase === 'end') { if (t <= END) end(c, t, a); } else pick(c, t, a); c.restore();
   }

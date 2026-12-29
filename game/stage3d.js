@@ -59,10 +59,19 @@ const STAGE3D = (() => {
     reset() { for (const a of [...(this.live || [])]) this.free(a); this.live = new Set(); this.units = {}; this.foes = new Map(); this.balls = []; this.p = []; this.shake = 0; this.bf = null; this.hero = null; this.heroId = null; this.heroShot = -9; this.heroCast = -9; }
     // 다음 전투의 풍경을 미리 지어 둔다. 화면 비율(k)이 바뀌면 다시 짓는다
     key(id) { TK.lite = document.documentElement.classList.contains('wide'); return [id, this.k, TK.lite].join(); }   // lite(폰): 그림자 그림은 작게, 두 장면에 한 번만 다시 만든다
-    ahead(id) { const key = this.key(id); if (this.id === id || this.next?.key === key) return; this.next?.w.dispose(); this.next = { key, w: WORLD3D.build(id, MAPS[id]) }; }
+    // 한 단계만 요청하면 중간에 멈추고, 출전할 때는 같은 작업의 남은 부분만 잇는다.
+    ahead(id, part = false) {
+      const key = this.key(id); if (this.id === id) return true;
+      if (this.next?.key !== key) { this.next?.w?.dispose(); this.next = { key, it: WORLD3D.steps?.(id, MAPS[id]) }; }
+      const n = this.next; if (n.w) return true;
+      if (!n.it) n.w = WORLD3D.build(id, MAPS[id]);
+      else do { const r = n.it.next(); if (r.done) { n.w = r.value; n.it = null; } } while (!part && !n.w);
+      return !!n.w;
+    }
+    // 이전 전장의 자원을 놓고 미리 지은 풍경이 있으면 그대로 쓴다.
     stage(id) {
       if (this.id === id) return; this.reset(); if (this.world) { this.scene.remove(this.world.group, this.lt); this.world.dispose?.(); this.lt.userData.sun.shadow.dispose(); }
-      this.id = id; const map = this.map = MAPS[id], key = this.key(id), w = this.world = this.next?.key === key ? this.next.w : WORLD3D.build(id, map); if (this.next?.w === w) this.next = null; this.sea = map.ch === 'sea'; this.scene.background = new THREE.Color(w.bg); this.lt = TK.lights(w.light); this.lt.children.forEach(l => l.layers.enable(1)); this.shot = null; if (TK.lite) this.lt.userData.sun.shadow.mapSize.set(1024, 1024); this.turn = 0; this.scene.add(w.group, this.lt);
+      this.ahead(id); this.id = id; const map = this.map = MAPS[id], w = this.world = this.next.w; this.next = null; this.sea = map.ch === 'sea'; this.scene.background = new THREE.Color(w.bg); this.lt = TK.lights(w.light); this.lt.children.forEach(l => l.layers.enable(1)); this.shot = null; if (TK.lite) this.lt.userData.sun.shadow.mapSize.set(1024, 1024); this.turn = 0; this.scene.add(w.group, this.lt);
       this.raft && this.scene.remove(this.raft); if (this.sea) { this.raft = raft(); this.raft.renderOrder = 2; this.raft.position.set(map.hero[0], 0, map.hero[1]); this.scene.add(this.raft); }
       this.paths = map.lanes.map(makePath); this.lanes = this.paths.map(p => { const L = []; for (let i = 0; i <= 140; i++) { const [x, z] = p.at(p.len * i / 140); L.push(px(x, w.laneY, z)); } const f = k => { const v = cl(k) * 140, i = min(139, floor(v)), u = v - i, a = L[i], b = L[i + 1]; return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]; }; return f; });
       this.spots = {}; for (const s of map.slots) this.spots[s.id] = px(s.x, w.top(s), s.z); this.hy = this.sea ? 0.42 : w.top({ k: 'hero' }); this.hp = px(map.hero[0], this.hy, map.hero[1]);
@@ -160,7 +169,13 @@ const STAGE3D = (() => {
     }
     ground(c, x, z, rx, y = this.world.laneY) { c.beginPath(); for (let i = 0; i <= 40; i++) { const a = i / 40 * TAU, p = px(x + cos(a) * rx, y, z + sin(a) * rx); i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); } c.closePath(); }
 
-    // 움직이지 않는 풍경(층 1)을 한 번 찍어 색과 깊이를 담아 둔다. 화면 크기나 보는 창이 바뀔 때만 다시 찍는다
+    // 첫 장을 그리기 전에 배경부터 찍는다. 그 사이 크기가 바뀌면 draw에서 다시 맞춘다.
+    scenery() {
+      const r = renderer(), { width: W, height: H } = this.cv;
+      if (r.domElement.width !== W || r.domElement.height !== H) r.setSize(W, H, false);
+      r.shadowMap.autoUpdate = false; this.world.update(this.T); this.bake(r, W, H, this.lens || cam); r.shadowMap.autoUpdate = true;
+    }
+    // 움직이지 않는 풍경(층 1)을 한 번 찍어 색과 깊이를 담아 둔다. 화면 크기나 보는 창이 바뀔 때만 다시 찍는다.
     bake(r, W, H, C) {
       const F = this.frame, key = F ? [W, H, F.x, F.y, F.w].join() : W + ',' + H; if (this.shot === key) return; this.shot = key; const { plate, shade, lt } = this, sun = lt.userData.sun, sh = sun.shadow, sm = r.shadowMap, U = plate.material.uniforms, a = lt.children[0], size = v => { if (!TK.lite) return; sh.map?.dispose(); sh.map = null; sh.mapSize.set(v, v); };
       if (!r.capabilities.isWebGL2) { C.layers.enableAll(); shade.visible = false; return; }

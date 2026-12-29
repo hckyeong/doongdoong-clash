@@ -1,6 +1,7 @@
 // 맞붙기 조작: 전투 지도와 이야기에서 들어오기, 병사 카드, 병사 모두와 우리 성 강화, 장수 부르기와 강화, 큰북, 추천 병사, 장수끼리 만났을 때의 가위바위보
 {
   const root = document.querySelector('#cl'), $ = s => root.querySelector(s), $D = s => document.querySelector(s), cv = $('.cl-cv'), W = 'concept/web/', { snap } = STAGE3D, C = CLASH.C, SK = CLASH.SK, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let loading = true;   // 무대가 준비될 때까지 지도와 이야기만 조작하고 전투 시계는 멈춘다.
   let cover = $('.cl-cover'), live = false, V = null, g, id = GROWTH.next?.() || 'sea1', bot, auto = true, seed = 1 + Math.floor(Math.random() * 1e5), raf = 0, last = 0, acc = 0, seen = false, cards = {}, shut = {}, slots = [], gens = {}, ended = 0, map = false, bonus = 0, scale = 1, pace = PACE(), sum = 0, cnt = 0, after = [], camp = false, warned = 0, rps = null, tip = null, queue = [], pick = false;
   const el = (tag, cls, html, parent) => { const e = document.createElement(tag); if (tag === 'button') e.type = 'button'; if (cls) e.className = cls; if (html) e.innerHTML = html; parent && parent.append(e); return e; };
   const cl = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, txt = (e, s) => { if (e.textContent !== s) e.textContent = s; }, urls = {}, url = (m, left = true) => urls[m + left] ||= snap(m, left).toDataURL(), size1 = m => [M3_UNITS, M3_HEROES, M3_FOES, M3_BOSSES].some(l => l.size[m]);
@@ -38,7 +39,8 @@
   $D('.cl-self').onclick = () => start(id, false); $D('.cl-auto').onclick = () => { if (g.over || camp || cover || pick) start(id, true); else { auto = true; ui(); } };
   $D('.wd-auto').onclick = () => { if (auto && !g.over) manual(); else $D('.cl-auto').click(); };   // 메뉴를 열지 않고 켜고 끈다
   // 첫 화면(표지). 싸움터, 도감, 단추 가운데 무엇이든 고르면 걷힌다
-  const uncover = () => { if (!cover) return; const c = cover; cover = null; c.classList.add('off'); setTimeout(() => c.remove(), 360); root.classList.remove('cl-covered'); $('.cl-bar').inert = false; run(seen && !document.hidden); };
+  // 표지를 걷어도 무대를 짓는 중에는 병사 단추를 잠가 둔다.
+  const uncover = () => { if (!cover) return; const c = cover; cover = null; c.classList.add('off'); setTimeout(() => c.remove(), 360); root.classList.remove('cl-covered'); $('.cl-bar').inert = loading; run(seen && !document.hidden); };
   $('.cl-bar').inert = true; for (const b of cover.querySelectorAll('[data-go]')) b.onclick = () => { say('drum'); toMap(); };
   // 소리는 켜짐이 기본. 브라우저가 첫 누르기 전에는 소리를 막으므로, 어디든 처음 누를 때 켠다. 끄기를 고르면 다시 켜지 않는다
   let want = true; const label = () => { const s = SOUND.on ? '소리 끄기' : '소리 켜기', b = $D('.wd-snd'); $D('.cl-snd').textContent = s; b.setAttribute('aria-label', s); b.title = s; b.classList.toggle('off', !SOUND.on); }, bgm = () => SOUND.loop(!seen || hold > 1 ? null : cover || camp || map || pick || g?.over ? 'map' : id.startsWith('sea') ? 'sea' : 'land');   // 첫 화면, 지도, 이야기, 도감에서는 느긋한 곡, 싸움터에서는 바다와 육지의 곡
@@ -46,7 +48,8 @@
   $D('.cl-snd').onclick = $D('.wd-snd').onclick = () => { want = SOUND.set(!SOUND.on); label(); if (want) say('drum'); };
   for (const t of ['pointerup', 'keydown', 'click']) addEventListener(t, wake, t !== 'click');
   // 단축키: 병사는 1번부터, 장수는 그다음 번호, 강화는 Q와 W, 후퇴는 R, 북은 스페이스 바. 카드를 누른 뒤에도 스페이스 바는 늘 북을 친다
-  const free = e => !(hold || camp || cover || pick || g.over || root.inert || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input,select,textarea,[role=dialog],.wd-menu'));
+  // 전투가 준비된 뒤에만 단축키를 받는다.
+  const free = e => !(loading || hold || camp || cover || pick || g.over || root.inert || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input,select,textarea,[role=dialog],.wd-menu'));
   addEventListener('keyup', e => { if (e.code === 'Space' && free(e)) e.preventDefault(); });
   addEventListener('keydown', e => { if (!free(e)) return; if (e.code === 'Space') e.preventDefault(); if (e.repeat) return; const n = +e.code.replace(/^(Digit|Numpad)/, ''); if (rps) { if (rps.phase === 'pick' && !auto && n > 0 && n < 4) throwHand(n - 1); return; }
     const c = (cards[slots[n - 1]] || Object.values(gens)[n - 1 - slots.length])?.b || shut[slots[n - 1]] || { KeyQ: $('.cl-troop'), KeyW: $('.cl-fort'), KeyR: gong, Space: $('.cl-drum') }[e.code]; if (c) c.click(); });
@@ -73,39 +76,87 @@
   function toMap() { uncover(); leave(); $('.cl-end').hidden = true; auto = false; map = pick = true; rps = null; pads().hidden = true; if (V) V.event = null; build(); ui(); say('open'); bgm(); SOUND.mood(0); MARCH.open($('.cl-team'), { go: story, camp: () => toCamp() }); }
   function story(s) { map = pick = true; ahead(s); MARCH.brief($('.cl-team'), s, { go: b => { bonus = b || 0; start(s, false); }, back: toMap }); }
   // again: 장수를 다시 고르지 않고 바로 싸운다. 자동사냥은 골라 둔 장수로 싸운다
-  function start(s, a, again) {
+  function start(s, a, again, sync = false) {
     if (s !== id) $('.cl-team').textContent = ''; id = s; auto = a; map = false; leave(); g = new CLASH.Fight(id, seed++, { ...GROWTH.own, team: GROWTH.team(id), hero: GROWTH.HERO.team(id, GROWTH.team(id), a) }); pick = false; $('.cl-team').hidden = true; g.hand = true; g.food += bonus; if (again) bonus = 0; bot = CLASH.late('think'); ended = 0; after = []; warned = 0; rps = tip = null; pads().hidden = $('.cl-end').hidden = true; build(); bgm(); SOUND.mood(seen ? 1 : 0); size();
-    if (V) { V.stage(id); V.reset(); V.fall = V.event = null; warm(); } if (live && !a && !again) { pick = true; REWARD.pick($('.cl-team'), id, () => start(id, false, true), toMap); } else if (live && !a && C.stages[id].tip) V.shout = { s: C.stages[id].tip, b: 0.2, col: '#fff', d: 3.4, tip: true }; ui(); last = 0; if (live) uncover();
+    if (V) prepare(sync || (!loading && V.id === id));
+    if (live && !a && !again) { pick = true; REWARD.pick($('.cl-team'), id, () => start(id, false, true), toMap); } else if (live && !a && V && !loading) hint(); ui(); last = 0; if (live) uncover();
   }
-  // 처음 나올 때 끊기지 않게 1단계 모형은 먼저, 강화된 모형은 싸우는 동안 틈틈이 만들어 둔다
+  // 장수의 큰 전신 그림을 한 번 찍어 재사용한다.
   const face = (h, lv) => snap(CLASHVIEW.model({ hero: C.heroes[h], id: h, lv, d: C.heroes[h] }), true, {}, '큰', 960);
   const cast = (id, team, gens, own = {}) => { const S = C.stages[id], sea = id.startsWith('sea'), foes = [...new Set([...gens, ...S.waves.map(w => w[1]), ...S.loop[2].flat().map(w => w[0])])], at = lv => [...S.cards.map(u => CLASHVIEW.model({ id: u, lv, d: C.units[u] })), ...team.map(h => CLASHVIEW.model({ hero: 1, id: h, lv: own[h] || lv, d: C.heroes[h] }) + (sea ? '_sea' : '')), ...foes.flatMap(f => (C.foes[f].fig || [0]).map((_, i) => CLASHVIEW.model({ id: f, lv: own[f] || lv, d: C.foes[f] }, i))), CLASHVIEW.model(sea ? { id: 'panok', lv: 1, turtle: 1, tlv: lv, d: C.units.panok } : { id: 'fence', lv, d: C.fence })];
     return { S, foes, at, more: [2, 3].flatMap(lv => [...new Set([...at(lv), (sea ? 'skeep' : 'keep') + lv, (sea ? 'fort' : 'camp') + lv])].filter(size1)) }; };
+  // 같은 모형이 대기 중이면 다시 만들지 않는다.
   const stock = m => () => { if (!V.pool[m]?.length) V.free(V.actor(m)); };
-  function warm() {
+  // 전투 시작 때만 안내를 띄운다.
+  function hint() { if (C.stages[id].tip) V.shout = { s: C.stages[id].tip, b: 0.2, col: '#fff', d: 3.4, tip: true }; }
+  // 첫 그리기와 카드 촬영 사이에 다음 작업을 넘길 수 있게 한다.
+  function* warm(cold) {
     const gens = g.gens.map(q => q.id), { S, foes, at, more } = cast(id, g.team, gens, Object.fromEntries([...g.team.map(h => [h, g.form(h)]), ...gens.map(h => [h, g.genLv])]));
-    const put = l => { const A = [...new Set(l)].map(i => V.actor(i)); A.forEach(a => a.o.position.set(0, 0, 1)); for (const m of ['base', 'flash']) { A.forEach(a => TK.setMat(a.o, m)); V.draw(g); } A.forEach(a => V.free(a)); }; put(at(1)); g.team.forEach(h => face(h, g.form(h))); gens.forEach(h => snap(bossPic({ id: h, lv: g.genLv }), false, {}, '큰', 960)); for (const f of foes) snap(f, false);
+    const first = [...new Set(at(1))];
+    if (cold) {
+      yield; for (const m of first) { stock(m)(); yield; }
+      V.scenery(); yield true;
+    }
+    const A = first.map(i => V.actor(i)); A.forEach(a => a.o.position.set(0, 0, 1)); for (const m of ['base', 'flash']) { A.forEach(a => TK.setMat(a.o, m)); V.draw(g); } A.forEach(a => V.free(a));
+    if (cold) yield true;
+    for (const h of g.team) { face(h, g.form(h)); yield; }
+    for (const h of gens) { snap(bossPic({ id: h, lv: g.genLv }), false, {}, '큰', 960); yield; }
+    for (const f of foes) { snap(f, false); yield; }
+    if (cold) {
+      for (const u of slots) { unitPic(u, g.own.army); yield; }
+      keepPic(Math.min(3, g.own.fort + 1)); yield; unitPic(S.cards[1], Math.min(3, g.own.army + 1));
+    }
     queue = [...V.rehearse(id, g.own, g.team), ...more.flatMap(m => [stock(m), () => snap(m, S.cards.some(u => m.startsWith(u)) || g.team.some(h => m.startsWith(h)))])]; prep();
+  }
+  // 앞서 보낸 그리기가 끝났는지 기다리는 동안에도 입력과 화면 갱신을 받는다.
+  async function painted() {
+    const gl = STAGE3D.renderer().getContext(), fence = gl.fenceSync?.(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    if (!fence) return pause();
+    try { gl.flush(); do { await new Promise(r => setTimeout(r, 4)); } while (gl.clientWaitSync(fence, 0, 0) === gl.TIMEOUT_EXPIRED); }
+    finally { gl.deleteSync(fence); }
+  }
+  // 다음 브라우저 작업으로 넘긴다. 사파리 구버전에서도 같은 순서로 진행한다.
+  const pause = () => window.scheduler?.yield ? scheduler.yield() : new Promise(r => setTimeout(r, 0));
+  // 준비 도중 전투가 바뀌면 새 전투가 이어받는다. 지도와 도감은 닫지 않는다.
+  async function prepare(sync) {
+    const round = g, cold = loading || V.id !== id; let t = performance.now();
+    clearTimeout(timer); queue = [];
+    if (!sync) {
+      loading = true; run(false); root.classList.add('cl-wait'); $('.cl-bar').inert = true;
+      await pause(); if (g !== round) return; t = performance.now();
+      while (!V.ahead(id, true)) if (performance.now() - t >= 12) { await pause(); if (g !== round) return; t = performance.now(); }
+    }
+    V.stage(id); V.reset(); V.fall = V.event = null;
+    for (const wait of warm(cold)) {
+      if (sync || (!wait && performance.now() - t < 12)) continue;
+      if (wait) await painted(); else await pause();
+      if (g !== round) return; t = performance.now();
+    }
+    const stopped = loading; loading = false; root.classList.remove('cl-wait');
+    if (!sync) { if (!auto && !pick && !camp && !cover) hint(); ui(); last = 0; }
+    if (stopped) run(seen && !document.hidden);
   }
   // 싸우지 않는 동안(첫 화면, 전투 지도, 이야기, 장수 고르기)에 남은 준비를 몰아서 한다. 싸움이 시작되면 idle이 한가한 장면에서만 하나씩 이어서 한다
   let timer = 0; const prep = () => { clearTimeout(timer); timer = setTimeout(function work() { if (!queue.length || !V || document.hidden || camp || (raf && !pick)) return; const t = performance.now(); do queue.shift()(); while (queue.length && performance.now() - t < 8); timer = setTimeout(work, 20); }, 80); };
   let since = 0; const idle = dt => { since++; if (queue.length && raf && !pick && !g.over && since > (dt < 0.019 ? 8 : 40)) { since = 0; queue.shift()(); } };
   // 고른 전투의 풍경과 모형을, 이야기를 읽는 동안 미리 만든다
-  const ahead = s => { if (!V || s === id) return; const team = GROWTH.team(s), form = GROWTH.HERO.form, { foes, at, more } = cast(s, team, [], Object.fromEntries(team.map(h => [h, form(h)]))); queue = [() => V.ahead(s), ...at(1).map(stock), ...team.map(h => () => face(h, form(h))), ...foes.map(f => () => snap(f, false)), ...more.map(stock)]; prep(); };
+  const ahead = s => { if (!V || loading || s === id) return; const team = GROWTH.team(s), form = GROWTH.HERO.form, { foes, at, more } = cast(s, team, [], Object.fromEntries(team.map(h => [h, form(h)]))); const land = () => { if (!V.ahead(s, true)) queue.unshift(land); }; queue = [land, ...at(1).map(stock), ...team.map(h => () => face(h, form(h))), ...foes.map(f => () => snap(f, false)), ...more.map(stock)]; prep(); };
 
   // ---------- 추천 병사: 까닭이 바뀌어도 너무 자주 깜빡이지 않게 잠깐 붙잡아 둔다
   const WHY = { grapple: '갈고리 배를 그물로 묶어요', bamboat: '대나무 방패를 태워요', kiba: '기마 무사를 막아요', kikko: '귀갑차를 부숴요', kobaya: '작은 배가 몰려와요', seki: '싸움배가 다가와요', atake: '큰 배를 꿰뚫어요', teppo: '조총 배가 모여 있어요', horoku: '불단지 배를 먼저 맞혀요', spear: '창병이 몰려와요', runner: '칼잡이가 달려와요', jochong: '조총병이 모여 있어요', ozutsu: '대통병을 먼저 맞혀요', armor: '갑옷 무사를 꿰뚫어요', wall: '앞을 막을 병사가 모자라요', boss: '장수의 스킬을 막아요', far: '뒤에서 쏠 병사가 모자라요', hurt: '다친 배가 많아요' };
   function advice() { const a = CLASH.advise(g), t = V ? V.T : 0; if (!tip || t < tip.t) tip = { ...a, t, s: t }; else if (a.id === tip.id) tip.why = t - tip.t > 1 ? a.why : tip.why; else if (t - tip.t > 1.4 || g.cool[tip.id] > 0) { const loud = t - tip.s > 5; if (loud) say('advice'); tip = { ...a, t, s: loud ? t : tip.s }; } return tip; }
 
+  // 준비 중에도 글자와 비용은 갱신하고 카드 그림은 촬영 뒤에 붙인다.
   function ui() {
-    if (!g || camp) return; mark(root, { 'cl-duel': rps, 'cl-scene': !rps && V?.event }); $('.cl-bar').inert = !!(cover || rps); const cap = g.cap; if (pips.length !== cap) { $('.cl-pips').textContent = ''; pips.length = 0; for (let i = 0; i < cap; i++) pips.push(el('i', '', '', $('.cl-pips'))); } pips.forEach((p, i) => p.style.setProperty('--f', cl(g.food - i))); put($('.cl-num'), `${Math.floor(g.food)}<small> / ${cap}</small>`); put($('.cl-men b'), `${g.army}<small> / ${C.crowd}</small>`); $('.cl-men').classList.toggle('full', g.full);
+    if (!g || camp) return; mark(root, { 'cl-duel': rps, 'cl-scene': !rps && V?.event }); $('.cl-bar').inert = !!(loading || cover || rps); const cap = g.cap; if (pips.length !== cap) { $('.cl-pips').textContent = ''; pips.length = 0; for (let i = 0; i < cap; i++) pips.push(el('i', '', '', $('.cl-pips'))); } pips.forEach((p, i) => p.style.setProperty('--f', cl(g.food - i))); put($('.cl-num'), `${Math.floor(g.food)}<small> / ${cap}</small>`); put($('.cl-men b'), `${g.army}<small> / ${C.crowd}</small>`); $('.cl-men').classList.toggle('full', g.full);
     const best = g.over ? null : advice(), upBtn = (b, cost, lv) => { txt(b.querySelector('.cl-cost'), `${cost || ''}`); txt(b.querySelector('.cl-next b'), `${lv}`); band(b, !cost ? '최고 단계' : cost > g.food ? lack(cost) : ''); mark(b, { can: cost && cost <= g.food, short: cost > g.food, max: !cost }); };
-    if (V || STAGE3D.dead) for (const u in shut) { shut[u].querySelector('img').src = unitPic(u, 1); delete shut[u]; }
-    for (const u in cards) { const d = C.units[u], c = cards[u], b = c.b, lv = g.own.army, t = Math.max(0, g.cool[u] || 0), w = t / d.cool, less = !t && g.food < d.cost; if (c.lv !== lv) { if (V || STAGE3D.dead) b.querySelector('img').src = unitPic(u, lv); c.lv = V || STAGE3D.dead ? lv : 0; } b.style.setProperty('--w', w.toFixed(3)); mark(b, { wait: t, short: less || g.full, best: best && !g.full && u === best.id }); band(b, t ? soon(t) : g.full ? '꽉 찼어요' : less ? lack(d.cost) : ''); }
+    const art = !loading && (V || STAGE3D.dead);
+    if (art) for (const u in shut) { shut[u].querySelector('img').src = unitPic(u, 1); delete shut[u]; }
+    for (const u in cards) { const d = C.units[u], c = cards[u], b = c.b, lv = g.own.army, t = Math.max(0, g.cool[u] || 0), w = t / d.cool, less = !t && g.food < d.cost; if (c.lv !== lv) { if (art) b.querySelector('img').src = unitPic(u, lv); c.lv = art ? lv : 0; } b.style.setProperty('--w', w.toFixed(3)); mark(b, { wait: t, short: less || g.full, best: best && !g.full && u === best.id }); band(b, t ? soon(t) : g.full ? '꽉 찼어요' : less ? lack(d.cost) : ''); }
     for (const h in gens) { const s = g.hs[h], { b } = gens[h], u = s.u, d = C.heroes[h], t = u ? 0 : Math.max(0, s.cool || 0), less = !u && !t && g.food < d.cost; mark(b, { here: u, wait: t, short: less, hot: g.canHero(h) }); band(b, u ? '' : t ? soon(t) : less ? lack(d.cost) : '부르기'); b.style.setProperty('--hp', u ? cl(u.hp / u.max).toFixed(3) : 0);
       b.querySelectorAll('.cl-pw>i').forEach((e, i) => { const shut = !g.heroLv(h)[i + 1], k = u && !shut ? cl(1 - u.sk[i] / u.hero.sk[i].cool) : 0; e.style.setProperty('--k', k.toFixed(3)); mark(e, { full: k >= 1, shut }); }); }
     // 병사 모두와 우리 성: 단추에는 다음 단계의 모습과 값이 보인다
-    const fb = $('.cl-fort'), f = g.own.fort, tb = $('.cl-troop'), a = g.own.army; if (fortLv !== f && V) { fortLv = f; fb.querySelector('img').src = keepPic(Math.min(3, f + 1)); } if (troopLv !== a && V) { troopLv = a; tb.querySelector('img').src = unitPic(C.stages[id].cards[1], Math.min(3, a + 1)); } upBtn(fb, g.fortCost, f + 1); upBtn(tb, g.armyCost, a + 1);
+    const fb = $('.cl-fort'), f = g.own.fort, tb = $('.cl-troop'), a = g.own.army; if (fortLv !== f && V && !loading) { fortLv = f; fb.querySelector('img').src = keepPic(Math.min(3, f + 1)); } if (troopLv !== a && V && !loading) { troopLv = a; tb.querySelector('img').src = unitPic(C.stages[id].cards[1], Math.min(3, a + 1)); } upBtn(fb, g.fortCost, f + 1); upBtn(tb, g.armyCost, a + 1);
     const dr = $('.cl-drum'); dr.style.setProperty('--k', g.gun); dr.classList.toggle('full', g.gun >= 1); txt(dr.querySelector('span'), g.gun >= 1 ? '둥둥 쾅!' : '북'); { const on = g.fall > 0; gong.style.setProperty('--k', on ? cl(g.fall / C.fall.time).toFixed(3) : cl(1 - g.fallCd / C.fall.cool).toFixed(3)); gong.classList.toggle('full', g.canFall); gong.classList.toggle('on', on); txt(gong.querySelector('span'), on ? '전진!' : '후퇴'); } $D('.cl-auto').classList.toggle('on', auto); $D('.cl-self').classList.toggle('on', !auto); $D('.wd-auto').setAttribute('aria-pressed', auto);
     const b = g.boss, near = b && !(b.pre > 0) && !(b.fail > 0) && b.sk < 5, wide = near && !!C.boss2[b.skill] && !C.boss2[b.skill].stop, name = best && (SHORT[best.id] || C.units[best.id].name);
     const many = best?.why === 'boss' ? ['', ' 두 번', ' 세 번'][Math.max(1, ...g.bosses.filter(q => q.d.need[0] === best.id).map(q => q.d.need[1])) - 1] || '' : '';
@@ -158,11 +209,22 @@
     const p = getComputedStyle($('.cl-bar')), [sl, sr, sb] = ['paddingLeft', 'paddingRight', 'paddingBottom'].map(k => parseFloat(p[k]) || 0), z = phone ? 1 : cl(Math.min(w / 900, h / 562.5), 1, 2.3), n = 2 + slots.length + g.team.length; root.style.setProperty('--z', z + 'px'); root.classList.toggle('cl-side', full && ((w - sl - sr) / z - 132 - 4 * n) / n < 47);
     if (!V) return; V.soft = scale < (phone ? 0.45 : 0.65); const s = phone ? 1 : Math.min(w / 720, h / 450); full ? V.fit(w, h, { l: sl, r: w - sr - 78 * s, b: h - sb - 104 * s, t: h * 0.125 + 28 * s }) : V.fit();
   }
-  function loop(now) { raf = requestAnimationFrame(loop); if (GACHA.on) { last = 0; return; } const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now; sum += dt; if (++cnt === 50) { if (!queue.length) { const s = pace(sum / cnt, document.documentElement.classList.contains('desk') ? 0.55 : 0.37); if (s !== scale) { scale = s; size(); } } sum = cnt = 0; } acc = Math.min(0.1, acc + dt); while (acc >= 1 / 60) { acc -= 1 / 60; V.T += 1 / 60; step(1 / 60); } V.draw(g); ui(); idle(dt); }
+  // 자동 전투가 끝나 다음 전장을 짓기 시작하면 현재 장면 그리기도 끝낸다.
+  function loop(now) { raf = requestAnimationFrame(loop); if (GACHA.on) { last = 0; return; } const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now; sum += dt; if (++cnt === 50) { if (!queue.length) { const s = pace(sum / cnt, document.documentElement.classList.contains('desk') ? 0.55 : 0.37); if (s !== scale) { scale = s; size(); } } sum = cnt = 0; } acc = Math.min(0.1, acc + dt); while (acc >= 1 / 60) { acc -= 1 / 60; V.T += 1 / 60; step(1 / 60); if (loading) return; } V.draw(g); ui(); idle(dt); }
   let hold = 0; // 폰 가로 화면(wide.js)이 멈춘다. 1은 메뉴, 2는 게임에서 나감
-  const run = v => { v = v && !camp && !hold && !cover; if (v && !raf) { last = 0; raf = requestAnimationFrame(loop); } else if (!v && raf) { cancelAnimationFrame(raf); raf = 0; } };
+  // 전장을 바꾸는 중에는 이전 장면의 반복 그리기를 멈춘다.
+  const run = v => { v = v && !loading && !camp && !hold && !cover; if (v && !raf) { last = 0; raf = requestAnimationFrame(loop); } else if (!v && raf) { cancelAnimationFrame(raf); raf = 0; } };
   addEventListener('resize', size); document.addEventListener('visibilitychange', () => { run(seen && !document.hidden); if (document.hidden) SOUND.set(false); else wake(); });
   { const s = [...Object.values(C.heroes), ...Object.values(C.foes), ...Object.values(C.boss2), ...Object.values(CFG.bossSkill)].map(d => d.name + (d.say || '') + [...(d.sk || []), ...(d.duel ? [d.duel] : [])].map(k => k.name).join('')).join('') + '등장해방이기면' + '적 진영우리 성공격지켜 냈다모두단계쾅!물리쳤다!성 앞으로 후퇴다시 나아가자가위바위보에서 이겼다!졌다!밀어냈다!비겼다연속기장수부터 물리쳐요일본?!잠깐 쉬어요과와콕앗휙얍펑쿵둥뚝딱안내면 진다총공격! 진영을 부숴라성문을 열고 되받아쳐라0123456789×,+'; document.fonts?.load('40px Jua', s).catch(() => { }); }
-  start(id, !calm); live = true; if (STAGE3D.dead) { root.classList.add('cl-none'); } else setTimeout(() => { V = new CLASHVIEW.View(cv); size(); HANDS.forEach((_, i) => { const c = pads().querySelectorAll('canvas')[i], q = c.getContext('2d'); FXR.hand(q, i, c.width / 2, c.height / 2, c.height * 0.94, { sleeve: '#2468dd', cuff: '#ffffff' }); }); live = false; start(id, auto); live = true; root.classList.remove('cl-wait'); SOUND.hire(); new IntersectionObserver(([e]) => { seen = e.isIntersecting; run(seen); bgm(); if (!seen) SOUND.mood(0); }, { threshold: 0.1 }).observe($('.cl-screen')); }, 30);
-  window.__clash = { get g() { return g; }, get V() { return V; }, get rps() { return rps; }, get pick() { return pick; }, toMap, story, finish, step, start, run, hold: v => { const b = hold; hold = v; run(seen && !document.hidden); if (v > 1 || b > 1) { bgm(); SOUND.mood(v || !seen ? 0 : 1); } }, toCamp, throwHand, duel, get left() { return queue.length; }, warmAll: () => { while (queue.length) queue.shift()(); }, set auto(v) { auto = v; }, draw: () => { V.draw(g); ui(); } };
+  // 표지 단추는 먼저 연결하고, 무대와 손 그림은 다음 작업에서 준비한다.
+  async function boot() {
+    if (STAGE3D.dead) { loading = false; root.classList.add('cl-none'); ui(); return; }
+    await pause(); V = new CLASHVIEW.View(cv); size();
+    HANDS.forEach((_, i) => { const c = pads().querySelectorAll('canvas')[i], q = c.getContext('2d'); FXR.hand(q, i, c.width / 2, c.height / 2, c.height * 0.94, { sleeve: '#2468dd', cuff: '#ffffff' }); });
+    new IntersectionObserver(([e]) => { seen = e.isIntersecting; run(seen); bgm(); if (!seen) SOUND.mood(0); }, { threshold: 0.1 }).observe($('.cl-screen'));
+    prepare(false); SOUND.hire();
+  }
+  start(id, !calm); live = true; setTimeout(boot, 0);
+  // 외부에서 직접 시작할 때는 이전처럼 무대까지 준비해서 돌려준다.
+  window.__clash = { get g() { return g; }, get V() { return loading ? null : V; }, get rps() { return rps; }, get pick() { return pick; }, toMap, story, finish, step, start: (s, a, again) => start(s, a, again, true), run, hold: v => { const b = hold; hold = v; run(seen && !document.hidden); if (v > 1 || b > 1) { bgm(); SOUND.mood(v || !seen ? 0 : 1); } }, toCamp, throwHand, duel, get left() { return queue.length; }, warmAll: () => { while (queue.length) queue.shift()(); }, set auto(v) { auto = v; }, draw: () => { V.draw(g); ui(); } };
 }

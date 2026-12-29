@@ -27,7 +27,7 @@ const FXC = (() => {
   const puff = (c, L, a = WHITE, b = CSHADE, w = 3) => { if (!L.length) return; dots(c, L, b, w); dots(c, L, a, 0, -.08, -.17, .82); };   // 툰 연기 한 덩어리
   const CHIP = [[-1, -.5], [.2, -1], [1, .1], [-.1, .9]], NEEDLE = [[1, 0], [0, .24], [-1, 0], [0, -.24]];
   const toss = (x, y, rx, ry, up, u, a) => [x + cos(a) * rx * u, y + sin(a) * ry * u - up * 4 * u * (1 - u)];
-  const word = (c, s, x, y, size, col, rot = 0, lw = .2, al = 'center') => { if (size < 4) return; c.save(); c.translate(x, y); if (rot) c.rotate(rot); c.font = `${size}px Jua,"Malgun Gothic",sans-serif`; c.textAlign = al; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = size * lw; c.strokeStyle = INK; c.strokeText(s, 0, 0); c.fillStyle = col; c.fillText(s, 0, 0); c.restore(); };
+  const word = (c, s, x, y, size, col, rot = 0, lw = .2, al = 'center') => { if (size < 4) return; c.save(); c.translate(x, y); if (rot) c.rotate(rot); TYPE.put(c, s, size, { col, lw, al }); c.restore(); };
   // 불꽃 혀와 불똥(세 겹)
   const FL = [[1, RED], [.72, FIRE], [.4, LEMON]];
   const tongue = (c, x, y, w, h, l) => { c.moveTo(x - w * .5, y); c.quadraticCurveTo(x - w * .72, y - h * .42, x + l, y - h); c.quadraticCurveTo(x + w * .2 + l * .2, y - h * .62, x + w * .5, y); c.quadraticCurveTo(x, y + w * .34, x - w * .5, y); };

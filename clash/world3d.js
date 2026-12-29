@@ -141,7 +141,8 @@ const WORLD3D = (() => {
     hall(5.4, 2.6, 1.15, 1.2); o.push(TK.at(roof(3.7, 2.3, 2.6, 1.15, 0.42), 0, 2.5, 0)); hall(3.7, 1.6, 0.85, 3.15); o.push(TK.at(roof(2.7, 1.75, 1.6, 1.25, 0.45), 0, 4.12, 0)); return grp(o); }, 0.07);
 
   // ---------- 물 ----------
-  const waterMat = o => { const mat = new THREE.ShaderMaterial({ lights: true, extensions: { derivatives: true }, defines: { ...(o.whirl ? { NW: o.whirl.length } : {}), NS: o.segs.length, NL: Math.max(1, o.lamps.length) },
+  // 이 전장에 없는 햇살과 달빛, 뱃길은 물 셰이더를 만들 때부터 뺀다.
+  const waterMat = o => { const mat = new THREE.ShaderMaterial({ lights: true, extensions: { derivatives: true }, defines: { ...(o.sun ? { SUN_GLINT: 1 } : {}), ...(o.moon ? { MOON_GLINT: 1 } : {}), ...(o.river ? { RIVER: 1 } : {}), ...(o.whirl ? { NW: o.whirl.length } : {}), NS: o.segs.length, NL: Math.max(1, o.lamps.length) },
     uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.lights, { ...(o.whirl ? { whirl: { value: o.whirl.map(w => new THREE.Vector3(...w)) } } : {}), t: { value: 0 }, field: { value: null }, fx0: { value: o.field.x0 }, seg: { value: o.segs.map(s => new THREE.Vector4(...s)) }, off: { value: o.off }, C: { value: o.pal.map(c => new THREE.Color(c)) }, HW: { value: o.hw }, fast: { value: new THREE.Vector4(...(o.fast || [0, -9, -8, 0])) }, sunG: { value: new THREE.Vector4(...(o.sun || [0, 0, 1, 0])) }, moon: { value: new THREE.Vector4(...(o.moon || [0, 0, 0, 0])) }, lamp: { value: (o.lamps.length ? o.lamps : [[99, 99, 1]]).map(l => new THREE.Vector3(...l)) } }]),
     vertexShader: `#include <common>
       #include <shadowmap_pars_vertex>
@@ -174,16 +175,21 @@ const WORLD3D = (() => {
         float a=N(vec2(p.x*.38+t*.10,p.y*1.15-t*.06))*.62+N(vec2(p.x*.95-t*.16,p.y*2.7+t*.09))*.38;
         vec3 c=mix(C[1],C[0],in_(a-.40)); c=mix(C[2],c,in_(a-.63));
         float wild=in_(HW+.42-ld)*in_(.45-sd)*in_(.55-rd);
+        #ifdef SUN_GLINT
         // 아침 햇살: 해 쪽으로 갈수록 두 단으로 따뜻해진다
         if(sunG.w>0.){ float g=1.-length((p-sunG.xy)*vec2(1.,1.25))/sunG.z+(a-.5)*.45; vec3 mint=vec3(.52,.90,.78); c=mix(c,mint,.34*in_(.14-g)); c=mix(c,mix(mint,C[9],.45),.5*in_(.40-g)); c=mix(c,C[8],.62*in_(.66-g)); c=mix(c,C[9],.8*in_(.92-g)); vec2 q=p*vec2(.8,2.6)+vec2(t*.15,0.); vec2 id=floor(q); vec2 f=fract(q)-.5; float h=H(id+3.); float tw=sin(t*2.+h*50.); if(h<clamp(g*.75,0.,.5)&&tw>0.) c=mix(c,C[9],in_(abs(f.y+.25*sin(f.x*6.+h*9.))-.2*tw*(1.-2.*abs(f.x)))); }
+        #endif
         vec2 k=crest(p+vec2(t*.12,0.),vec2(3.9,2.3),1.,.62)+crest(p+vec2(t*.07+1.7,.9),vec2(2.7,1.7),5.,.34); c=mix(c,C[2],min(1.,k.y)*wild*.85); c=mix(c,C[3],min(1.,k.x)*wild);
         #ifdef NW   // 센 물살: 가로로 길게 흐르는 줄무늬와 도는 소용돌이
         { float b=(p.y+.5*sin(p.x*.3+t*.35)+.14*sin(p.x*1.1-t*.9))/.92,rw=floor(b),h=H(vec2(rw,21.)),u=fract((p.x-t*(1.5+h*1.3))/(6.5+h*4.)+h*7.),v=abs(fract(b)-.5),k3=sin(min(1.,u/.62)*3.1416)*step(u,.62); c=mix(c,C[2],in_(v-.2*k3)*step(.01,k3)*wild*.8); c=mix(c,C[3],in_(v-.045*k3)*step(.3,k3)*step(.45,h)*wild*.85); }
         for(int i=0;i<NW;i++){ vec2 q=(p-whirl[i].xy)*vec2(1.,1.3); float l=length(q)/whirl[i].z,a=atan(q.y,q.x)/6.2832,s=abs(fract(a*3.-log(l+.06)*1.15+t*.45)-.5),e=in_(l-1.); c=mix(c,C[5],e*.55); c=mix(c,C[1],in_(l-.66)); c=mix(c,C[0],in_(l-.34)); c=mix(c,C[7],in_(s-.13*(1.05-l*.75))*e*step(.13,l)*.92); c=mix(c,C[0]*.6,in_(l-.13)); }
         #endif
+        #ifdef MOON_GLINT
         // 달빛: 위에서 아래로 흔들리는 금빛 조각들
         if(moon.w>0.){ float zz=p.y+.10*sin(p.x*2.1+t*.8),r=floor(zz/.34),f=abs(fract(zz/.34)-.5),h=H(vec2(r,3.)),w=moon.z*(.22+.9*h*h)*(.72+.28*sin(t*(1.1+h)+h*30.))*(1.-.35*smoothstep(-8.,8.,p.y)),x=abs(p.x-moon.x-(H(vec2(r,8.))-.5)*2.4); float g=in_(f-.42*(1.-x/w))*step(x,w); float br=step(.2,N(vec2(p.x*2.2+t*.5,r*1.7))); c=mix(c,C[8],g*br*step(h,.88)*wild); c=mix(c,C[9],in_(f-.3*(1.-x/(w*.5)))*step(x,w*.5)*wild*br);
           vec2 mo=p-vec2(moon.x,moon.y); mo.x+=.16*sin(p.y*7.+t*1.5); float md=length(mo*vec2(1.,1.12)); c=mix(c,mix(c,C[8],.35),in_(md-2.1)); c=mix(c,C[8],in_(md-1.6)); c=mix(c,C[9],in_(md-1.35)); }
+        #endif
+        #ifndef RIVER   // 강에서는 뱃길까지의 거리(ld)가 항상 3이라 이 부분을 그리지 않는다.
         // 뱃길: 밝은 물, 오른쪽으로 흐르는 물줄기, 흰 거품 테두리
         float wob=(N(p*1.9+vec2(-t*.7,t*.2))-.5)*.2, d=ld+wob;
         if(ld<HW+.75){ float bs=0.,bv=0.,bd=99.; int bi=0; for(int i=0;i<NS;i++){ vec2 A=seg[i].xy,B=seg[i].zw-A; float L=length(B); vec2 n=B/L,q=p-A; float s=clamp(dot(q,n),0.,L); float e=length(q-n*s); if(e<bd){ bd=e; bs=off[i]+s; bv=q.x*n.y-q.y*n.x>0.?e:-e; bi=i; } }
@@ -191,13 +197,14 @@ const WORLD3D = (() => {
           float rw=floor(bv/.42),h=H(vec2(rw,5.)),u=fract((bs-t*(1.+h*.5))/(3.2+h*1.5)+h*7.); lc=mix(lc,C[7],in_(abs(fract(bv/.42)-.5+.2*sin(bs*1.7))-.2*(1.-abs(u*3.4-1.)))*step(u,.588)*.75);
           float fm=in_(fast.y-bs+1.1*abs(fract(bv/.7+.3)-.5))*in_(bs-fast.z-1.1*abs(fract(bv/.7+.3)-.5))*step(0.,fast.w); if(fm>0.){ lc=mix(lc,C[6],.6*fm); float b2=bv+.10*sin(bs*1.3-t*5.),r2=floor(b2/.3),h3=H(vec2(r2,11.)),u2=fract((bs-t*(5.2+h3*2.))/(1.7+h3)+h3*5.); lc=mix(lc,C[7],in_(abs(fract(b2/.3)-.5)-.40*sin(min(1.,u2/.62)*3.1416))*step(u2,.62)*fm); }
           c=mix(c,lc,in_(d-HW)); float th=.09+.09*N(p*2.6+vec2(-t*.9,0.)); c=mix(c,C[7],in_(abs(d-HW)-th)); float fr=N(p*6.5+vec2(-t*.6,t*.3)); c=mix(c,C[7],in_(.70-fr)*in_(HW+.12-d)*in_(d-HW-.42)); }
+        #endif
         // 섬과 바위 둘레의 물거품: 붙은 흰 테와 번져 나가는 고리
         float s1=sd+(N(p*2.4+t*.35)-.5)*.24; c=mix(c,C[7],in_(s1-.2)); float ph=fract(t*.22); c=mix(c,C[7],in_(abs(s1-.32-.42*ph)-.05*(1.-ph))*in_(.36-N(p*1.7-t*.2))*step(.001,sd)); c=mix(c,C[7],in_(.72-N(p*6.+t*.3))*in_(s1-.42));
         c=mix(c,C[7],in_(rd-.13-.05*sin(p.x*9.+t*2.)*sin(p.y*9.-t*1.6)));
         for(int i=0;i<NL;i++){ vec2 q=p-lamp[i].xy; q.x+=.12*sin(p.y*8.+t*2.); float g=length(q*vec2(1.2,.75)); float fl=.94+.06*sin(t*7.+lamp[i].x*5.); c=mix(c,C[8],.26*in_(g-1.5*fl*lamp[i].z)); c=mix(c,C[8],.36*in_(g-.85*fl*lamp[i].z)); }
         c*=mix(.62,1.,getShadowMask()); gl_FragColor=vec4(c,1.); }` }); mat.uniforms.field.value = o.field; return mat; };
   // 섬과 물가까지의 거리를 미리 구운 그림. x는 x0(왼쪽 끝)부터 24, z는 -20부터 18까지다. 장식을 왼쪽으로 옮기면 x0도 같이 넓힌다
-  const field = (x0, ld, sd, rd) => { const FW = 24 - x0, W = Math.round(FW * 6), H = 228, d = new Uint8Array(W * H * 4); for (let j = 0, q = 0; j < H; j++) for (let i = 0; i < W; i++, q += 4) { const x = (i + 0.5) / W * FW + x0, z = (j + 0.5) / H * 38 - 20; d[q] = clamp(ld(x, z) / 3, 0, 1) * 255; d[q + 1] = clamp(sd(x, z) / 3, 0, 1) * 255; d[q + 2] = clamp(rd(x, z), 0, 1) * 255; d[q + 3] = 255; } const t = new THREE.DataTexture(d, W, H, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; t.x0 = x0; return t; };
+  function* field(x0, ld, sd, rd) { const FW = 24 - x0, W = Math.round(FW * 6), H = 228, d = new Uint8Array(W * H * 4); for (let j = 0, q = 0; j < H; j++) { if (j && j % 12 === 0) yield; for (let i = 0; i < W; i++, q += 4) { const x = (i + 0.5) / W * FW + x0, z = (j + 0.5) / H * 38 - 20; d[q] = clamp(ld(x, z) / 3, 0, 1) * 255; d[q + 1] = clamp(sd(x, z) / 3, 0, 1) * 255; d[q + 2] = clamp(rd(x, z), 0, 1) * 255; d[q + 3] = 255; } } const t = new THREE.DataTexture(d, W, H, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; t.x0 = x0; return t; }
 
   // ---------- 스테이지별 색과 빛 ----------
   const S = {
@@ -212,7 +219,8 @@ const WORLD3D = (() => {
 
   // map.look(maps8.js): 맞붙기의 싸움터 모습. 있으면 바다 1, 육지 1의 뼈대(오른쪽 성과 마을)에 저마다의 색과 뒤쪽 풍경을 입힌다
   // map.X(clash/view.js): 규칙의 x를 화면비에 맞춰 왼쪽으로 벌리는 옮김. 장식은 가운데 자리만 옮기고 크기는 그대로 둔다. 성 쪽(오른쪽)은 움직이지 않는다
-  function build(id, map) {
+  // 같은 순서로 지형을 쌓되, 큰 덩어리 사이에는 화면을 갱신할 수 있게 한다.
+  function* steps(id, map) {
     const X = map.X || (x => x), mv = l => l && l.map(([x, ...o]) => [X(x), ...o]), look = map.look, wide = look && Object.fromEntries(['stacks', 'domes', 'cliffs', 'boats', 'lamps', 'floats', 'whirl'].filter(k => look[k]).map(k => [k, mv(look[k])]));
     // 달과 해의 물빛(moon, sun)은 하늘 그림과 짝이라 옮기지 않는다. 강의 왼쪽 물길과 늪은 싸움터와 함께 옮긴다
     if (look && look.river) wide.river = look.river.map((v, i) => i === 2 ? X(v) : v); if (look && look.bog) wide.bog = look.bog.map((v, i) => i < 2 ? X(v) : v);
@@ -268,7 +276,7 @@ const WORLD3D = (() => {
       return { spot, line: edge(0), poly: [...edge(d / 2 + bat + 0.25), ...edge(-d / 2).reverse()], x: z => { let b = null; for (const p of edge(0, 60)) if (!b || Math.abs(p[1] - z) < Math.abs(b[1] - z)) b = p; return b[0]; } }; };
     const standard = (x, z, y, s = 1) => { put(P.pole(), x, z, y - 0.1, 0, 1.3 * s); const f = live(P.flag(), x, z, y - 0.1 + 2.42 * s, 0, 1.12 * s); movers.push(t => { f.rotation.y = PI + 0.15 + 0.28 * sin(t * 2.3 + x) + 0.08 * sin(t * 5.1); f.scale.x = 1.12 * s * (0.95 + 0.07 * sin(t * 4.6 + z)); }); };
 
-    if (sea) buildSea(); else buildLand();
+    yield; if (sea) yield* buildSea(); else yield* buildLand(); yield;
 
     function isle(e, playable) { const [x, z, rx, rz] = e, RX = rx + 0.12, RZ = rz + (playable ? 0.17 : 0.1), per = PI * (3 * (RX + RZ) - Math.sqrt((3 * RX + RZ) * (RX + 3 * RZ))), n = Math.round(per / 0.78), H = playable ? 0.27 : 0.52, pal = playable ? [0xa8805c, 0x97714f, 0xb58d66] : [0xa4aabb, 0xb3b8c6, 0x959bb0], o = [], pt = (a, k) => [cos(a) * RX * k, sin(a) * RZ * k];
       for (let i = 0; i < n; i++) { const a0 = (i + 0.05) / n * PI * 2, a1 = (i + 0.95) / n * PI * 2, am = (a0 + a1) / 2, k = 1.0 + (r() - 0.3) * 0.07, h = H + (r() - 0.5) * 0.12 + 0.45, A = [pt(a0, 0.72), pt(a1, 0.72), pt(a1, k * 0.96), pt(am, k * 1.02), pt(a0, k * 0.96)], g = G.ext(A.map(([u, v]) => [u, -v]).reverse(), h, 0.05); g.rotateX(-PI / 2).translate(0, h / 2 - 0.45, 0); const q = g.attributes.position; for (let j = 0; j < q.count; j++) { const f = 1 + 0.12 * (1 - clamp((q.getY(j) + 0.45) / h, 0, 1)); q.setX(j, q.getX(j) * f); q.setZ(j, q.getZ(j) * f); } g.computeVertexNormals(); o.push(m(g, pal[r() * 3 | 0])); }
@@ -276,9 +284,10 @@ const WORLD3D = (() => {
       const c = L ? L.turf : night ? [0x4fae4a, 0x2f8f42, 0x6cc85a] : [0x86d23f, 0x4f9e30, 0xa6e65c], K = playable ? 1.02 : 0.8, gy = playable ? 0.45 : 0.44, f = (u, v) => ellD(u, v, [0, 0, RX * K, RZ * K]) + (noise(u * 3.1 + x, v * 3.1 + z) - 0.5) * 0.26, b = [-RX - 0.4, RX + 0.4, -RZ - 0.4, RZ + 0.4], g = region(f, b, 0.13, gy, gy - 0.26);
       ground(once(grp(m(g.top, c[0]), m(g.side, c[1], [0, 0, 0], [0, 0, 0], 1, {}), fill((u, v) => Math.max(f(u, v) + 0.2, 0.56 - noise(u * 1.3 + z, v * 2 + x)), b, 0.13, gy + 0.008, c[2])), 0.05), M4(x, 0, z)); }
 
-    function buildSea() {
+    // 섬과 해안, 바닷물의 거리 그림을 차례로 만든다.
+    function* buildSea() {
       const isles = map.isles.map(e => [...e]), deco = mv(map.deco), foamE = [], foamP = [], T = night ? [0.9, 1.0, 1.05] : null;
-      isles.forEach(e => { isle(e, true); foamE.push([e[0], e[1], e[2] + 0.24, e[3] + 0.28]); }); deco.forEach(e => { isle(e, false); foamE.push([e[0], e[1], e[2] + 0.2, e[3] + 0.2]); });
+      for (const e of isles) { isle(e, true); foamE.push([e[0], e[1], e[2] + 0.24, e[3] + 0.28]); yield; } for (const e of deco) { isle(e, false); foamE.push([e[0], e[1], e[2] + 0.2, e[3] + 0.2]); yield; }
       const pine = P.pine(night ? 'night' : 'day'), bush = L ? P.bush(kind, L.turf[1], L.turf[2]) : P.bush(night ? 'n' : 'd', night ? 0x2f8f42 : 0x4fa832, night ? 0x5cc255 : 0x8fdc4a), tuft = P.tuft(night ? 'n' : 'd', night ? 0x2f8f42 : 0x4fa832, night ? 0x6cc85a : 0xa6e65c);
       // 자리: 섬에는 모래판, 바다에는 부표 고리
       slots.concat(hero).forEach((s, i) => { if (s.k === 'isle') return ground(P.sand(), M4(s.x, 0.45, s.z, 0, [1.12, 1, 1.02])); const b = live(P.buoy(s.k === 'hero' ? 1 : 0), s.x, s.z, 0, i); movers.push(t => { b.position.y = 0.03 * sin(t * 1.8 + i * 1.7); b.rotation.y = i + 0.06 * sin(t * 0.7 + i); b.rotation.z = 0.02 * sin(t * 1.5 + i); }); });
@@ -289,6 +298,7 @@ const WORLD3D = (() => {
       const lampSea = (x, z, y, s) => { lantern(x, z, y, s); lamps.push([x, z + 0.9, 0.9]); };
       if (id === 'sea2') { pineAt(5.45, -0.55, 0.72, 1.2); pineAt(-0.6, -5.95, 0.78, 0.4); pineAt(-1.05, 2.35, 0.55, 2); }
       if (id === 'sea3') { pineAt(0.75, -0.72, 0.72, 0.6); put(P.rock(1), 1.6, -0.75, 0.42, 1, 0.42); put(P.rock(2), 2.05, -0.95, 0.42, 1, 0.3); pineAt(-12.3, -2.95, 0.5, 1); put(bush, 1.15, 0.95, 0.42, 0, 0.8); lampSea(-2.65, 0.35, 0.44, 0.72); lampSea(5.05, 0.4, 0.44, 0.72); lampSea(-10.35, -2.0, 0.44, 0.62); lampSea(8.2, -5.95, 0.42, 0.78); lampSea(7.7, 7.75, 0.42, 0.78); }
+      yield;
       // 먼바다의 바위섬
       const stack = (x, z, s) => { [[0, 0, 1, 1.5], [0.95, 0.15, 0.7, 0.9], [-0.9, 0.2, 0.62, 0.75]].forEach(([a, b, w, h], i) => put(P.rock(i + (x | 0) & 3), x + a * s, z + b * s, -0.25, i * 1.3 + x, [w * s, h * s, w * s])); put(bush, x - 0.1 * s, z, 1.05 * s * 1.15 - 0.25, 0, 0.8 * s); foamE.push([x, z + 0.1, 1.5 * s, 0.78 * s]); };
       if (L) for (const e of L.stacks || []) stack(...e); else if (id === 'sea1') { stack(X(-3.6), -10.8, 0.75); stack(X(1.2), -11.8, 0.55); stack(X(3.2), 12.8, 0.55); } if (id === 'sea2') { stack(-9.5, -10.4, 0.9); stack(1.4, -11.3, 0.7); stack(12.2, 8.3, 0.0001); stack(6.8, 9.0, 0.5); } if (id === 'sea3') { stack(-13.4, -10.8, 0.85); stack(1.6, -10.6, 0.6); stack(-3.0, 8.8, 0.5); }
@@ -302,6 +312,7 @@ const WORLD3D = (() => {
       if (kind !== 'strait') put(P.house(night ? 1 : 0), 13.6, -8.5, 0.55, -0.12, 0.95); put(pine, 16.4, -9.0, 0.5, 0.3, 1.1); put(pine, 12.4, -11.4, 0.5, 0.2, 0.95); put(bush, 11.6, -9.5, 0.5, 0, 0.8); if (kind !== 'strait') put(P.house(night ? 1 : 0), 16.4, -11.4, 0.55, -0.2, 0.9);
       // 폰의 넓은 화면에서만 보이는 오른쪽 마을
       if (!S1) shore([[17.3, -1.9, 0.6, 1, 1], [20.4, -2.5, 0.95, 2, 1.1], [22.3, -2.0, 0.6, 0, 1]]); for (const [x, z, s] of [[19.6, -5.6, 1.15], [22.6, -8.4, 1.25], [21.0, -13.0, 1.1], [25.4, -5.2, 1.2], [27.6, -11.0, 1.25], [31.5, -8.0, 1.2], [33.5, -13.5, 1.2]]) pineAt(x, z, s, x, 0.5); put(P.house(night ? 1 : 0), 24.6, -11.2, 0.55, -0.25, 1.0); put(P.house(night ? 1 : 0), 29.0, -6.2, 0.55, -0.3, 0.95); for (const [x, z, s] of [[18.2, -3.6, 0.9], [23.4, -4.0, 1], [21.2, -7.2, 0.8], [26.4, -8.8, 1], [28.4, -3.6, 0.9]]) put(bush, x, z, 0.5, x, s); put(P.rocks(1), 24.2, -6.8, 0.52, 1, 1); put(P.rocks(2), 19.0, -9.6, 0.52, 2, 0.9);
+      yield;
       // 성 오른쪽과 앞쪽으로 넓힌 풀밭의 꾸밈
       if (S1) { for (const [x, z, s] of [[18.6, 1.2, 1.05], [17.6, 8.4, 1.0], [22.8, 4.6, 1.2], [21.4, 11.6, 1.1]]) pineAt(x, z, s, x, 0.5); put(P.house(night ? 1 : 0), 21.0, 0.6, 0.55, -0.3, 0.95); for (const [x, z, s] of [[16.9, 2.6, 0.8], [15.7, 7.2, 0.9], [15.0, 11.2, 0.95], [19.6, 6.4, 0.9]]) put(bush, x, z, 0.5, x, s); put(P.rocks(1), 16.4, 5.2, 0.52, 1, 0.9); put(P.rocks(2), 14.6, 9.6, 0.52, 2, 0.9); shore([[12.6, 12.9, 0.7, 1, 0.9]]); }
       if (L) { // 저마다의 먼바다
@@ -315,9 +326,10 @@ const WORLD3D = (() => {
         ground(once(pier(8.9, 11.9, -9.6, 1.1), 0.045), M4()); ground(once(pier(10.3, 13.0, -4.6, 0.95), 0.045), M4()); ground(once(pier(8.9, 12.6, 11.4, 1.15), 0.045), M4()); put(P.barrel(), 11.6, 11.15, 0.47, 0, 1); put(P.barrel(), 11.1, 11.6, 0.47, 1, 0.9); put(P.barrel(), 12.0, 11.7, 0.47, 2, 1); for (const [x, z] of [[11.0, -9.8], [11.5, -9.4], [12.2, -4.7]]) put(P.barrel(), x, z, 0.47, x, 0.9);
         const boat = (x, z, ry, s) => { const b = live(P.boat(), x, z, -0.05, ry, s); movers.push(t => { b.position.y = -0.05 + 0.05 * sin(t * 1.4 + x); b.rotation.z = 0.05 * sin(t * 1.1 + x); b.rotation.x = 0.04 * sin(t * 0.9 + z); }); foamE.push([x, z + 0.05, 1.05 * s, 0.6 * s]); }; boat(9.4, -11.2, 0.2, 0.95); boat(X(-7.6), -8.6, 0.35, 1.05); boat(X(5.6), 12.6, 2.95, 1.05); }
       if (night && !L) { for (const q of [-1, 1]) { const [x, z] = gp(q * 1.62, 0.3); lantern(x, z, 1.05, 0.72, false); prop.add(once(grp(m(G.box(0.5, 0.16, 0.6, 0.05), 0xd3d7e0, [0, 0, 0])), 0.045).all, M4(x, 1.0, z, GA)); lamps.push([x - 0.25, z + 1.2, 1.25]); } lantern(11.7, -7.4, 0.55, 0.85); lamps.push([10.6, -6.4, 1]); }
+      yield;
       const segs = [], off = []; map.lanes.forEach(l => { let s = 0; l.forEach((b, i) => { if (!i) return; const a = l[i - 1], last = i === l.length - 1, L = hyp(b[0] - a[0], b[1] - a[1]); if (last) { segs.push([...a, ...b]); off.push(s); segs.push([...b, 14.6, b[1] - 0.6]); off.push(s + L); } else { segs.push([...a, ...b]); off.push(s); } s += L; }); });
       const LE = laneD([...map.lanes, [end, [14.6, end[1] - 0.6]]]), rings = slots.filter(s => s.k === 'sea').concat(hero);
-      const f = map.fast && map.fast[0], fld = field(X(-34), LE, (x, z) => { let d = 9; for (const e of foamE) d = Math.min(d, ellD(x, z, e)); for (const q of foamP) d = Math.min(d, polyD(x, z, q)); return d; }, (x, z) => { let d = 9; for (const s of rings) d = Math.min(d, Math.abs(hyp(x - s.x, z - s.z) - 1.2)); return d; });
+      const f = map.fast && map.fast[0], fld = yield* field(X(-34), LE, (x, z) => { let d = 9; for (const e of foamE) d = Math.min(d, ellD(x, z, e)); for (const q of foamP) d = Math.min(d, polyD(x, z, q)); return d; }, (x, z) => { let d = 9; for (const s of rings) d = Math.min(d, Math.abs(hyp(x - s.x, z - s.z) - 1.2)); return d; });
       const mat = waterMat({ segs, off, lamps, field: fld, pal: C.pal, hw: C.hw, sun: C.sun, moon: C.moon, whirl: C.whirl, fast: f && [f[0], f[1], f[2], 1] }), w = new THREE.Mesh(new THREE.PlaneGeometry(136, 50).rotateX(-PI / 2).translate(8, 0, 0), mat); w.receiveShadow = true; w.userData.keep = true; group.add(w); own.push(mat, fld, w.geometry); movers.push(t => { mat.uniforms.t.value = t; });
     }
 
@@ -325,15 +337,18 @@ const WORLD3D = (() => {
     // 강: riverD가 0보다 작은 곳이 물. 늪: bogD가 0보다 작은 곳이 진흙
     function riverD(x, z) { const [z0, z1, lx] = L.river, w = (noise(x * 0.23 + 3, 1.7) - 0.5) * 1.5 + (noise(x * 0.7, 9.1) - 0.5) * 0.5, back = Math.max(z - z1 - w, z0 - z - w * 0.6, x - 10.2 - (z + 9) * 0.25); return lx === undefined ? back : Math.min(back, Math.max(x - lx - (noise(z * 0.4, 4.4) - 0.5) * 1.6 - 1.1 * Math.max(0, -z - 5), z0 - z)); }
     function bogD(x, z) { const [x0, x1, z0, z1] = L.bog, dx = Math.abs(x - (x0 + x1) / 2) - (x1 - x0) / 2 + 0.6, dz = Math.abs(z - (z0 + z1) / 2) - (z1 - z0) / 2 + 0.6; return Math.min(Math.max(dx, dz), 0) + hyp(Math.max(dx, 0), Math.max(dz, 0)) - 0.6 + (noise(x * 0.7 + 8, z * 0.6) - 0.5) * 1.3; }
-    function scenery({ T, sway, treeRow, green, bush, tuft, free, wet }) {
+    // 강과 늪을 먼저 놓고 뒤쪽 풍경을 꾸민다.
+    function* scenery({ T, sway, treeRow, green, bush, tuft, free, wet }) {
       const lights = L.floats || [], far = (pts, h) => { pts = mv(pts); for (let i = 1; i < pts.length; i++) { const [a, b] = [pts[i - 1], pts[i]], W = hyp(b[0] - a[0], b[1] - a[1]), M = M4((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2, -Math.atan2(b[1] - a[1], b[0] - a[0])); prop.add(once(wall(W, h, 1.0, i * 13, { pal: L.stone }), 0.06).all, M); if (snow) prop.add(once(grp(Array.from({ length: Math.max(2, Math.round(W / 0.95)) }, (_, j, k = Math.max(2, Math.round(W / 0.95))) => m(G.box(W / k * 0.7, 0.16, 0.42, 0.06), 0xffffff, [(j + 0.5) / k * W - W / 2, h + 0.47, 0.33], [0, 0, 0], 1, { w: 0.035 })), m(plate(W, 0.06, 0.6), 0xffffff, [0, h + 0.05, -0.15], [0, 0, 0], 1, { flat: true })), 0.04).all, M); } };
       if (L.river) { const B = [X(-42), 12, L.river[0] - 0.8, L.river[2] === undefined ? L.river[1] + 1.8 : 22], [mud, edge] = L.bank; ground(once(grp(fill((x, z) => riverD(x, z) - 0.62, B, 0.4, 0.016, edge), fill((x, z) => riverD(x, z) - 0.42, B, 0.4, 0.02, mud)), 0), M4());
-        const fld = field(X(-34), () => 9, (x, z) => Math.max(0, -riverD(x, z)), () => 9), mat = waterMat({ segs: [[90, 90, 91, 90]], off: [0], lamps: lights.map(([x, z, s]) => [x, z + 0.5, s]), field: fld, pal: L.pal, hw: 1, moon: C.moon }), w = new THREE.Mesh(region(riverD, B, 0.4, 0.026).top, mat); w.receiveShadow = true; w.userData.keep = true; group.add(w); own.push(mat, fld, w.geometry); let was = 0, run = 0; movers.push(t => { run += (t - was) * (map.flow ?? 1); was = t; mat.uniforms.t.value = run; }); // map.flow: 물살의 방향과 세기
+        const fld = yield* field(X(-34), () => 9, (x, z) => Math.max(0, -riverD(x, z)), () => 9), mat = waterMat({ river: true, segs: [[90, 90, 91, 90]], off: [0], lamps: lights.map(([x, z, s]) => [x, z + 0.5, s]), field: fld, pal: L.pal, hw: 1, moon: C.moon }), w = new THREE.Mesh(region(riverD, B, 0.4, 0.026).top, mat); w.receiveShadow = true; w.userData.keep = true; group.add(w); own.push(mat, fld, w.geometry); let was = 0, run = 0; movers.push(t => { run += (t - was) * (map.flow ?? 1); was = t; mat.uniforms.t.value = run; }); // map.flow: 물살의 방향과 세기
       }
+      yield;
       if (L.bog) { const [x0, x1, z0, z1] = L.bog, B = [x0 - 1, x1 + 1, z0 - 1, z1 + 1], [a, b, c, d] = L.mud, wob = (x, z) => noise(x * 0.75 + 20, z * 1.25); ground(once(grp(fill(bogD, B, 0.2, 0.044, a), fill((x, z) => bogD(x, z) + 0.24, B, 0.2, 0.05, b), fill((x, z) => Math.max(bogD(x, z) + 0.6, 0.47 - wob(x, z)), B, 0.2, 0.056, a), fill((x, z) => Math.max(bogD(x, z) + 0.7, 0.53 - wob(x, z)), B, 0.2, 0.062, c), fill((x, z) => Math.max(bogD(x, z) + 0.8, 0.58 - wob(x, z), 0.56 - noise(x * 0.9 + 3, z * 4)), B, 0.2, 0.068, d)), 0), M4());
         for (let i = 0, k = 0; k < 20 && i < 900; i++) { const x = x0 - 1 + r() * (x1 - x0 + 2), z = z0 - 1 + r() * (z1 - z0 + 2), q = bogD(x, z); if (q > -0.35 && q < 0.15) { put(P.reed(k % 3), x, z, 0.02, r(), 0.42 + r() * 0.12); k++; } } }
       const mound = (x, z, s, h) => ground(once(grp(m(G.ball(1, 1, h, 0.55, 18), C.g.dark), m(G.ball(0.72, 1, h * 0.72, 0.5, 14), C.g.lite, [-0.12, h * 0.33, 0.06], [0, 0, 0], 1, { flat: true })), 0.05 / s), M4(X(x), -0.1, z, 0, s));
       const sprinkle = (n, fn, z1 = 9) => { for (let i = 0, k = 0; k < n && i < 900; i++) { const x = X(-16 + r() * 29), z = -7.5 + r() * (z1 + 7.5); if (free(x, z) > 0.2 && !wet(x, z)) fn(x, z, k++); } };
+      yield;
       if (kind === 'ferry') { // 정암진: 남강 나루, 갈대숲, 솥바위
         treeRow(green, -15.4, 1.9, 1.05); const px = X(-6.9); put(P.pot(), px, -9.9, -0.3, 0.2, 1.12); put(P.pine('day'), px + 0.2, -10.1, 1.95, 0.3, 0.5); put(P.rock(1), px + 3, -10.6, -0.3, 1, 0.7); put(P.rock(2), px - 2.8, -10.4, -0.3, 2, 0.6);
         for (let x = X(-21), i = 0; x < 9.4; x += 1.25, i++) { const z = -7.0 + 0.5 * sin(i * 1.7) - (i % 3 === 0 ? 0.7 : 0); if (Math.abs(x - px) < 2.6 || i % 7 === 6) continue; put(P.reed(i % 3), x, z, 0, 0.3 * sin(i), 1.0 + 0.2 * sin(i * 2.3)); } for (const [x, z] of [[-16.9, 8.4], [-17.8, 10.0], [-15.8, 11.4], [-18.4, 6.8], [-12.5, 12.4], [-10.9, 12.9], [-17.4, -4.6], [-18.6, -3.2], [7.0, 12.8], [8.4, 12.4], [9.8, 12.8]]) put(P.reed(Math.abs(x) % 3 | 0), X(x), z, 0, x, 1.15);
@@ -351,28 +366,36 @@ const WORLD3D = (() => {
         for (const [x, z, a, s] of [[-13.0, -6.2, 0.1, 1], [-2.6, -6.6, -0.06, 1], [0.2, -6.5, 0.08, 1], [8.0, -6.0, 0.1, 0.95], [-12.6, 11.9, -0.1, 0.85], [-9.6, 12.2, 0.06, 0.85], [6.8, 12.2, 0.05, 0.85], [9.6, 11.9, -0.1, 0.85]]) put(P.stakes(Math.abs(x) & 1), X(x), z, 0, a, s); T(P.heap(), [[-10.4, -6.2, 0.95], [-5.2, -6.3, 0.85], [2.6, -6.3, 0.95], [5.8, -6.1, 0.85], [-7.2, 12.0, 0.8], [4.6, 12.1, 0.8]]); sprinkle(16, (x, z, k) => put(P.flower(k % 3 ? 1 : 0), x, z, 0, r() * 6, 0.95)); }
     }
 
-    function buildLand() {
+    // 땅의 바탕과 길, 성벽을 나누어 만든다.
+    function* buildLand() {
       const g = C.g, box = [-20, 16, -15, 13], L2 = laneD([...map.lanes, [end, [14.8, end[1] - 0.5]]]), rd = (x, z) => L2(x, z) + (noise(x * 1.7, z * 1.7) - 0.5) * 0.12;
       const cliffP = map.cliff, bump = map.bump && map.bump[0], bf = bump && ((x, z) => Math.min(ellD(x, z, [bump[0], bump[1], bump[2] + 0.35, bump[3] + 0.35]), hyp(x - bump[0], z - slots.find(s => s.k === 'high').z) - 1.75) + (noise(x * 2.2, z * 2.2) - 0.5) * 0.2);
       const solid = (x, z) => Math.min(cliffP ? polyD(x, z, cliffP) : 9, bf ? bf(x, z) : 9), padD = (x, z) => { let d = 9; for (const s of [...slots, hero]) d = Math.min(d, hyp(x - s.x, z - s.z)); return d; };
       const gateD = polyD.bind(null), gq = [gp(-GW / 2, 0), gp(GW / 2, 0), gp(GW / 2, -GD), gp(-GW / 2, -GD)], free = (x, z) => Math.min(clear(x, z), solid(x, z) - 0.15, gateD(x, z, gq) - 0.3);
       // 바탕, 얼룩, 길
       const o = [m(new THREE.PlaneGeometry(136, 50), g.base, [8, 0, 0], [-PI / 2, 0, 0], 1, { flat: true })], blot = (sx, sz, k, th, c, y, s) => o.push(fill((x, z) => th - noise(x * sx + s, z * sz + s * 2) * 0.7 - noise(x * sx * 2.3 + s, z * sz * 2.3) * 0.3, [X(-38), 42, -17, 18], 0.33, y, c)); blot(0.22, 0.42, 1, 0.56, g.dark, 0.006, 7.3 + map.no); blot(0.3, 0.6, 1, 0.64, g.lite, 0.01, 31.1 + map.no);
+      yield;
       const [c0, c1, c2, c3, c4] = g.road; o.push(fill((x, z) => rd(x, z) - 1.24, [-20, 15.4, -8, 8], 0.2, 0.016, c0), fill((x, z) => rd(x, z) - 1.15, [-20, 15.4, -8, 8], 0.2, 0.022, c1), fill((x, z) => rd(x, z) - 0.96, [-20, 15.4, -8, 8], 0.2, 0.028, c2), fill((x, z) => Math.max(rd(x, z) - 0.8, 0.62 - noise(x * 0.8 + 5, z * 1.9)), [-20, 15.4, -8, 8], 0.2, 0.034, c3), fill((x, z) => Math.max(rd(x, z) - 0.85, 0.79 - noise(x * 1.5 + 50, z * 3.4)), [-20, 15.4, -8, 8], 0.16, 0.036, c4)); ground(once(grp(o), 0), M4());
+      yield;
       // 길 양쪽의 통통한 풀 둔덕
       const vf = (x, z) => { const d = rd(x, z); return Math.max(1.26 - d, d - 1.52 - (noise(x * 1.6 + 9, z * 1.6) - 0.35) * 0.38, 1.52 - padD(x, z), 0.35 - gateD(x, z, gq), 0.1 - solid(x, z)); }, V = region(vf, [-20, 13.6, -9, 9], 0.19, 0.17, 0); ground(once(grp(m(V.top, g.rim), m(V.side, g.rimS)), 0.05), M4());
+      yield;
       // 자리 받침
       slots.concat(hero).forEach(s => { const c = PADC[s.k]; ground(P.pad(s.k, ...c), M4(s.x, s.k === 'high' ? 1.12 : 0, s.z)); });
+      yield;
       // 풀 무더기, 잔돌, 꽃
       const tuft = P.tuft(id + kind, ...g.tuft), wet = (x, z) => L && ((L.river && riverD(x, z) < 0.5) || (L.bog && bogD(x, z) < 0.1)); for (let i = 0; i < (L ? L.tufts : 230); i++) { const x = X(-17.5 + r() * 32), z = -12.5 + r() * 22; if (free(x, z) > 0.05 && !wet(x, z)) put(tuft, x, z, 0, 0, 0.7 + r() * 0.55); }
       const roadside = (n, fn) => { for (let i = 0, k = 0; k < n && i < n * 60; i++) { const x = -17 + r() * 29.5, z = -9 + r() * 18, d = LD(x, z); if (d > 1.34 && d < 1.62 && padD(x, z) > 1.7 && solid(x, z) > 0.4 && gateD(x, z, gq) > 0.4) { fn(x, z, k++); } } }; roadside(44, (x, z, k) => k % 4 ? put(tuft, x, z, 0.12, 0, 0.75) : put(P.rocks(k), x, z, 0.08, r() * 6, 0.42));
       const turn = v => 0.45 * sin(v * 3.7), T = (p, l, s = 1) => l.forEach(([x, z, k = 1], i) => put(p, X(x), z, 0, turn(i * 1.9 + x), s * k)), sway = (p, x, z, s, a = 0.035) => { const b = live(p, x, z, 0, turn(x), s), q = x * 0.8 + z * 0.5; movers.push(t => { const w = sin(t * 1.25 + q) + 0.4 * sin(t * 2.7 + q * 1.7); b.rotation.z = a * w; b.rotation.x = a * 0.5 * sin(t * 1.6 + q); }); };
       const treeRow = (ps, z0, step, s) => { let i = 0; for (let x = X(-20); x < 12.4; x += step * (0.8 + r() * 0.4)) { const a = [ps[i++ % ps.length], x, z0 + (r() - 0.5) * 0.9, 0, r() - 0.5, s * (0.85 + r() * 0.3)]; if (id !== 'land1' || x < 9.2) put(...a); } };
-      if (id === 'land1') { const green = L ? (snow ? [P.pine('snow'), P.pine('snow')] : L.trees.map((c, i) => P.round(kind + i, ...c))) : [P.round('g1', 0x4fae34, 0x92dc48), P.round('g2', 0x3f9e3c, 0x7bcf46)], bush = L ? P.bush(kind, ...L.bush) : P.bush('d', 0x4fa832, 0x8fdc4a), home = snow ? 'snow' : L && L.lit ? 1 : 0; if (L) scenery({ T, sway, treeRow, green, bush, tuft, free, wet }); else { treeRow(green, -12.9, 1.9, 1.15);
+      yield;
+      if (id === 'land1') { const green = L ? (snow ? [P.pine('snow'), P.pine('snow')] : L.trees.map((c, i) => P.round(kind + i, ...c))) : [P.round('g1', 0x4fae34, 0x92dc48), P.round('g2', 0x3f9e3c, 0x7bcf46)], bush = L ? P.bush(kind, ...L.bush) : P.bush('d', 0x4fa832, 0x8fdc4a), home = snow ? 'snow' : L && L.lit ? 1 : 0; if (L) yield* scenery({ T, sway, treeRow, green, bush, tuft, free, wet }); else { treeRow(green, -12.9, 1.9, 1.15);
         [[-13.2, -6.6], [-11.2, -7.2], [-6.5, -6.0], [-1.7, -4.7], [1.1, -6.4], [3.9, -5.6], [-15.2, 7.6], [-10.6, 12.6], [-14.8, 11.6], [-5.8, 13], [2.9, 13], [9.1, 12.6], [-15.6, -8.2], [-8.9, -8.8], [-4.2, -8.6], [6.4, -8.4], [9.9, -8.6], [-16.6, 9.4]].forEach(([x, z], i) => { sway(P.bamboo(i % 2), x, z, 1.0 + (i % 3) * 0.08); put(P.rocks(i), x + (i % 2 ? 0.8 : -0.8), z + 0.62, 0, i, 0.95); put(tuft, x - (i % 2 ? 0.8 : -0.9), z + 0.6, 0, 0, 1.1); });
         T(P.rock(1), [[-10.0, -10.9, 1.0], [6.9, -11.0, 1.1], [-0.4, -10.6, 0.7]]); T(bush, [[-13.0, -11.0], [-6.8, -10.7], [2.6, -10.8], [9.6, -11.0], [11.4, 11.8], [-6.3, 12.6, 0.8], [11.9, -5.0, 0.9]]); for (let i = 0, k = 0; k < 26 && i < 500; i++) { const x = -15 + r() * 28, z = -10 + r() * 19; if (free(x, z) > 0.3) { put(P.flower(k++ % 5 ? 0 : 1), x, z, 0, r() * 6, 1.1); } } }
+        yield;
         // 성벽: 뒤 숲에서 내려와 성문을 지나 화면 아래까지. 성문 앞뒤 벽(models_keep.js) 속으로 조금 들어가 맞물린다
-        const back = castle([[10.2, -15.2], [11.2, -12.4], [12.2, -7.2], [12.3, -3.2], [12.1, -0.5]], 71, { to: 0.62, bast: [-7.4, 2.3, 1.0] }); castle([[13.95, 5.3], [13.8, 6.8], [13.2, 9.2], [12.8, 14], [12.6, 19]], 72, { from: 0.75 }); standard(...back.spot, 0.95);
+        const back = castle([[10.2, -15.2], [11.2, -12.4], [12.2, -7.2], [12.3, -3.2], [12.1, -0.5]], 71, { to: 0.62, bast: [-7.4, 2.3, 1.0] }); yield; castle([[13.95, 5.3], [13.8, 6.8], [13.2, 9.2], [12.8, 14], [12.6, 19]], 72, { from: 0.75 }); standard(...back.spot, 0.95);
+        yield;
         T(green[0], [[17.0, -7.6, 1.2], [18.2, -11, 1.3], [9.9, -13.9, 1.1], [12.4, -15.4, 1.2]]); put(P.house(home), 15.6, -10.2, 0, -0.15, 0.95);
         // 폰의 넓은 화면에서만 보이는 성 안쪽 마을
         for (let x = 19.6, i = 0; x < 42; x += 1.9, i++) put(green[i % 2], x, -13.2 + 0.7 * sin(i * 2.3), 0, i, 1.15 + 0.15 * sin(i * 1.7)); T(green[1], [[21.6, -7.4, 1.1], [27.2, -8.6, 1.2], [24.2, 3.4, 1.1], [30.5, -4.2, 1.2]]); put(P.house(home), 21.4, -4.6, 0, -0.25, 1.0); put(P.house(home), 25.6, -5.4, 0, -0.35, 0.95); put(P.house(home), 19.6, 1.6, 0, -0.3, 1.0);
@@ -397,5 +420,7 @@ const WORLD3D = (() => {
     const update = t => { for (let i = 0; i < movers.length; i++) movers[i](t); }; update(0);
     return { group, update, bg: C.bg, light: C.light, top, laneY: sea ? 0 : 0.03, dispose() { own.forEach(o => o.dispose()); } };
   }
-  return { build };
+  // 한 번에 지형이 필요한 기존 호출은 마지막 단계까지 바로 진행한다.
+  function build(id, map) { const it = steps(id, map); let r; do r = it.next(); while (!r.done); return r.value; }
+  return { build, steps };
 })();

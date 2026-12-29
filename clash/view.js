@@ -223,8 +223,9 @@ const CLASHVIEW = (() => {
   const SPAN = [0.88, 1.36], CAMP = 6.2, KEEP = 4.3;   // 배율의 끝값, 규칙의 양 끝에서 적 진영과 우리 성의 바깥 끝까지
   class View extends STAGE3D.View {
     reset() { if (this.re) { this.p = []; this.q = []; this.scars = []; return; } this.bfs = []; this.scars = []; super.reset(); this.shout = null; NOW = 0; this.note = []; this.mine = []; this.fs = { '-1': { a: -9, b: -9, c: -9, hit: -9, up: -9 }, 1: { a: -9, b: -9, c: -9, hit: -9, up: -9 } }; if (this.men) for (const sq of this.men.values()) sq.raft && this.act.remove(sq.raft); this.men = new Map(); this.q = []; this.event = null; }
+    // 전용 하늘 그림과 판, 재질을 정리하고 새 전장을 놓는다.
     stage(id) {
-      if (this.id === id) return; for (const h of [this.home, this.keep]) if (h) this.act.remove(h.o); this.home = this.keep = null; if (this.back) { this.scene.remove(this.back, this.dirt); this.back.material.map.dispose(); this.dirt.traverse(o => o.geometry?.dispose()); } super.stage(id); Object.assign(this.lt.userData.sun.shadow.camera, { left: -20 * max(1, K) }); if (this.raft) { this.scene.remove(this.raft); this.raft = null; }
+      if (this.id === id) return; for (const h of [this.home, this.keep]) if (h) this.act.remove(h.o); this.home = this.keep = null; if (this.back) { this.scene.remove(this.back, this.dirt); this.back.material.map.dispose(); this.back.material.dispose(); this.back.geometry.dispose(); this.dirt.traverse(o => o.geometry?.dispose()); } super.stage(id); Object.assign(this.lt.userData.sun.shadow.camera, { left: -20 * max(1, K) }); if (this.raft) { this.scene.remove(this.raft); this.raft = null; }
       if (!SEA(id)) for (const o of [...this.world.group.children]) if (o.position.lengthSq() > 0.01 && (o.position.z > 2 || (o.position.z > -6.2 && o.position.y < 1)) && o.position.x < 10.5 && o.position.x > X(-14)) this.world.group.remove(o);   // 싸움터를 가리는 대나무
       this.scene.add(this.back = sky(id)); this.dirt = SEA(id) ? new THREE.Group() : trampled(MAPS[id].dirt); this.scene.add(this.dirt); for (const o of [this.back, this.dirt]) o.traverse(q => q.layers.set(1)); const [l, y, z0, z1] = SEA(id) ? [XR + 2.3, 0.6, -4, 8] : [X(XL) - 6, 0.07, -7, 13]; this.shade.scale.set(XR + 8 - l, 1, z1 - z0); this.shade.position.set((XR + 8 + l) / 2, y, (z0 + z1) / 2);   // 바다에서는 물이 그림자를 스스로 받으니 성 오른쪽 언덕 위에만 깐다
       const w = this.world; this.paths = [makePath([[XL, Z0], [XR, Z0]])]; this.lanes = [this.laneAt(Z0)]; this.hp = px(XR - 0.4, 0, Z0);
@@ -249,10 +250,11 @@ const CLASHVIEW = (() => {
     upon(c, draw) { const F = this.frame, H = this.top; if (!F) return draw(); c.save(); c.translate(-F.x, -F.y); c.scale(F.w / H.w, F.w / H.w); c.translate(H.x, H.y); draw(); c.restore(); }
     // 화면을 통째로 쓰는 그림(필살기, 가위바위보)은 가운데에 원래 크기로 두고, 양옆 남는 곳은 맨 끝 줄을 늘여 속도선처럼 채운다
     full(c, draw) { this.upon(c, () => this.wide(c, draw)); }
+    // 가운데는 본 캔버스에 바로 그린다. 양옆은 너비 8점짜리 작은 캔버스에 맨 끝 줄만 다시 그려(붓에 edge 표시) 늘여 붙인다
     wide(c, draw) {
-      const F = this.top; if (!F || F.w <= VW) return draw(c); const s = c.getTransform().a, w = Math.ceil(VW * s), h = Math.ceil(VH * s), o = this.off || (this.off = document.createElement('canvas')), g = o.getContext('2d'); if (o.width !== w || o.height !== h) { o.width = w; o.height = h; }
-      g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, w, h); g.setTransform(s, 0, 0, s, 0, 0); g.save(); draw(g); g.restore();
-      const x = (F.w - VW) / 2, L = -F.x; c.drawImage(o, L + x, 0, VW, VH); c.drawImage(o, 1, 0, 2, h, L, 0, x + 0.6, VH); c.drawImage(o, w - 4, 0, 2, h, L + x + VW - 0.6, 0, x + 0.6, VH);
+      const F = this.top; if (!F || F.w <= VW) return draw(c); c.save(); c.translate((F.w - VW) / 2 - F.x, 0); const m = c.getTransform(), s = m.a, w = VW * s, h = c.canvas.height, a = Math.round(m.e), b = Math.round(m.e + w), W = c.canvas.width, o = this.off || (this.off = document.createElement('canvas')), g = o.getContext('2d'); if (o.width !== 8 || o.height !== h) { o.width = 8; o.height = h; }
+      g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, 8, h); for (const d of [-1, 1]) { g.save(); g.beginPath(); g.rect(d < 0 ? 0 : 4, 0, 4, h); g.clip(); g.setTransform(s, 0, 0, s, d < 0 ? 0 : 8 - w, m.f); g.edge = d; draw(g); g.restore(); }
+      c.setTransform(1, 0, 0, 1, 0, 0); if (a > 0) c.drawImage(o, 1, 0, 2, h, 0, 0, a, h); if (b < W) c.drawImage(o, 5, 0, 2, h, b, 0, W - b, h); c.beginPath(); c.rect(a, 0, b - a, h); c.clip(); c.setTransform(m); draw(c); c.restore();
     }
     // 양쪽 성. side -1은 우리 성(오른쪽), 1은 적 진영(왼쪽)
     build(side, lv) {

@@ -40,7 +40,9 @@
 
 ## 내 컴퓨터에서 열기
 
-`index.html`을 브라우저로 엽니다. 글꼴은 Google Fonts에서 받아 옵니다.
+`index.html`을 브라우저로 엽니다. 인터넷이 없어도 됩니다. 글꼴(Jua, IBM Plex Sans KR)은 게임에 쓰는 글자만 담아 `font/`에 넣었습니다. 글을 고쳐 새 글자가 생기면 `python tools/font.py 원본폴더`로 다시 만듭니다.
+
+주소 끝에 `#perf`를 붙여 열면 그 기기에서 가장 무거운 싸움을 돌려 보고 속도를 숫자로 보여 줍니다.
 
 ## 폴더
 
@@ -50,6 +52,7 @@
 | `clash/` | 맞붙기의 규칙(`rules.js`), 여덟 전투(`stages.js`), 전투 이야기(`battles.js`), 전투 지도(`road.js`), 화면(`view.js`), 조작(`ui.js`), 모형, 이펙트, 소리 |
 | `game/` | 맞붙기가 함께 쓰는 모형과 툰 셰이딩, 그리고 길을 막는 첫 시험판(`game/index.html`) |
 | `concept/web/` | 캐릭터 도안과 유물 사진 |
+| `font/`, `tools/font.py` | 줄인 글꼴(SIL Open Font License)과 만드는 도구 |
 | `balance/`, `clash/sim.js` | 난이도 시험 도구 |
 
 ## 난이도 시험

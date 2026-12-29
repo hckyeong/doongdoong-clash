@@ -1,0 +1,6 @@
+/* 게임에 쓰는 글자만 담은 글꼴. 글을 고쳐 새 글자가 생기면 tools/font.py를 다시 돌린다 */
+@font-face{font-family:Jua;src:url(../font/jua.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"IBM Plex Sans KR";src:url(../font/plex.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"IBM Plex Sans KR";src:url(../font/plex6.woff2) format("woff2");font-weight:600;font-display:swap}
+/* 폰에서 게임을 하는 동안 아래 소개 글은 없는 셈 친다. 그림도 받지 않는다. '게임 소개 보기'를 누르면 그때 나온다 */
+.wide-play:not(.desk) #play~section{display:none}

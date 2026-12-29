@@ -59,8 +59,7 @@ const FXH = (() => {
   }
   const fly = (x, y, t, i, v, up, g = 620) => { const a = R(i) * TAU, q = v * (.45 + .55 * R(i + 50)); return [x + cos(a) * q * t, y + sin(a) * q * .45 * t - up * (.5 + .5 * R(i + 90)) * t + g * t * t / 2]; };
   const ring = (c, x, y, rx, ry, w, col) => { if (rx < 2 || w < .5) return; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); ink(c, w + 6); c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); ink(c, w, col); };
-  const FONT = s => `${s}px Jua,"Malgun Gothic",sans-serif`;
-  const word = (c, s, x, y, size, col, rot = 0, lw = .19, al = 'center') => { if (size < 4) return; c.save(); c.translate(x, y); c.rotate(rot); c.font = FONT(size); c.textAlign = al; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = size * lw; c.strokeStyle = INK; c.strokeText(s, 0, 0); c.fillStyle = col; c.fillText(s, 0, 0); c.restore(); };
+  const word = (c, s, x, y, size, col, rot = 0, lw = .19, al = 'center') => { if (size < 4) return; c.save(); c.translate(x, y); c.rotate(rot); TYPE.put(c, s, size, { col, lw, al }); c.restore(); };
   // 그림을 작게 줄이거나 한 색으로 물들인 것(그림마다 한 번만 만든다. 결과는 늘 같다)
   const minis = new WeakMap();
   function mini(im, h, col = '') {
@@ -314,9 +313,9 @@ const FXH = (() => {
   // ───────────────────────── 컷인
   // 붓으로 찍듯 한 글자씩 내려앉는 큰 이름. 밑에는 마른 붓획
   function title(c, s, x, y, size, t, col, o = {}) {
-    c.save(); c.font = FONT(size); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; const L = [...s], ws = L.map(q => q === ' ' ? size * .28 : max(size * .8, c.measureText(q).width * .98)); let X = x; const all = ws.reduce((a, b) => a + b, 0), h = outC(seg(t, 0, .16));
+    c.save(); const L = [...s], ws = L.map(q => size * (q === ' ' ? .28 : max(.8, TYPE.width(q) * .98))); let X = x; const all = ws.reduce((a, b) => a + b, 0), h = outC(seg(t, 0, .16));
     if (h > .05 && o.swipe) { const P = []; for (let i = 0; i < 16; i++) P.push([x - size * .3 + (all + size * .75) * h * i / 15, y + size * (.2 - .02 * i) + 5 * sin(i)]); brush(c, P, u => size * .42 * (.6 + .5 * sin(PI * min(1, .15 + u * .7))), { col: o.swipe[0], shade: o.swipe[1], lite: o.swipe[2], dry: size * .5, seed: 4, lw: 4 }); }
-    for (const pass of [0, 1, 2]) { X = x; L.forEach((q, i) => { const n = seg(t, .03 + i * .032, .12 + i * .032), px = X + ws[i] / 2; X += ws[i]; if (n <= 0 || q === ' ') return; const z = mix(2.1, 1, outC(n)); c.save(); c.translate(px, y + (i % 2 ? .05 : -.05) * size); c.rotate([-.07, .05, -.03, .06][i % 4]); c.scale(z * (i % 3 ? 1 : 1.1), z * 1.06); c.globalAlpha *= min(1, n * 2); if (pass === 0) { c.lineWidth = size * .2; c.strokeStyle = INK; c.strokeText(q, 0, 0); c.fillStyle = INK; c.fillText(q, size * .04, size * .07); } else if (pass === 1) { c.fillStyle = col[1]; c.fillText(q, 0, size * .025); } else { c.fillStyle = col[0]; c.fillText(q, 0, -size * .01); } c.restore(); }); } c.restore(); return all;
+    for (const pass of [0, 1, 2]) { X = x; L.forEach((q, i) => { const n = seg(t, .03 + i * .032, .12 + i * .032), px = X + ws[i] / 2; X += ws[i]; if (n <= 0 || q === ' ') return; const z = mix(2.1, 1, outC(n)); c.save(); c.translate(px, y + (i % 2 ? .05 : -.05) * size); c.rotate([-.07, .05, -.03, .06][i % 4]); c.scale(z * (i % 3 ? 1 : 1.1), z * 1.06); c.globalAlpha *= min(1, n * 2); if (pass === 0) TYPE.put(c, q, size, { lw: .2, sh: [.04, .07], top: size / z }); else { c.translate(0, size * (pass === 1 ? .025 : -.01)); TYPE.put(c, q, size, { col: col[2 - pass], top: size / z }); } c.restore(); }); } c.restore(); return all;
   }
   const seal = (c, s, x, y, k) => { const e = 11 * max(0, [...s].length - 3); c.save(); c.translate(x + e * k, y); c.rotate(-.06); c.scale(k, k); shape(c, [[-50 - e, -27], [-20, -31], [50 + e, -29], [51 + e, 28], [-48 - e, 30]], '#D8322A', 4.5 / max(k, .5) * .8); word(c, s, 0, 1, 33, WHITE, 0, .12); c.restore(); }; // 이름 도장
   const pips = (c, x, y, n, t, s = 11) => { for (let i = 0; i < 3; i++) { const g = back(seg(t, .3 + i * .05, .42 + i * .05)); if (g > .05) shape(c, starPts(x + i * s * 2.5, y, s * g, 5, .5, -PI / 2), i < n ? GOLD : IRON, 3); } }; // 스킬 단계 별
@@ -403,7 +402,7 @@ const FXH = (() => {
   const combo = {
     dur: 1,
     draw(c, t, a) {
-      if (t < 0 || t > 1) return; const n = max(2, a.n || 2), q = min(n - 2, 6), s = 36 + q * 6, C = [GOLD, '#FFA928', FIRE, '#FF5A36', FLAG][min(4, q)], z = t < .09 ? mix(2, .92, t / .09) : t < .17 ? mix(.92, 1, (t - .09) / .08) : 1, o = 1 - inC(seg(t, .78, 1)); if (o < .05) return; c.save(); c.globalAlpha = min(1, t * 20); c.translate(cl(a.x, 130, W - 130), max(56, a.y - 26 * outC(seg(t, .55, 1)))); c.rotate(-.06 + (a.calm ? 0 : .05 * sin(t * 34) * (1 - seg(t, .1, .4)))); c.scale(z * o, z * o); c.font = FONT(s); const w = c.measureText('연속기 ' + n + '!').width;
+      if (t < 0 || t > 1) return; const n = max(2, a.n || 2), q = min(n - 2, 6), s = 36 + q * 6, C = [GOLD, '#FFA928', FIRE, '#FF5A36', FLAG][min(4, q)], z = t < .09 ? mix(2, .92, t / .09) : t < .17 ? mix(.92, 1, (t - .09) / .08) : 1, o = 1 - inC(seg(t, .78, 1)); if (o < .05) return; c.save(); c.globalAlpha = min(1, t * 20); c.translate(cl(a.x, 130, W - 130), max(56, a.y - 26 * outC(seg(t, .55, 1)))); c.rotate(-.06 + (a.calm ? 0 : .05 * sin(t * 34) * (1 - seg(t, .1, .4)))); c.scale(z * o, z * o); const w = s * TYPE.width('연속기 ' + n + '!');
       const L = []; for (let i = 0; i < 10; i++) { const b = i / 10 * TAU + .3, r = outC(seg(t, .04, .4)), e = 1 - seg(t, .1, .45); if (e > 0) L.push(spin(cos(b) * w * (.5 + .2 * r), sin(b) * s * (.7 + .5 * r), [[0, 0], [12, -4 * e], [12 + 26 * e, 0], [12, 4 * e]], b)); } batch(c, L, LEMON, 2.6);
       if (q > 0) shape(c, spiky(0, 0, s * .98, 12, 3 + n, .74).map(p => [p[0] * w / s * .72, p[1]]), INK, 0); if (q > 0) shape(c, spiky(0, 0, s * .9, 12, 3 + n, .74).map(p => [p[0] * w / s * .72, p[1]]), q > 2 ? GOLD : FOAM, 0); word(c, '연속기 ' + n + '!', 0, 2, s, q > 2 ? '#FF3B30' : C, 0, .22); c.restore();
     }
