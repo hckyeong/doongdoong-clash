@@ -70,7 +70,7 @@
     say('rps_show');
   }
   function duelStep() {
-    const q = V.T - rps.b; pads().hidden = !(rps.phase === 'pick' && q > 0.35); if (rps.phase === 'pick') { if (auto && q > (mine(20) ? 8 : 2)) throwHand(Math.floor(Math.random() * 3)); return; }
+    const q = V.T - rps.b; pads().hidden = !(rps.phase === 'pick' && q > 0.35); if (rps.phase === 'pick') { if (auto && q > 2) throwHand(Math.floor(Math.random() * 3)); return; }
     if (rps.phase === 'show' && q > FXR.show) { rps.phase = 'end'; rps.b = V.T; rps.a = { ...rps.a, phase: 'end' }; V.event = { F: FXR, d: 1e9, a: rps.a, b: V.T, hold: true }; say('rps_' + rps.a.result); }
     else if (rps.phase === 'end' && q > FXR.end) { if (rps.a.result === 'draw') { rps.phase = 'pick'; rps.b = V.T; rps.a = { ...rps.a, phase: 'pick' }; V.event = { F: FXR, d: 1e9, a: rps.a, b: V.T, hold: true }; return; } const win = rps.a.result === 'win'; rps = null; V.event = null; pads().hidden = true; g.judge(win); }
   }
