@@ -1,0 +1,60 @@
+/* 장수 강화: 모은 별로 키운다. 글자 크기(em) 하나로 폰부터 큰 모니터까지 함께 커진다 */
+/* 메뉴 단추는 이 창 위에 보인다 */
+.wide-play .cl-field:not([hidden]):has(.cl-team:not([hidden])>.tn)~.wd-open{z-index:6}
+.cl .cl-team:has(.tn){padding:0;background:rgba(15,25,60,.66)}
+.tn{position:absolute;inset:0;container-type:size;text-align:left;color:var(--ink);line-height:1.25;overflow:hidden}
+.tn-in{position:absolute;inset:max(5px,var(--st,0px),1.4cqh) max(6px,var(--sr,0px),1.2cqw) max(11px,var(--sb,0px),2.2cqh) max(6px,var(--sl,0px),1.2cqw);font-size:clamp(13px,min(1.62cqw,3.5cqh),30px);display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,.385fr) minmax(0,.615fr);gap:.5em .7em;padding:.4em .7em .6em;background:linear-gradient(160deg,#334986,#1b2754 63%,#263972)}
+.tn p,.tn h3,.tn h4{margin:0}.tn em,.tn i{font-style:normal}.tn u{text-decoration:none}
+.cl .tn .btn{font-size:1.3em;min-height:max(44px,2.4em);padding:.1em .8em .4em;border-radius:.8em}
+.cl .tn .btn[aria-disabled=true]{cursor:default}.tn button:focus-visible{outline:3px solid #00e6ff;outline-offset:2px}
+/* 위: 남은 별, 리본, 닫기. 오른쪽 위 62px은 메뉴 단추 자리 */
+.tn-top{grid-column:1/-1;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:.6em;min-height:max(44px,3.4em)}
+.tn-top .kt-stars{justify-self:start;font-size:1.35em}.tn-top b{font-weight:400;font-size:1.35em;color:#ffda48;min-width:.7em;text-align:center}.tn .tn-free svg{width:1.6em;height:1.6em;margin:-.2em 0}
+.cl .tn-top .kt-ribbon{font-size:1.75em;padding:.2em 1.5em .34em}.tn-x{justify-self:end;margin-right:max(0px,62*var(--z,1px) - max(6px,1.2cqw))}
+.tn-star{width:1.25em;height:1.25em;flex:none}.tn-lock{width:1.25em;height:1.3em;flex:none}
+/* 왼쪽: 지금 모습에서 다음 모습으로 */
+.tn-l{display:flex;flex-direction:column;gap:.45em;min-height:0}
+.tn-look{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;border:3px solid var(--ink);border-radius:1.1em;overflow:hidden;box-shadow:inset 0 3px #6687c3,0 3px #0d1835;background:radial-gradient(ellipse 40% 60% at 75% 56%,#ffed93 8%,#eba7415c 55%,transparent 82%),radial-gradient(ellipse at 25% 55%,#64c9fc,#1b529e 46%,#1c306e)}
+.tn-look.one{background:radial-gradient(ellipse 46% 66% at 50% 58%,#ffed93 8%,#eba7415c 55%,transparent 84%),#1c4488}
+.tn-say{padding:.5em .4em .1em;text-align:center;color:#fff;font:400 1.3em/1.15 Jua,"Malgun Gothic",sans-serif;text-shadow:0 2px #142248;word-break:keep-all}.tn-say span{white-space:nowrap}.tn-say b{font-weight:400;color:#ffdf4d}
+.tn-stage{position:relative;flex:1;min-height:0;max-height:15em;margin-block:auto}.one .tn-stage{max-height:19em}
+.tn-stand{position:absolute;bottom:1.9em;left:1%;width:44%;height:calc(94% - 1.9em);--base:#2e81e7;--lip:#f4ad24;--face:#74ddff}.tn-stand.next{left:auto;right:1%;width:49%;height:calc(100% - 1.9em);filter:drop-shadow(0 0 6px #ffe15bb3)}.one .tn-stand{left:18%;width:64%;height:calc(100% - 1.9em)}
+.tn-stand.f2,.tn-stand.f3{--base:#de691a;--face:#fff39b;--lip:#ffdc3d}
+.tn-stand>i,.tn-stand>i::before,.tn-stand>i::after{position:absolute;border-radius:50%}.tn-stand>i{bottom:.25em;left:50%;width:min(88%,13em);height:min(20%,2.5em);transform:translateX(-50%);background:linear-gradient(90deg,#112152,var(--base) 24% 75%,#10265e);border:3px solid #151d40;box-shadow:inset 0 -3px var(--lip),0 4px #0c153f78}
+.tn-stand>i::before{content:"";inset:-6px -3px 6px;border:2.5px solid #152245;background:radial-gradient(ellipse,var(--face) 35%,var(--base) 80%);box-shadow:inset 0 0 0 3px var(--lip),inset 0 0 0 5px #ffffcd}.tn-stand>i::after{content:"";background:#0d1c4b6b;inset:4% 22% 40%;filter:blur(1px)}
+.tn-stand img{position:absolute;left:0;bottom:1.1em;width:100%;height:calc(100% - 1.1em);object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 3px 1px #12193966)}
+.tn-next{position:absolute;left:41.5%;top:38%;width:2.5em;z-index:1}
+.tn-stage em{position:absolute;bottom:.3em;left:23%;transform:translateX(-50%);padding:.12em .7em .16em;border-radius:.6em;background:#111e47e8;color:#fff;font:400 1.15em/1.2 Jua,"Malgun Gothic",sans-serif;white-space:nowrap}.tn-stage em.nx{left:75%;color:#ffe347}.one .tn-stage em{left:50%}
+.tn-glint{position:absolute;inset:0;pointer-events:none;filter:drop-shadow(0 0 5px #ffcd31)}.tn-glint i{position:absolute;width:calc(1em*var(--k,1));aspect-ratio:.74;background:linear-gradient(#ffe235,#fff 40% 60%,#ffdc20);clip-path:polygon(50% 0,62% 32%,100% 50%,62% 68%,50% 100%,38% 68%,0 50%,38% 32%)}
+.tn-back{display:flex;align-items:center;justify-content:space-between;gap:.5em;color:#e3eeff}.tn-back p{font-size:1em;font-weight:600;line-height:1.35;letter-spacing:-.04em;word-break:keep-all}.cl .tn .tn-undo{font-size:1.15em;padding-inline:.65em;gap:.3em;flex:none}
+.pr{display:inline-flex;align-items:center;gap:.1em}
+/* 오른쪽: 기본 공격, 스킬, 필살기 */
+.tn-r{display:grid;grid-template-rows:repeat(3,minmax(0,1fr));gap:.5em;min-height:0;padding-bottom:3px}
+.tn-row{position:relative;display:flex;align-items:center;gap:.65em;min-width:0;padding:.25em .55em .5em .4em;border:3px solid var(--ink);border-radius:1.1em;background:linear-gradient(#fffefa,#fff4d9);box-shadow:inset 0 -.32em #eacb90,0 3px #0c1637}
+.tn-pic{flex:none;height:100%;max-height:7.4em;aspect-ratio:1.18;max-width:20%}
+.tn-art{position:relative;width:100%;height:100%;overflow:hidden;border:2.5px solid var(--ink);border-radius:.75em;background:radial-gradient(ellipse at 48% 68%,#effeff,#36c4ff 41%,#1455c0 92%);box-shadow:inset 0 3px #ffffff7d}.tn-art.a1{background:radial-gradient(ellipse at 50% 30%,#b4ffcb,#1dcbae 47%,#007c88)}.tn-art.a2{background:radial-gradient(ellipse at 46% 70%,#ffca68,#e66441 32%,#963a7b 73%,#56307d)}
+.tn-art svg{position:absolute;inset:0;width:100%;height:100%}.tn-row.shut .tn-art{filter:saturate(.55) brightness(.86)}
+.tn-txt{flex:1;min-width:0}.tn-t{display:flex;align-items:center;gap:.45em;margin-bottom:.15em}.tn-t small{flex:none;font-size:1em;font-weight:600;line-height:1;padding:.22em .45em .26em;border-radius:.45em;background:#15224c;color:#fff;letter-spacing:-.05em}.cl .tn-t h4{font:400 1.45em/1.15 Jua,"Malgun Gothic",sans-serif;letter-spacing:-.02em;white-space:nowrap}
+.tn-dots{margin-left:auto;display:flex;align-items:center;gap:.2em}.tn-dots i{width:.95em;height:.95em;border:2px solid var(--ink);border-radius:50%;background:#a9bbd9}.tn-dots i.on{background:var(--gold)}
+.tn-txt p{font-size:1em;font-weight:600;line-height:1.35;letter-spacing:-.05em;word-break:keep-all;color:#4a5677;padding-left:2.85em;text-indent:-2.85em}.tn-txt u{display:inline-block;width:2.6em;margin-right:.25em;text-indent:0;color:#6b7594;font-weight:700}.tn-txt .nx{color:var(--ink)}.tn-txt .nx u{color:#14803a}
+.cl .tn .tn-buy{flex:none;width:6.9em;font-size:1.15em;min-height:max(46px,3.1em);padding:.1em .2em .38em;gap:.35em}.cl .tn .tn-buy.green,.cl .tn .tn-buy.on{font-size:1.3em;width:6.1em;min-height:max(46px,2.7em)}.tn-buy.green .tn-star,.tn-buy.on .pr{margin-right:.28em}
+.cl .tn .tn-buy.lack{flex-direction:column;gap:.1em;--a:#fff;--b:#96a9c7;color:var(--ink)}.tn-buy.lack .pr{font-size:.95em}.tn-buy.lack b{font-weight:400;font-size:max(13px,.92em);line-height:1.2;padding:.12em .3em;border-radius:.5em;background:linear-gradient(#dc4940,#ae1e21);color:#fff4cd;white-space:nowrap;letter-spacing:-.03em}
+.cl .tn .tn-buy.full{--a:#d9f1e3;--b:#96ceaf;color:#134d41;gap:.15em}.tn-tick{width:1.2em;height:1.2em}
+/* 아래: 내 장수 모두. 키울 수 있으면 초록 화살표 */
+.tn-who{grid-column:1/-1;display:flex;gap:max(8px,.8em);justify-content:center}.tn-who>div{display:flex;justify-content:center;gap:max(3px,.4em);max-width:max-content}
+.cl .tn-who button{position:relative;flex:0 1 auto;width:clamp(44px,3.9em,100px);aspect-ratio:1;min-height:44px;padding:0;border:3px solid var(--ink);border-radius:.8em;background:#8fd4ff}.cl .tn-who .land button{background:#a7e3a6}
+.tn-who img{display:block;width:100%;height:100%;object-fit:cover;border-radius:.55em}.cl .tn-who [aria-pressed=true]{background:#ffe39a;box-shadow:0 0 0 3px var(--gold)}.cl .tn-who div .shut{background:#8b97b4;cursor:default}.tn-who .shut img{filter:brightness(0);opacity:.32}.tn-who .tn-lock{position:absolute;left:50%;top:50%;width:45%;height:auto;transform:translate(-50%,-50%)}
+.tn-up{display:none;position:absolute;right:-.35em;top:-.45em;width:1.65em;height:1.65em}.tn-who .can .tn-up{display:block}
+.tn-msg{position:absolute;left:50%;top:.35em;transform:translate(-50%,-8px);padding:.4em 1.1em .5em;border-radius:.9em;background:var(--ink);border:2px solid #6f86d6;color:#fff;font:400 1.3em/1.2 Jua,"Malgun Gothic",sans-serif;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:3}.tn-msg.on{opacity:1;transform:translate(-50%,0)}
+/* 좁은 폰: 글 자리를 넓힌다 */
+@container (max-width:740px){.tn-in{grid-template-columns:minmax(0,.33fr) minmax(0,.67fr);padding-inline:.35em;gap:.45em .5em}.tn-say{font-size:1.2em}.tn-back p{font-size:13px;letter-spacing:-.06em}.tn-back br,.cl .tn .tn-undo .pr{display:none}.cl .tn .tn-undo{font-size:14px;padding-inline:.5em}.tn-pic{max-width:12.5%}.tn-row{gap:.4em;padding-inline:.25em .35em}.tn-txt p{letter-spacing:-.065em}.tn-stage em{font-size:1.05em;padding-inline:.45em}.cl .tn .tn-buy.lack,.cl .tn .tn-buy.full{width:92px;font-size:14px}.cl .tn .tn-buy.green,.cl .tn .tn-buy.on{width:92px;font-size:16px}.tn-buy.lack b{padding-inline:.15em;letter-spacing:-.06em}}
+/* 키가 큰 화면(컴퓨터): 남는 자리만큼 글씨와 얼굴을 키운다 */
+@container (min-width:1000px) and (max-aspect-ratio:19/10){.tn-txt p{font-size:1.12em}.tn-t{margin-bottom:.4em}.cl .tn-t h4{font-size:1.6em}.cl .tn-who button{width:4.3em}.tn-pic{max-height:6.6em;max-width:22%}}
+/* 키운 자리에서 반짝, 모습이 바뀔 때 통통 */
+.tn-row::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;background:linear-gradient(105deg,transparent 30%,#fff 48%,#ffe98a 54%,transparent 72%) no-repeat 0 0/60% 100%}
+@media(prefers-reduced-motion:no-preference){
+.tn-row.pop{animation:tn-pop .5s}.tn-row.pop::after{animation:tn-shine .65s ease-out}.tn-free.pop{animation:tn-pop .4s}.tn-up{animation:tn-hop 1.2s ease-in-out infinite}.tn-glint i{animation:tn-tw 1.8s ease-in-out infinite}.tn-glint i:nth-child(2n){animation-delay:-.9s}.tn-glint i:nth-child(3n){animation-delay:-.4s}
+.evo .old{animation:tn-out .75s ease-in forwards;transform-origin:50% 100%}.evo .new{animation:tn-in .75s .68s cubic-bezier(.3,1.5,.5,1) both;transform-origin:50% 100%}.evo .tn-glint i{animation:tn-tw .5s ease-in-out infinite}}
+@keyframes tn-pop{35%{transform:scale(1.035)}70%{transform:scale(.99)}}@keyframes tn-shine{0%{opacity:.95;background-position:-60% 0}100%{opacity:.95;background-position:190% 0}}@keyframes tn-hop{50%{transform:translateY(-3px)}}@keyframes tn-tw{50%{transform:scale(.45);opacity:.5}}
+@keyframes tn-out{20%{transform:scale(1.12,.86)}40%{transform:translateY(-7%) scale(.93,1.08)}60%{transform:scale(1.14,.84)}80%{transform:translateY(-9%) scale(.92,1.1);filter:brightness(1.5)}99%{opacity:1}100%{transform:scale(1.1,.9);filter:brightness(3);opacity:0}}
+@keyframes tn-in{0%{transform:scale(.8,1.15);filter:brightness(3);opacity:0}25%{opacity:1}55%{transform:translateY(-6%) scale(1.08);filter:brightness(1.3)}100%{transform:none}}

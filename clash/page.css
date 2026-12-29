@@ -98,4 +98,15 @@ pre{margin:18px 0 0;padding:20px;background:#fff;border:3px solid var(--ink);bor
 @media(max-width:899px){nav{position:static}html{scroll-padding-top:0}}
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 
+/* 게임 소개의 전투 카드와 소리 실험실에도 종이 바탕과 북테 단추의 색을 쓴다. */
+#play~section.pale{background:linear-gradient(#e0efff,#f1f8ff)}
+#play~section .eight>div{background:linear-gradient(#f7fdff,#dff3ff);box-shadow:inset 0 -5px #a9d7ed,0 3px var(--ink)}
+#play~section .eight .land{background:linear-gradient(#faffee,#e4f6d8);box-shadow:inset 0 -5px #b2d49c,0 3px var(--ink)}
+#play~section .eight b{background:radial-gradient(circle at 35% 28%,#fff3b8,var(--gold) 55%);box-shadow:inset 0 -3px var(--gold2)}
+#play~section #soundlab .sl-panel{background:linear-gradient(#fffdf6,var(--paper));box-shadow:inset 0 -5px var(--paper2),0 4px var(--navy)}
+#play~section #soundlab button{background:linear-gradient(#ffffffb0,transparent 46%),#fff;box-shadow:inset 0 -4px #c9d3e6,0 2px var(--ink)}
+#play~section #soundlab button.sl-play{background:linear-gradient(#3979ea,var(--sea2));box-shadow:inset 0 -4px var(--navy),0 2px var(--ink)}
+#play~section #soundlab button[aria-pressed=true]{color:var(--ink);background:linear-gradient(#fff7c0,var(--gold));box-shadow:inset 0 -4px var(--gold2),0 2px var(--ink)}
+#play~section #soundlab button:active:not(:disabled){transform:translateY(2px);box-shadow:inset 0 3px #0003}
+
 .eight{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:18px}.eight>div{position:relative;border:3px solid var(--ink);border-radius:18px;padding:12px 14px 12px 58px;background:#dff3ff}.eight .land{background:#e4f6d8}.eight b{position:absolute;left:12px;top:12px;width:34px;height:34px;border:3px solid var(--ink);border-radius:50%;background:var(--gold);font:400 19px/28px Jua,sans-serif;text-align:center}.eight .land b{border-radius:10px}.eight h3{margin:0}.eight span{font-size:14.5px;font-weight:600;color:var(--soft)}.eight p{margin:4px 0 0;font-size:15.5px}

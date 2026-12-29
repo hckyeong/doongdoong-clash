@@ -141,7 +141,7 @@ const FXR = (() => {
     if (o.burst) o.burst(); const im = pic.im;
     if (has(im)) { const h = pic.h, w = h * im.naturalWidth / im.naturalHeight, by = pic.y + h * .5; c.translate(pic.x, by); c.rotate(pic.rot || 0); c.scale(pic.sx || 1, pic.sy || 1); const X = -L.eye[0] * w, Y = pic.y - by - L.eye[1] * h; c.imageSmoothingQuality = 'high'; c.drawImage(mini(im, 480, INK), X + d * 11, Y + 7, w, h); c.drawImage(im, X, Y, w, h); } c.restore();
   }
-  const nameTag = (c, d, s, y = PB - 22) => word(c, s || '', d < 0 ? 98 : W - 98, y, min(40, 200 / max(3, [...(s || '')].length)), WHITE, -.03);
+  const nameTag = (c, d, s, y = PB - 22) => word(c, s || '', d < 0 ? 98 : W - 98, y, min(40, 200 / max(3, [...(s || '')].length)), WHITE, -.03) || word(c, d < 0 ? '일본군' : '우리 편', d < 0 ? 98 : W - 98, y - 40, 22, d < 0 ? '#ffb9a8' : '#a6e6ff', -.03);
   const veil = (c, k) => { c.fillStyle = `rgba(14,20,52,${(.82 * k).toFixed(3)})`; c.fillRect(-60, -60, W + 120, H + 120); };
   const clipTop = (c, f) => { c.save(); c.beginPath(); c.rect(-60, -60, W + 120, PB + 57); c.clip(); f(); c.restore(); }; // 아래쪽 단추 자리는 비운다
   // 손 하나 놓기. lean 0 똑바로, PI/2면 가운데를 가리킨다

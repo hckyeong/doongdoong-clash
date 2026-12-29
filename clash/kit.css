@@ -1,0 +1,16 @@
+/* 공통 재질 "둥근 북테": 게임 안 단추와 창은 모두 이 모양을 쓴다. 남색 테, 윗빛, 아래턱. 다른 CSS보다 나중에 읽는다 */
+:root{--gold2:#e8920c;--sea:#3f8cff;--sea2:#1f5fd0;--hot:#e0382e;--hot2:#a01d1a;--ok:#46c85a;--ok2:#23883a;--paper:#fff6e2;--paper2:#ecd3a0;--navy:#26356b;--navy2:#162048;--soft2:#566084}
+.clw .btn{--a:#fff;--b:#c9d3e6;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:46px;padding:5px 18px 10px;border:3px solid var(--ink);border-radius:16px;background:linear-gradient(#ffffffb0,#fff0 46%),var(--a);box-shadow:inset 0 -7px 0 var(--b),inset 0 2px 0 #fff,0 4px 0 var(--ink);font:400 19px/1.15 Jua,"Malgun Gothic",sans-serif;color:var(--ink);white-space:nowrap;touch-action:manipulation}
+.clw .btn.on,.clw .btn.gold{--a:var(--gold);--b:var(--gold2)}
+.clw .btn.blue{--a:var(--sea);--b:var(--sea2)}.clw .btn.green{--a:var(--ok);--b:var(--ok2)}.clw .btn.red{--a:#ff6a55;--b:var(--hot2)}
+.clw .btn.blue,.clw .btn.green,.clw .btn.red{color:#fff;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill}
+.clw .btn:active:not(:disabled){transform:translateY(4px);box-shadow:inset 0 3px 0 #0003}
+.clw .btn:disabled,.clw .btn[aria-disabled=true]{--a:#dfe4ee;--b:#b9c2d4;color:#5a6484;-webkit-text-stroke:0;cursor:default}
+/* 큰 창: 남색 겉틀(kt-panel) 안에 종이색 속판(kt-in), 머리에 리본(kt-ribbon) */
+.kt-panel{position:relative;border:4px solid var(--ink);border-radius:24px;background:linear-gradient(var(--navy),var(--navy2));box-shadow:inset 0 3px 0 #6f86d6,0 8px 0 #0006;padding:10px;color:var(--ink)}
+.kt-in{border:3px solid var(--ink);border-radius:16px;background:linear-gradient(#fffdf6,var(--paper));box-shadow:inset 0 -5px 0 var(--paper2)}
+.kt-ribbon{display:inline-block;padding:7px 30px 9px;background:linear-gradient(#ff6a55,var(--hot));border:3px solid var(--ink);border-radius:10px;box-shadow:inset 0 -5px 0 var(--hot2),0 4px 0 #0005;color:#fff;font:400 24px/1.1 Jua,"Malgun Gothic",sans-serif;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;white-space:nowrap}
+.kt-out{color:#fff;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;font-family:Jua,"Malgun Gothic",sans-serif}
+/* 동그란 값 표시와, 모은 별을 보여 주는 알약 */
+.kt-cost{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 5px;border-radius:13px;border:2.5px solid var(--ink);background:radial-gradient(circle at 35% 28%,#fff3b8,var(--gold) 55%);font:400 16px/1 Jua,sans-serif;color:var(--ink);-webkit-text-stroke:0}
+.kt-stars{display:inline-flex;align-items:center;gap:5px;padding:4px 13px 4px 7px;border:3px solid var(--ink);border-radius:999px;background:linear-gradient(var(--navy),var(--navy2));box-shadow:inset 0 2px 0 #6f86d6;color:#fff;font:400 18px/1 Jua,sans-serif;white-space:nowrap}.kt-stars svg{width:24px;height:24px}

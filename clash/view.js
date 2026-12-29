@@ -1,6 +1,6 @@
 // 맞붙기 화면. 있던 3D 화면(stage3d.js)의 모형, 재질, 이펙트를 물려받고 배치와 움직임만 바꾼다.
 const CLASHVIEW = (() => {
-  const { px: raw, text, star5, snap, VW, VH, INK, GOLD } = STAGE3D, { XL, XR, Z0, ZA, ZB, SK } = CLASH, HAS = id => [M3_UNITS, M3_HEROES, M3_FOES, M3_BOSSES].some(l => l.size[id]), PI = Math.PI, { sin, cos, abs, min, max, floor, atan2 } = Math, cl = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, h01 = i => { const s = sin(i * 127.1 + 311.7) * 43758.5453; return s - floor(s); };
+  const { px: raw, star5, snap, VW, VH, INK, GOLD } = STAGE3D, { XL, XR, Z0, ZA, ZB, SK } = CLASH, HAS = id => [M3_UNITS, M3_HEROES, M3_FOES, M3_BOSSES].some(l => l.size[id]), PI = Math.PI, { sin, cos, abs, min, max, floor, atan2 } = Math, cl = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, h01 = i => { const s = sin(i * 127.1 + 311.7) * 43758.5453; return s - floor(s); };
   // 화면비에 맞춘 자리 옮김은 여기 한 곳뿐이다. 규칙의 x를 우리 성(XR)에서 적 쪽으로만 K배 벌린다. 규칙, 유닛 크기, 성 오른쪽은 그대로다
   // px: 규칙 자리를 화면으로(dx: 총구처럼 모형에 붙은 거리라 벌리지 않는 몫). raw: 이미 옮긴 자리를 화면으로
   let K = 1; const X = x => x < XR ? XR - (XR - x) * K : x, px = (x, y, z, dx = 0) => raw(X(x) + dx, y, z);
@@ -49,6 +49,173 @@ const CLASHVIEW = (() => {
     abacus: { at: () => [2.2], put: c => [['hoof', c.x + 1, c.z, c.x1, c.z, 1.1]] }, koma: { at: c => c.spots.map((s, i) => c.d.hit + c.d.gap * i), put: (c, i) => i % 2 ? [] : [['crater', c.spots[i].x, c.spots[i].z, 1.3]] }, bolt: { at: c => c.chain.map((u, i) => c.d.hit + c.d.gap * i), put: (c, i) => i % 2 || !c.chain[i] ? [] : [['scorch', c.chain[i].x, c.chain[i].z, 1]] },
     waki: { at: () => [2.2], put: c => [-2.6, 2, 6.6].map(z => ['foam', c.x + 1, z, c.x + 9, z, 0.6]) }, todo: { at: () => [1.95], put: (c, i, g) => g.men.filter(u => u.why === 'mochi').slice(0, 3).map(u => ['goo', u.x, u.z, 1.2]) }, kuroda: { at: () => [2.1], put: c => [['hoof', c.x, c.z, c.e.x, c.e.z, 1]] }, kato: { at: () => [2.9], put: c => [['hoof', c.x + 1, c.z, XR - 1, c.z, 0.8]] }, hide: { at: () => [2.2, 3], put: (c, i) => [['leaf', c.x + 2.6 - i * 4, c.z + 1.6 - i * 2.6, 1.8]] } };
 
+  // 윗줄 도안은 처음 한 번만 읽고 그림과 글꼴이 준비되면 저장한 판을 갱신한다.
+  let hudVersion = 0;
+  function refreshHud() { hudVersion++; }
+  document.fonts?.addEventListener('loadingdone', refreshHud);
+  const icons = {
+    swords: '<path d="m3 3 7 2 17 18-4 4L5 10Z" fill="#b4c6e8"/><path d="m7 6 12 13" stroke="#fff" stroke-width="2"/><path d="m19 24 5-5m-2 6 5 5 3-3-5-5Z" fill="#ff674b"/><path d="m29 3-7 2L4 23l5 5 18-18Z" fill="#e2f5ff"/><path d="m25 7-14 14" stroke-width="2" stroke="#fff"/><path d="m6 22-5 5 4 4 5-5Z" fill="#ff5844"/><rect x="2" y="20" width="14" height="4" rx="2" fill="#ffc22e" transform="rotate(45 9 22)"/><rect x="16" y="20" width="14" height="4" rx="2" fill="#ffc22e" transform="rotate(-45 23 22)"/>',
+    shield: '<path d="M16 1C11 5 7 5 3 5v9q0 10 13 17 13-7 13-17V5q-6 .4-13-4Z" fill="#ffd456"/><path d="M16 6q-4 3-9 3v5q0 7.5 9 12.3 9-4.8 9-12.3V9q-5 0-9-3Z" fill="#1166e1" stroke-width="1.7"/><path d="M16 7v18q-8-4-8-11v-4Z" fill="#69d6ff" stroke="none"/><path d="M10 12v3l1 2" stroke-width="2" stroke="#fff" fill="none"/>',
+    star: '<path fill="#ffac10" d="m16 2 4.4 9.1L30 12.5l-7 6.7 1.6 10L16 24.5l-8.6 4.7 1.6-10-7-6.7 9.6-1.4Z"/><path fill="#ffe756" stroke="none" d="m16 5 3.2 7.1 7.6 1.2-6 5 .8 5.4-5.6-3.3-5.6 3.3.8-5.4-6-5 7.6-1.2Z"/><path d="m16 7.2-2.8 6-5.2.7" stroke="#fff" stroke-width="1.9" fill="none"/>',
+    flag: '<path fill="#ffb629" d="M5 4h3v26H5z"/><path d="M8 6c6-5 12 5 21 1l-4.4 6L29 19c-8 5-15-5-21 0Z" fill="#3185ff"/><path fill="none" d="M11 8c5-1 9 3 13 2" stroke="#b6f3ff" stroke-width="2"/><circle cx="6.5" cy="4.5" r="3" fill="#ffd546" stroke-width="2"/>',
+    time: '<circle cx="16" cy="16" r="14.2" fill="#fff5c3"/><path stroke="#ed4c30" stroke-width="4" d="M16 6a10 10 0 1 1-8.66 15" fill="none"/><path d="M16 8v9l-5 2" fill="none" stroke-width="3"/>',
+  };
+  for (const key in icons) {
+    const im = new Image();
+    im.onload = refreshHud;
+    im.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 32 32" stroke="#1a2140" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" fill="none">${icons[key]}</svg>`);
+    icons[key] = im;
+  }
+  // 정해진 칸 안에 한 줄로 쓰고 밝은 배경 위에서는 먹테를 두른다.
+  function label(c, s, x, y, size, width, color = '#fff', align = 'center', line = 0) {
+    c.font = size + 'px Jua,"Malgun Gothic",sans-serif';
+    c.textAlign = align; c.textBaseline = 'middle';
+    if (line) { c.lineWidth = line; c.strokeStyle = INK; c.strokeText(s, x, y, width); }
+    c.fillStyle = color; c.fillText(s, x, y, width);
+  }
+  // 위가 밝고 아래가 어두운 칠을 만든다.
+  function glaze(c, y, h, a, b, mid) {
+    const grad = c.createLinearGradient(0, y, 0, y + h);
+    grad.addColorStop(0, a); if (mid) grad.addColorStop(0.36, mid); grad.addColorStop(1, b);
+    return grad;
+  }
+  // 둥근 판과 막대를 채운다.
+  function box(c, x, y, w, h, r, fill) {
+    c.beginPath(); c.roundRect(x, y, w, h, r); c.fillStyle = fill; c.fill();
+  }
+  // 두꺼운 먹테와 안쪽 반사광, 아래 그림자를 겹쳐 놓는다.
+  function panel(c, x, y, w, h, r, top, bottom, shine) {
+    box(c, x, y + 2.5, w, h, r, '#17214380');
+    box(c, x, y, w, h, r, INK);
+    box(c, x + 2.7, y + 2.7, w - 5.4, h - 5.4, r - 2, shine);
+    box(c, x + 2.7, y + 4.7, w - 5.4, h - 7.4, r - 2, glaze(c, y, h, top, bottom));
+  }
+  // 칼과 방패 옆에 진영 체력이나 행주의 아홉 공격을 표시한다.
+  function meter(c, w, home, value, wave, level, guard) {
+    const nine = wave != null, small = w < 165, d = small ? 38 : 46, x = d + 4, len = w - x - 11;
+    panel(c, 10, 6, w - 10, 44, 13, '#405183', '#18234c', '#7284b7');
+    c.save(); c.translate(d / 2, 28); c.scale(d / 46, d / 46);
+    box(c, -23, -23, 46, 46, 23, INK);
+    box(c, -20, -20, 40, 40, 20, home ? '#1252b6' : '#a12a1b');
+    box(c, -20, -20, 40, 36, 19, '#fffbef');
+    box(c, -20, -18, 40, 34, 18, glaze(c, -18, 32, home ? '#79dcff' : '#ff9781', home ? '#2374f5' : '#de3025'));
+    c.drawImage(home ? icons.shield : icons.swords, -16, -16, 32, 32);
+    if (!nine) for (let i = 0; i < level; i++) star5(c, (i - (level - 1) / 2) * 10, 16, 5, 0, home ? GOLD : '#ff8a6a', 1.4);
+    c.restore();
+    const numWidth = min(46, len * 0.43);
+    label(c, home ? '우리 성' : nine ? '적의 공격' : '적 진영', x, 20, small ? 13 : 15, len - numWidth - 2, '#fff', 'left');
+    label(c, nine ? wave + ' / 9' : value + '%', x + len, 20, small ? 15 : 17, numWidth, home ? '#b7f4ff' : '#ffdf81', 'right');
+    box(c, x, 31, len, 12, 6, '#101630');
+    if (nine) {
+      const gold = glaze(c, -1, 2, '#ffffb0', '#ffa111');
+      for (let i = 1; i <= 9; i++) {
+        c.save(); c.translate(x + (i - 1) * len / 9, 37); c.scale(len / 9 - 0.8, i === wave ? 6 : 4.5);
+        c.fillStyle = i === wave ? gold : i < wave ? '#fb5944' : '#7580a0';
+        c.fill(new Path2D('M0 -1H.72L1 0 .72 1H0L.25 0Z')); c.restore();
+      }
+      return;
+    }
+    const span = len - 4, fill = span * value / 100;
+    if (fill) {
+      box(c, x + 2, 33, fill, 8, 4, home ? glaze(c, 33, 7, '#adffff', '#2876fa', '#42c6ff') : glaze(c, 33, 7, '#ffc692', '#f23232', '#ff7c5d'));
+      if (!home) { c.fillStyle = '#4d2339'; for (let i = span / 5; i < fill; i += span / 5) c.fillRect(x + 1 + i, 33, 2, 8); }
+    }
+    // 규칙에서 성 체력이 60% 이상이면 별 하나를 더 준다.
+    if (home) c.drawImage(icons.star, x + 2 + span * 0.6 - 9, 28, 18, 18);
+    else if (guard) { c.fillStyle = INK; c.fillRect(x + 1 + span * CLASH.C.boss.guard, 31, 2.5, 12); }
+  }
+  // 남색 천과 금테는 폭만 늘이고 목표는 글자 크기를 유지한다.
+  function mission(c, w, stage, seconds) {
+    c.save(); c.scale(w / 226, 1);
+    for (const [color, path] of [
+      ['#17234b66', 'M5-6h216v54l-108 5L5 48Z'], [INK, 'M1-6h224v51l-112 8L1 45Z'],
+      ['#e99219', 'M5-6h216v47l-108 7L5 41Z'], ['#ffe380', 'M5-6h216v45l-108 7L5 39Z'],
+      ['#26356b', 'M8-6h210v43l-105 7L8 37Z'], ['#344a8c', 'M10-6h206V7l-24 10H34L10 7Z']
+    ]) { c.fillStyle = color; c.fill(new Path2D(path)); }
+    c.strokeStyle = '#788ac6'; c.lineWidth = 1.1; c.setLineDash([3, 3]); c.stroke(new Path2D('M13 0v32l100 7 100-7V0')); c.restore();
+    const m = w / 2, gold = '#ffdf62';
+    if (seconds != null) {
+      label(c, stage.name, m - 30, 10, 13, w - 96, gold);
+      c.drawImage(icons.time, m + 12, 2, 15, 15);
+      label(c, floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0'), m + 47, 10, 15, 38, seconds <= 20 ? '#ffaf87' : '#fff');
+    } else {
+      label(c, stage.name, m, 10, 13, w - 80, gold);
+      const a = c.measureText(stage.name).width / 2 + 7;
+      box(c, m - a - 22, 10, 22, 2, 1, gold); box(c, m + a, 10, 22, 2, 1, gold);
+    }
+    label(c, stage.goal, m, 30, 16, w - 28, INK);
+    label(c, stage.goal, m, 28, 16, w - 28);
+  }
+  // 줄무늬 밧줄과 전세 문구를 그린다. 기세가 오른 쪽은 줄 끝이 빛난다.
+  function rope(c, w, side, rally) {
+    label(c, side < 0 ? '우리가 밀어요' : side > 0 ? '적이 밀어요' : '팽팽해요', w / 2, 18, 16, w - 5, '#fff', 'center', 4);
+    box(c, 0, 35, w, 8, 4, INK); box(c, 2, 37, w - 4, 4, 2, '#ffef91');
+    c.save(); c.clip(); c.strokeStyle = '#e78c28'; c.lineWidth = 3; c.beginPath();
+    for (let i = 0; i < w + 8; i += 7) { c.moveTo(i, 36); c.lineTo(i - 4, 42); }
+    c.stroke(); c.restore(); c.fillStyle = INK; c.fillRect(w / 2 - 1.5, 34, 3, 10);
+    if (rally) star5(c, rally < 0 ? w - 5 : 5, 39, 7, 0, GOLD, 1.5);
+  }
+  // 적장 얼굴 둘레에 체력을 그리고 대기 중이거나 물리친 장수도 구분한다.
+  function portrait(c, q, d) {
+    const im = face(q.id), r = d / 2, on = q.s === 1;
+    box(c, 0, 0, d, d, r, INK);
+    if (on) {
+      c.beginPath(); c.arc(r, r, r - 2.3, -PI / 2, -PI / 2 + 2 * PI * cl(q.e.hp / q.e.max));
+      c.lineWidth = 2.4; c.strokeStyle = '#ff5748'; c.stroke();
+    }
+    c.save(); box(c, 3, 3, d - 6, d - 6, r, '#e44036'); c.clip();
+    if (im.naturalWidth) c.drawImage(im, 2, 2, d - 4, d - 4);
+    if (!on) { c.fillStyle = '#1a2140ad'; c.fillRect(0, 0, d, d); }
+    c.restore();
+    if (!q.s) label(c, '?', r, r, 18, d, '#fff', 'center', 3);
+    if (q.s === 2) {
+      c.beginPath(); c.moveTo(r - 6, r); c.lineTo(r - 1, r + 5); c.lineTo(r + 7, r - 5);
+      c.strokeStyle = '#83ff95'; c.lineWidth = 3.5; c.stroke();
+    }
+    const lv = on ? q.e.lv : 0;
+    if (lv > 1) for (let i = 0; i < lv; i++) star5(c, r + (i - (lv - 1) / 2) * 9, d - 3, 4.5, 0, '#ffaf76', 1.2);
+  }
+  // 등장 띠는 기술 예고와 별개로 고정하고 좁은 화면에서만 두 줄을 쓴다.
+  function banner(c, w, d, name, arrived) {
+    panel(c, d / 2 - 6, 5, w - d / 2 + 6, 34, 10, '#fffbef', '#ffd4bc', '#fff');
+    const width = w - d - 9, x = d + width / 2 + 2;
+    if (arrived && w < 126) {
+      label(c, name, x, 15, 13, width, INK);
+      label(c, '등장!', x, 29, 13, width, '#a3321f');
+    } else label(c, name + (arrived ? ' 등장!' : ''), x, 22, 14, width, INK);
+  }
+  // 시계와 기술 이름, 막을 조건을 서로 다른 칸에 그린다.
+  function warning(c, w, time, name, need, count, ready) {
+    const split = w < 143 ? 37 : 45, x = split + 6;
+    panel(c, 0, 0, w, 44, 12, '#51324a', '#281f3b', '#935065');
+    c.drawImage(icons.time, split / 2 - 9, 4, 21, 21);
+    label(c, time, split / 2 + 1, 33, 13, split - 6, '#ffea9b');
+    c.fillStyle = '#ffffff40'; c.fillRect(split, 6, 1, 32);
+    label(c, name, x, 14, 14, w - x - 6, '#ffb18a', 'left');
+    label(c, need, x, 31, 13, w - x - 34, '#fff', 'left');
+    label(c, count, w - 8, 31, 16, 24, ready ? '#92ffb1' : '#ffe46f', 'right');
+  }
+  // 병사 강화 그림을 주어진 칸 가운데에 맞춘다.
+  function miniature(c, id, mine, size) {
+    const im = snap(id, mine), s = size / max(im.width, im.height);
+    c.drawImage(im, 16 - im.width * s / 2, 16 - im.height * s / 2, im.width * s, im.height * s);
+  }
+  // 노치와 메뉴 자리를 제외하고 원본 도안의 단위로 각 칸의 폭을 정한다.
+  function hudLayout(cv, w, h) {
+    const style = getComputedStyle(cv), sl = parseFloat(style.getPropertyValue('--sl')) || 0,
+      sr = parseFloat(style.getPropertyValue('--sr')) || 0, st = parseFloat(style.getPropertyValue('--st')) || 0;
+    const scale = min(parseFloat(style.getPropertyValue('--z')) || max(1, w / 900), (h - st) / 360, (w - sl - sr) / 600);
+    const width = (w - sl - sr) / scale, menu = max(66, 62 / scale), room = width - menu - 9;
+    const ratio = min(1, room / 747), enemy = 186 * ratio, home = 201 * ratio, goal = 226 * ratio;
+    const goalX = min(width * 0.52 - goal / 2, width - menu - home - goal - 7);
+    const gap = goalX - enemy - 9, lead = min(106, gap - 14);
+    const left = min(322, (w * 0.38 - sl) / scale - 12), title = min(134, max(74, left - 162)), space = left > 295 ? 12 : 5;
+    // 장수 카드가 오른쪽에 서는 좁은 폰에서는 우리 강화 알림도 그만큼 안으로 당긴다.
+    const side = cv.closest('.cl-side') ? 76 : 0;
+    return { height: (h - st) / scale, px: scale * cv.width / w, x: sl / scale, y: st / scale, width, menu, side, enemy, home, goal, goalX,
+      lead, leadX: 9 + enemy + (gap - lead) / 2, title, warnX: 9 + title + space, warnW: left - title - space, tiles: {} };
+  }
+
   const FRONT = 528;   // 폰에서 아래 카드보다 위에 두는 싸움터의 높이(540 가운데). 맨 앞줄 병사의 발이 514라 카드 바로 위까지 찬다
   const SPAN = [0.88, 1.36], CAMP = 6.2, KEEP = 4.3;   // 배율의 끝값, 규칙의 양 끝에서 적 진영과 우리 성의 바깥 끝까지
   class View extends STAGE3D.View {
@@ -64,6 +231,7 @@ const CLASHVIEW = (() => {
     // 남는 폭은 적 진영을 왼쪽으로 옮겨(K) 채운다. 자리가 모자라면 K를 조금 줄이고, 그래도 모자랄 때만 카메라를 더 뺀다
     // l: 왼쪽 노치의 폭, r: 오른쪽 단추가 시작하는 곳, b: 아래 카드가 시작하는 곳, t: 위쪽 추천 글이 끝나는 곳(px)
     fit(w, h, { l = 0, r = w, b = h, t = 0 } = {}) {
+      this.board = hudLayout(this.cv, w || VW, h || VH);
       const [L0, L1] = [0, 1].map(k => raw(XR - (XR - XL) * k - CAMP, 0, Z0)[0]), R0 = raw(XR + KEEP, 0, Z0)[0], left = k => L0 + (L1 - L0) * k, pick = W => cl(floor((R0 - W - L0) / (L1 - L0) * 50) / 50, ...SPAN);   // left(k): 적 진영의 왼쪽 끝, R0: 우리 성의 오른쪽 끝
       if (!w) { this.frame = this.top = this.lens = null; this.spread(pick(R0)); return { u: 1, x: 0 }; } const a = w / h, H = a > VW / VH ? { x: 0, y: 0, w: VH * a, h: VH } : { x: 0, y: 0, w: VW, h: VW / a }, u = w / H.w; H.x = min(H.w - VW, l / u); this.top = H;
       const k = pick((r - l) / (b / FRONT)), v = min((r - l) / (R0 - left(k)), b / FRONT), x = (l + r) / 2 / v - (R0 + left(k)) / 2, F = this.frame = { x, y: 0, w: w / v, h: h / v, l: l / v - x, r: r / v - x, t: t / v }, c = this.lens = STAGE3D.cam.clone(); c.setViewOffset(VW, VH, -F.x, -F.y, F.w, F.h); this.spread(k); return { u, x: H.x * u };
@@ -105,6 +273,7 @@ const CLASHVIEW = (() => {
     // 큰 스킬이 터지는 동안: 바닥을 살짝 어둡게 하고 작은 공격 이펙트를 쉬게 해서 밝은 곳을 하나로 모은다
     loud(g) { let m = 0; const k = (t, a, b) => min(cl((t - a + 0.15) / 0.18), cl((b - t) / 0.35)); for (const c of g.casts) if ((c.ult || c.foe) && !c.off && c.d.pre) m = max(m, k(c.t, c.d.pre, min(c.d.dur, c.d.pre + 1.5))); for (const f of this.bfs) if (!f.fail && f.id !== 'kuki') m = max(m, k(g.t - f.b, 1.4, 2.7)); return m; }
 
+    // 전투 소식과 모형 효과를 진행하고 적장 등장은 고정 띠에 맡긴다.
     tick(g, dt) { if (g.S.trick === 'tide') { const m = MAPS[g.id]; m.flow = (m.flow ?? 1) + (cl(g.drift / 0.32, -1, 1) - (m.flow ?? 1)) * min(1, dt * 1.5); } // 물살 무늬도 물이 흐르는 쪽으로
 
       this.scarTick(g); const t = g.t, w = this.world, sea = this.sea, run = g.fall > 0 && (t * 5 | 0) !== this.ran && (this.ran = t * 5 | 0, 1), add = (k, d, o) => this.p.push({ k, b: t, d, ...o }), fx = (d, draw, under) => this.q.push({ b: t, d, draw, under }); let n = this.p.length;
@@ -141,21 +310,21 @@ const CLASHVIEW = (() => {
         else if (e.k === 'fort') { const F = FXC[e.id], [x0, y0] = this.gunAt(e.side, e.w), a = { x0, y0, lv: e.lv, sea, calm, spots: e.spots.map(s => { const p = this.spot(s, e.w === 'a' ? 0.8 : 0); return { x: p[0], y: p[1], rx: s.r * this.WX, ry: s.r * TZ }; }) }; this.fs[e.side][e.w] = t; if (F.under) fx(F.dur, (c, q) => F.under(c, q, a), true); fx(F.dur, (c, q) => F.draw(c, q, a)); if (e.w !== 'a') jolt(2.5); }
         else if (e.k === 'evolve') { const u = e.e, h = tall(u), w = max(46, h * 0.62); fx(FXC.evolve.dur, (c, q) => { const [x, y] = this.at(u); FXC.evolve.draw(c, q, { x, y, w, h, lv: e.lv, jp: u.side > 0, calm }); }); }
         else if (e.k === 'fortup') { const h = e.side < 0 ? this.keep : this.home, [x, y] = raw(h.o.position.x, 0, h.o.position.z + 1.6); this.fs[e.side].up = t; fx(FXC.rise.dur, (c, q) => this.slid(c, this.keepIn(x, 90), x => FXC.rise.draw(c, q, { x, y, w: 200, h: 220, lv: e.lv, jp: e.side > 0, calm }))); say(e.side < 0 ? `우리 성 ${e.lv}단계!` : `적 진영 ${e.lv}단계!`, this.keepIn(x, 160), 150, e.side < 0 ? GOLD : '#ff9a8a', 34, 2); jolt(5); }
-        else if (e.k === 'foeup') this.note = [...this.note, { id: e.id, lv: e.lv, gen: e.gen, army: e.army, b: t }].slice(-2);
+        else if (e.k === 'foeup') this.note = [...this.note, { id: e.id, lv: e.lv, army: e.army, b: t }].slice(-2);
         else if (e.k === 'grain') { const [x, y] = this.at(e.e, 0.6); fx(FXC.grain.dur, (c, q) => this.slid(c, this.keepIn(x, 40), x => FXC.grain.draw(c, q, { x, y, n: e.n, big: !!e.e.d.boss, calm }))); }
         else if (e.k === 'lost') { const [x, y] = this.at(e.u); puff(x, y - 20, 12, '#fff', 130, 1.3); add('hit', 0.3, { x, y: y - 40 }); this.shout = { s: '가위바위보에서 졌다!', b: t, col: '#ff9a8a' }; jolt(7); }
         else if (e.k === 'burst') for (const s of e.l) { const b = this.spot(s); add('ring', 0.4, { x: b[0], y: b[1], r: 2.8 }); puff(b[0], b[1] - 12, 9, '#ff6a7c', 110, 1.2); jolt(6); }
         else if (e.k === 'hitspot') { const b = this.spot(e); add('ring', 0.3, { x: b[0], y: b[1], r: e.r }); jolt(3); }
         else if (e.k === 'shatter') { const [X, Y] = this.at(e.e, 0.8); this.scar([[sea ? 'ice' : 'frost', e.e.x, e.e.z, 1.1]]); puff(X, Y, 5, '#bdefff', 90, 0.9); add('hit', 0.2, { x: X, y: Y }); }
-        else if (e.k === 'bossin') { this.note = [...this.note, { id: e.e.id, lv: e.e.lv, s: `${e.e.d.name} 등장!`, b: t }].slice(-2); const [x, y] = this.at(e.e); add('ring', 0.6, { x, y, r: 9 }); puff(x, y - 20, 16, '#fff', 170, 1.5); jolt(10); }
+        else if (e.k === 'bossin') { const [x, y] = this.at(e.e); add('ring', 0.6, { x, y, r: 9 }); puff(x, y - 20, 16, '#fff', 170, 1.5); jolt(10); }
         else if (e.k === 'retreat') { for (let i = 0; i < 4; i++) { const b = px(XR - CLASH.C.fall.van, 0, Z0); add('ring', 0.6, { x: b[0], y: b[1], r: 3 + i * 1.6, wait: i * 0.13 }); } this.shout = { s: '성 앞으로 후퇴!', b: t, col: '#ffe39a', d: 1.3 }; }
         else if (e.k === 'advance') { if (!g.over) this.shout = { s: '다시 나아가자!', b: t, col: GOLD, d: 1.2 }; }
         else if (e.k === 'rout') this.shout = { s: g.S.trick === 'nine' ? '장수를 모두 물리쳤다!' : '총공격! 진영을 부숴라!', col: GOLD, b: t }; else if (e.k === 'stand') { const us = e.side < 0; for (let i = 0; i < 7; i++) { const b = px(us ? XR - 0.6 - i * 1.5 : XL + 0.6 + i * 1.5, 0, [Z0, -2.6, 7.4][i % 3]), d = i * 0.055; add('ring', 0.42, { x: b[0], y: b[1], r: 2.4 + i * 0.22, wait: d }); puff(b[0], b[1] - 8, 6, i % 2 ? us ? '#ffe39a' : '#ffc2b6' : '#fff', 130, 1.4, d); } this.shout = { s: us ? '성문을 열고 되받아쳐라!' : '적이 되받아쳐요!', b: t, col: us ? GOLD : '#ff9a8a' }; jolt(11); }
-        else if (e.k === 'alarm') { const [x, y] = this.at(e.e); say(`${(CLASH.C.boss2[e.skill] || CFG.bossSkill[e.skill]).name}!`, this.keepIn(x, 120), y - this.high(e.e) - 26, '#ff9a8a', 32, 1.6); if (CFG.bossSkill[e.skill]) this.bfs.push({ id: e.e.id, e: e.e, b: t, K0: (e.e.x - XL) / (XR - XL) }); }
+        else if (e.k === 'alarm' && CFG.bossSkill[e.skill]) this.bfs.push({ id: e.e.id, e: e.e, b: t, K0: (e.e.x - XL) / (XR - XL) });
         else if (e.k === 'plate') { const u = e.e, n = u.plates; fx(FX_JAPAN.kuki.dropDur, (c, q) => { const im = snap(u.id), [x, y] = this.at(u); FX_JAPAN.kuki.drop(c, x + im.dx * TX, y + im.dy * TX, im.tall * TX, q, max(0, n)); }); jolt(2); }
         else if (e.k === 'land') jolt(9); else if (e.k === 'news') this.shout = { s: e.s, b: t, col: e.good ? GOLD : '#ff9a8a' }; else if (e.k === 'spot') { const [x, y] = this.spot(e); add('ring', 0.5, { x, y, r: e.r || 2 }); puff(x, y - 8, 6, sea ? '#e9fbff' : '#fff', 90, 1.1); }
         else if (e.k === 'cut') { const was = this.bfs.find(f => f.e === e.e && !f.fail); this.bfs = [...this.bfs.filter(f => f.e !== e.e), { id: e.e.id, e: e.e, b: t, fail: true, cutT: was ? t - was.b : 1.4 }]; jolt(6); if (!e.clash) this.shout = { s: e.e.d.say, b: t }; }
-        else if (e.k === 'cast') { const u = e.e, [x, y] = this.at(u); u.cast = t; u.big = !!e.c.ult; const big = e.c.ult; if (!e.c.duel) say(`${SK[e.c.h].name}!`, this.keepIn(x, big ? 120 : 90), y - this.high(u) - (big ? 30 : 14), big ? GOLD : '#fff', big ? 36 : 27, big ? 1.5 : 1.3); }
+        else if (e.k === 'cast') { const u = e.e, [x, y] = this.at(u); u.cast = t; u.big = !!e.c.ult; const big = e.c.ult; if (!e.c.duel) say(`${SK[e.c.h].name}!`, this.keepIn(x, big ? 120 : 90), max((this.frame ? this.frame.t : 156) + 40, y - this.high(u) - (big ? 30 : 14)), big ? GOLD : '#fff', big ? 36 : 27, big ? 1.5 : 1.3); }
         else if (e.k === 'combo') { const [x, y] = this.at(e.e), X = this.keepIn(x, 130), a = { y: max((this.frame ? this.frame.t : 156) + 34, y - this.high(e.e) - 92), n: e.n }; fx(FXH.combo.dur, (c, q) => this.slid(c, X, x => FXH.combo.draw(c, q, { ...a, x }))); }
         // 끝까지 지켜서 이겼을 때: 적 진영은 그대로 두고, 남은 적이 달아나고 우리 성에 축포가 터진다
         else if (e.k === 'kept') { for (const u of e.fled) { const [x, y] = this.at(u); puff(x, y - 20, 10, '#fff', 140, 1.4); } for (let i = 0; i < 10; i++) { const [X, Y] = px(XR + 1 + (h01(i) - 0.5) * 7, 3 + h01(i + 3) * 3.4, Z0 + (h01(i + 7) - 0.5) * 8); add('ring', 0.5, { x: X, y: Y, r: 2.2, wait: i * 0.16 }); puff(X, Y, 10, ['#ffc42e', '#ff6a7c', '#8ceaf4', '#fff'][i % 4], 150, 1.5, i * 0.16); } this.shout = { s: '성을 지켜 냈다!', col: GOLD, b: t }; }
@@ -222,42 +391,133 @@ const CLASHVIEW = (() => {
     heat(c, g, l) {
       const T = this.calm ? 0 : this.T; for (const v of l) { const s = v.e.side, k = min(1, g.rally[s]), w = max(24, v.h * 0.34); c.globalAlpha = k * 0.6; c.fillStyle = s < 0 ? '#ffd23e' : '#ff6a4a'; c.beginPath(); c.ellipse(v.x, v.y, w, w * 0.42, 0, 0, 7); c.fill(); c.globalAlpha = k * 0.9; c.strokeStyle = '#fff'; c.lineWidth = 4; c.lineCap = 'round'; for (let i = 0; i < 3; i++) { const q = (T * 2.4 + i / 3 + v.e.uid * 0.37) % 1, x = v.x - s * (w * 0.7 + q * 34), y = v.y - v.h * (0.16 + i * 0.2); c.beginPath(); c.moveTo(x, y); c.lineTo(x - s * 16 * (1 - q), y); c.stroke(); } } c.globalAlpha = 1;
     }
+    // 병사에 붙는 효과와 체력 위에 화면 고정 정보를 얹는다.
     above(g, E, L, o) {
       const { c, T } = this, t = g.t; super.above(g, E, L, o); for (const q of this.q) if (!q.under) { c.save(); q.draw(c, t - q.b); c.restore(); }
       for (const [l, col] of [[E.foes, '#ff8a6a'], [E.units, GOLD]]) for (const v of l) { const n = lvOf(v.e); if (n > 1 && (v.e.hero || v.e.d.boss || t - (v.e.lvAt ?? -9) < 2.5)) for (let i = 0; i < n; i++) star5(c, v.x + (i - (n - 1) / 2) * 13, v.y + 12, 6, 0, col, 2); }
       if (typeof FXH3 !== 'undefined') for (const v of E.units) if (v.e.quick > 0) { c.save(); FXH3.quick(c, this.calm ? 0 : t, { x: v.x, y: v.y, h: v.h, k: min(1, v.e.quick / 0.5), calm: this.calm }); c.restore(); }
       { const K = SPELL(), B2 = CLASH.C.boss2, on = (w, v, k) => { if (!K[w]) return; c.save(); K[w](c, this.calm ? 0 : t, { x: v.x, y: v.y, h: v.h, k: cl(k), calm: this.calm }); c.restore(); }; for (const v of E.units) { if (v.e.blind > 0) on('ink', v, v.e.blind / B2.ink.time); if (v.e.stun > 0 && (v.e.why === 'yarn' || v.e.why === 'sleep')) on(v.e.why, v, v.e.stun / B2[v.e.why].stun); else if (v.e.stun > 0 && v.e.why === 'hook') on('hook', v, v.e.stun / CLASH.C.foes.grapple.hold); } for (const v of E.foes) { if (v.e.fury > 0) on('fury', v, v.e.fury / B2.drum.time); if (v.e.net > 0) on('net', v, v.e.net / v.e.net0); if (v.e.burn?.t0) on('burn', v, v.e.burn.t / v.e.burn.t0); } }
       for (const v of E.units) if (v.e.hero) { const w = 58, x = v.x - w / 2, y = v.y - v.h - 16; c.fillStyle = INK; c.fillRect(x - 3, y - 3, w + 6, 13); c.fillStyle = '#fff'; c.fillRect(x, y, w, 7); c.fillStyle = '#3f8cff'; c.fillRect(x, y, w * cl(v.e.hp / v.e.max), 7); v.e.sk.forEach((s, i) => { if (!v.e.hl[i + 1]) return; const k = cl(1 - s / v.e.hero.sk[i].cool), X = v.x - 9 + i * 18; c.beginPath(); c.arc(X, y - 11, 7, 0, 7); c.fillStyle = INK; c.fill(); c.beginPath(); c.moveTo(X, y - 11); c.arc(X, y - 11, 5, -PI / 2, -PI / 2 + k * PI * 2); c.closePath(); c.fillStyle = k >= 1 ? GOLD : i ? '#ff8a5c' : '#8ceaf4'; c.fill(); }); }
-      if (!this.event) { this.upon(c, () => this.hud(g)); this.heads(g); } const sh = this.shout; if (sh && !this.event) this.upon(c, () => { const a = t - sh.b, k = a / (sh.d || 2.2); if (k > 1) this.shout = null; else if (k < 0) return; else { c.globalAlpha = min(1, (1 - k) * 4); text(c, sh.s, VW / 2, 178 - k * 8, min(46, 900 / sh.s.length) * (a < 0.12 ? 0.6 + a / 0.12 * 0.55 : a < 0.2 ? 1.15 - (a - 0.12) / 0.08 * 0.15 : 1), sh.col || GOLD, 9); c.globalAlpha = 1; } });
+      if (!this.event) { this.heads(g); this.hud(g); }
       const v = this.event; if (v) { const q = T - v.b; if (q > v.d) this.event = null; else if (q >= 0) this.full(c, k => v.F.draw(k, q, v.a)); }
     }
-    // 위쪽 막대, 전세 막대, 강해진 병사 알림
-    hud(g) {
-      const { c } = this, E = null; const bar = (x, v, name, col, al, lock, lv) => { const w = 236, X = al === 'left' ? x : x - w; c.fillStyle = INK; c.beginPath(); c.roundRect(X - 4, 38, w + 8, 24, 12); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.roundRect(X, 42, w, 16, 8); c.fill(); if (v > 0) { c.save(); c.beginPath(); c.roundRect(X, 42, w, 16, 8); c.clip(); c.fillStyle = col; c.fillRect(al === 'left' ? X : X + w * (1 - v), 42, w * v, 16); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(X, 44, w, 4); if (lock) { c.fillStyle = INK; c.fillRect(X + w * lock - 1.5, 42, 3, 16); } c.restore(); } text(c, name, x, 30, 24, '#fff', 6, al); const n0 = al === 'left' ? x + 104 : x - 104; for (let i = 0; i < lv; i++) star5(c, n0 + (al === 'left' ? 1 : -1) * i * 21, 21, 10, 0, al === 'left' ? '#ff8a6a' : GOLD, 3); };
-      // 행주대첩은 진영을 부수는 싸움이 아니라서 몇 번째 공격인지 보여 준다
-      const nine = g.S.trick === 'nine'; bar(22, nine ? 1 - max(0, g.tk.wave - (g.en.length || g.wait.length ? 1 : 0)) / 9 : g.base / g.baseMax, nine ? `공격 ${g.tk.wave}/9` : '적 진영', '#ff5a4d', 'left', !nine && g.guard ? CLASH.C.boss.guard : 0, nine ? 0 : g.own.foeFort); bar(VW - 22, g.castle / g.castleMax, '우리 성', '#3f8cff', 'right', 0, g.own.fort);
-      // 이 싸움의 목표. 버티는 싸움이면 남은 시간도 보여 준다
-      if (g.S.goal) { const q = g.S.hold && !nine ? max(0, Math.ceil(g.S.hold - g.t)) : 0; text(c, g.S.goal + (q ? ` ${floor(q / 60)}:${String(q % 60).padStart(2, '0')}` : ''), VW / 2, 30, 20, q && q < 21 ? GOLD : '#fff', 5); }
-      // 전세 막대: 빨강이 넓으면 밀리는 중, 파랑이 넓으면 미는 중. 기세가 오른 쪽이 반짝인다
-      { const w = 236, x = VW / 2 - w / 2, y = 44, m = x + w * (0.5 + g.front * 0.44), lit = s => g.rally[s] > 0 && !this.calm && this.T * 6 % 2 < 1; c.fillStyle = INK; c.beginPath(); c.roundRect(x - 4, y - 4, w + 8, 20, 10); c.fill(); c.save(); c.beginPath(); c.roundRect(x, y, w, 12, 6); c.clip(); c.fillStyle = lit(1) ? '#ffb3a6' : '#ff5a4d'; c.fillRect(x, y, m - x, 12); c.fillStyle = lit(-1) ? '#ffe39a' : '#3f8cff'; c.fillRect(m, y, x + w - m, 12); c.restore(); c.beginPath(); c.arc(m, y + 6, 10, 0, 7); c.fillStyle = GOLD; c.fill(); c.lineWidth = 4; c.strokeStyle = INK; c.stroke(); }
-      // 일본 장수 셋: 아직 안 나왔으면 어둡게, 싸우는 중이면 둘레에 체력, 물리치면 표시를 한다
-      g.gens.forEach((q, i) => { const x = 43 + i * 52, y = 92, r = 21, im = face(q.id), on = q.s === 1; c.beginPath(); c.arc(x, y, r + (on ? 6 : 2), 0, 7); c.fillStyle = INK; c.fill(); if (on) { c.beginPath(); c.arc(x, y, r + 2.4, -PI / 2, -PI / 2 + PI * 2 * cl(q.e.hp / q.e.max)); c.lineWidth = 4.4; c.lineCap = 'butt'; c.strokeStyle = '#ff5a4d'; c.stroke(); } c.save(); c.beginPath(); c.arc(x, y, r - 1, 0, 7); c.clip(); c.fillStyle = '#e44036'; c.fill(); if (im.complete && im.naturalWidth) c.drawImage(im, x - r, y - r, r * 2, r * 2); if (!on) { c.fillStyle = q.s ? 'rgba(26,33,64,.6)' : 'rgba(26,33,64,.72)'; c.fillRect(x - r, y - r, r * 2, r * 2); } c.restore(); if (q.s === 2) { c.beginPath(); c.moveTo(x - 9, y + 1); c.lineTo(x - 2, y + 9); c.lineTo(x + 11, y - 8); c.lineCap = c.lineJoin = 'round'; c.lineWidth = 11; c.strokeStyle = INK; c.stroke(); c.lineWidth = 6; c.strokeStyle = '#5fdc6a'; c.stroke(); } if (!q.s) text(c, '?', x, y + 10, 28, '#fff', 5); const l = q.s === 1 ? q.e.lv : 1; if (l > 1) for (let j = 0; j < l; j++) star5(c, x + (j - (l - 1) / 2) * 12, y + 25, 6.5, 0, '#ff8a6a', 2.4); });
-      // 강해진 일본군: 막대 아래에 작은 그림과 단계, 막 강해졌을 때는 크게 알린다
-      const ups = g.own.foeArmy > 1 ? [[g.S.waves[0][1], g.own.foeArmy]] : []; ups.forEach(([id, l], i) => { const x = 40 + i * 42, im = snap(HAS(id + l) ? id + l : id), s = min(32 / im.height, 34 / im.width); c.beginPath(); c.arc(x, 146, 18, 0, 7); c.fillStyle = l > 2 ? '#ffb3a6' : '#ffe1db'; c.fill(); c.lineWidth = 3; c.strokeStyle = INK; c.stroke(); c.drawImage(im, x - im.width * s / 2, 146 - im.height * s / 2, im.width * s, im.height * s); text(c, `${l}`, x + 14, 166, 17, GOLD, 4); });
-      if (!nine && g.boss && g.guard && g.base <= g.baseMax * CLASH.C.boss.guard + 1) text(c, '장수부터 물리쳐요', 180, 100, 21, GOLD, 5, 'left');
-      this.note = this.note.filter(q => g.t - q.b < 2.8); this.note.forEach((q, i) => { const a = g.t - q.b, k = a < 0.25 ? 1 - (1 - a / 0.25) ** 3 : a > 2.5 ? 1 - (a - 2.5) / 0.3 : 1, x = 14 - (1 - k) * 330, y = (ups.length ? 178 : 132) + i * 58, d = q.gen ? { name: '일본 장수' } : q.army ? { name: '일본군' } : CLASH.C.foes[q.id], im = snap(HAS(q.id + q.lv) ? q.id + q.lv : q.id), s = min(42 / im.height, 50 / im.width); c.lineWidth = 4; c.strokeStyle = INK; c.fillStyle = '#ffe1db'; c.beginPath(); c.roundRect(x, y, 246, 50, 14); c.fill(); c.stroke(); c.drawImage(im, x + 32 - im.width * s / 2, y + 25 - im.height * s / 2, im.width * s, im.height * s); text(c, q.s || `${d.name} ${q.lv}단계!`, x + 64, y + 33, 23, '#fff', 6, 'left'); });
-      // 자동사냥 때 우리가 무엇을 강화했는지 오른쪽에 알린다
-      this.mine = this.mine.filter(q => g.t - q.b < 2.4 && g.t >= q.b); this.mine.forEach((q, i) => { const a = g.t - q.b, k = a < 0.25 ? 1 - (1 - a / 0.25) ** 3 : a > 2.1 ? 1 - (a - 2.1) / 0.3 : 1, w = 232, x = VW - 14 - w + (1 - k) * 320, y = 78 + i * 56, im = snap(q.id, true), s = min(42 / im.height, 50 / im.width); c.lineWidth = 4; c.strokeStyle = INK; c.fillStyle = '#d9e8ff'; c.beginPath(); c.roundRect(x, y, w, 48, 14); c.fill(); c.stroke(); c.drawImage(im, x + 32 - im.width * s / 2, y + 24 - im.height * s / 2, im.width * s, im.height * s); text(c, q.s, x + 64, y + 32, min(23, 176 / q.s.length), '#fff', 6, 'left'); });
+    // 각 자리에는 마지막 그림 한 장만 두고 표시 값이나 해상도가 달라질 때 다시 그린다.
+    tile(slot, key, x, y, w, h, paint) {
+      const { px, tiles } = this.board, tile = tiles[slot] ||= { cv: document.createElement('canvas') };
+      if (tile.key !== key || tile.version !== hudVersion || tile.w !== w || tile.h !== h) {
+        const cv = tile.cv;
+        if (tile.w !== w || tile.h !== h) { cv.width = Math.ceil(w * px); cv.height = Math.ceil(h * px); }
+        const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height);
+        c.save(); c.scale(px, px); c.lineJoin = c.lineCap = 'round'; paint(c); c.restore();
+        Object.assign(tile, { key, version: hudVersion, w, h });
+      }
+      this.c.drawImage(tile.cv, Math.round(x * px), Math.round(y * px));
     }
-    // 일본 장수 머리 위 표시. 카메라를 뒤로 뺀 만큼 키워서 글자 크기를 지킨다
+    // 화면 고정 판은 카메라 흔들림과 무관하게 실제 화소에 맞춰 붙인다.
+    hud(g) {
+      const { c } = this, { px, x, y, width, menu, enemy, home, goal, goalX, lead, leadX } = this.board;
+      c.save(); c.setTransform(1, 0, 0, 1, Math.round(px * x), Math.round(px * y));
+      const wave = g.S.trick === 'nine' ? g.tk.wave : null, guard = wave == null && g.guard;
+      const base = Math.round(cl(g.base / g.baseMax) * 100), castle = Math.round(cl(g.castle / g.castleMax) * 100);
+      this.tile('enemy', [base, wave, g.own.foeFort, guard].join(), 9, 0, enemy, 54,
+        p => meter(p, enemy, false, base, wave, g.own.foeFort, guard));
+      this.tile('home', castle + '/' + g.own.fort, width - menu - home, 0, home, 54,
+        p => meter(p, home, true, castle, null, g.own.fort));
+      const time = g.S.hold && wave == null ? max(0, Math.ceil(g.S.hold - g.t)) : null;
+      this.tile('mission', g.id + time, goalX, 0, goal, 54, p => mission(p, goal, g.S, time));
+      const side = abs(g.front) < 0.08 ? 0 : Math.sign(g.front), rally = g.rally[-1] > 0 ? -1 : g.rally[1] > 0 ? 1 : 0;
+      this.tile('lead', side * 3 + rally, leadX, 0, lead, 50, p => rope(p, lead, side, rally));
+      const mark = leadX + lead * (0.5 + 0.44 * g.front);
+      this.tile('flag', 1, mark - 18, 26, 23, 23, p => { p.translate(23, 0); p.scale(-1, 1); p.drawImage(icons.flag, 0, 0, 22, 22); });
+      const guarded = guard && g.base <= g.baseMax * CLASH.C.boss.guard + 1;
+      this.commanders(g, guarded);
+      this.updates(g, false); this.updates(g, true);
+      // 전투별 소식은 추천 문구 아래, 양쪽 알림 사이에 띄운다.
+      const sh = this.shout;
+      if (sh && g.t >= sh.b) {
+        const k = (g.t - sh.b) / (sh.d || 2.2);
+        if (k > 1) this.shout = null;
+        else {
+          const left = guarded ? 236 : this.note.length ? 164 : 112, right = sh.tip ? 140 : this.board.side + (this.mine.length ? 164 : 10);
+          const w = min(width - left - right, max(220, sh.s.length * 26 + 10));
+          const middle = cl(width / 2, left + w / 2, width - right - w / 2);
+          c.globalAlpha = this.calm ? 1 : min(1, (1 - k) * 4);
+          this.tile('news', sh.s + sh.col, middle - w / 2, sh.tip ? 62 : max(106, this.board.height * 0.24), w, 36,
+            p => label(p, sh.s, w / 2, 18, min(26, max(15, w / sh.s.length)), w - 9, sh.col || GOLD, 'center', 5));
+        }
+      }
+      c.restore();
+    }
+    // 가장 임박한 기술을 크게 보여 주고 나머지 장수는 작은 얼굴로 남긴다.
+    commanders(g, guarded) {
+      const { title, warnX, warnW } = this.board;
+      let first = null, soonest = Infinity;
+      for (const q of g.gens) if (q.s === 1) {
+        const wait = q.e.pre > 0 ? -Infinity : q.e.sk + max(0, q.e.fail);
+        if (wait < soonest) { soonest = wait; first = q; }
+      }
+      const b = first?.e, d = title < 100 ? 32 : 41;
+      if (b) {
+        const arrived = g.t - b.born < 2.8;
+        this.tile('banner', b.id + arrived, 9, 58, title, 44, c => banner(c, title, d, b.d.name, arrived));
+        const skill = CFG.bossSkill[b.skill] || CLASH.C.boss2[b.skill], block = CFG.bossSkill[b.skill] || skill.stop;
+        const [id, n] = b.d.need, total = block ? n : 1;
+        const have = block ? min(n, g.have(b)) : Number(g.t - g.lastDuel > CLASH.C.boss.duel && g.men.some(m =>
+          m.hero && !m.dead && m.d.heal === undefined && m.sk[1] <= 0 && g.free(m) && abs(m.x - b.x) < 15));
+        const need = block ? '적 곁의 ' + (id === 'bomb' ? '진천뢰' : CLASH.C.units[id].name) : '맞설 장수';
+        const time = b.pre > 0 ? '지금!' : Math.ceil(max(0, soonest, g.foeGap)) + '초 뒤';
+        this.tile('warning', [b.skill, time, need, have, total].join(), warnX, 58, warnW, 47,
+          c => warning(c, warnW, time, skill.name, need, have + '/' + total, have >= total));
+      }
+      let x = 9;
+      const y = b ? 107 : 58;
+      for (const q of g.gens) {
+        const big = q === first, size = big ? d : 28, hp = q.s === 1 ? Math.round(q.e.hp / q.e.max * 100) : 0;
+        this.tile('face' + q.id, [q.s, hp, q.e?.lv, face(q.id).naturalWidth].join(), big ? 9 : x, big ? 80 - d / 2 : y, size, size + 3,
+          c => portrait(c, q, size));
+        if (!big) x += 31;
+      }
+      const level = g.own.foeArmy, unit = g.S.waves[0][1];
+      if (level > 1) {
+        this.tile('army', unit + level, x, y - 2, 36, 34, c => {
+          box(c, 1, 1, 30, 30, 15, INK); box(c, 3, 3, 26, 26, 13, '#ffe1db');
+          miniature(c, HAS(unit + level) ? unit + level : unit, false, 22);
+          label(c, level, 28, 25, 14, 12, GOLD, 'center', 3);
+        });
+        x += 37;
+      }
+      if (b && guarded) this.tile('guard', 1, x, y, 124, 28, c => label(c, '장수부터 물리쳐요', 62, 14, 15, 118, GOLD, 'center', 4));
+    }
+    // 적 강화는 왼쪽 얼굴 아래, 우리 강화는 오른쪽 자동사냥 단추 아래에 두 칸씩 둔다.
+    updates(g, mine) {
+      const list = mine ? this.mine : this.note, duration = mine ? 2.4 : 2.8, w = 148;
+      while (list.length && g.t - list[0].b >= duration) list.shift();
+      for (let i = 0; i < list.length; i++) {
+        const q = list[i], age = g.t - q.b;
+        if (age < 0) continue;
+        const id = mine ? q.id : HAS(q.id + q.lv) ? q.id + q.lv : q.id;
+        const name = mine ? q.s : (q.army ? '일본군' : CLASH.C.foes[q.id].name) + ' ' + q.lv + '단계!';
+        this.c.globalAlpha = this.calm ? 1 : min(1, age / 0.15, (duration - age) / 0.3);
+        this.tile((mine ? 'mine' : 'note') + i, id + name, mine ? this.board.width - this.board.side - w - 9 : 9, (mine ? 107 : 142) + i * 36, w, 35, c => {
+          panel(c, 0, 0, w, 32, 12, '#fffef6', mine ? '#badaff' : '#ffd4bc', '#fff');
+          miniature(c, id, mine, 24); label(c, name, 34, 16, 14, w - 42, INK, 'left');
+        });
+      }
+      this.c.globalAlpha = 1;
+    }
+    // 장수 머리에는 체력과 다가오는 기술의 시간 고리만 남긴다.
     heads(g) {
-      const { c } = this, K = this.frame ? this.frame.w / this.top.w : 1;
-      for (const b of g.bosses) if (!b.dead && !this.bfs.some(f => f.e === b) && !(b.pre > 0)) { const [x, y] = this.at(b), y1 = max(y - TALL[b.id] * UP * TX - 14, 74); c.fillStyle = INK; c.fillRect(x - 41, y1, 82, 12); c.fillStyle = '#fff'; c.fillRect(x - 38, y1 + 3, 76, 6); c.fillStyle = '#ff5a4d'; c.fillRect(x - 38, y1 + 3, 76 * cl(b.hp / b.max), 6); }
-      // 스킬이 가장 먼저 나갈 장수 머리 위: 남은 시간과 무엇으로 막는지
-      const b = g.boss; if (b && !b.dead && b.sk < 6.5 && !this.bfs.some(f => f.e === b) && !(b.pre > 0)) { const [x0, y] = this.at(b), x = this.keepIn(x0, 118), y1 = max(y - TALL[b.id] * UP * TX - 20, (this.frame ? this.frame.t : 156) + 64 * K), block = !!(CFG.bossSkill[b.skill] || CLASH.C.boss2[b.skill].stop), [id, N] = b.d.need, n = block ? N : 1, have = block ? min(n, g.have(b)) : g.men.some(m => m.hero && m.d.heal === undefined && m.sk[1] <= 0) ? 1 : 0, k = cl(1 - b.sk / b.sk0), w = 62 + n * 46; c.save(); c.translate(x, y1); c.scale(K, K); c.translate(-x, -y1);
-        c.lineWidth = 4; c.strokeStyle = INK; c.fillStyle = have >= n ? '#ffe39a' : '#fff'; c.beginPath(); c.roundRect(x - w / 2, y1 - 56, w, 50, 14); c.fill(); c.stroke();
-        c.beginPath(); c.arc(x - w / 2 + 28, y1 - 31, 17, 0, 7); c.fillStyle = '#ffd3cc'; c.fill(); c.beginPath(); c.moveTo(x - w / 2 + 28, y1 - 31); c.arc(x - w / 2 + 28, y1 - 31, 17, -PI / 2, -PI / 2 + k * PI * 2); c.closePath(); c.fillStyle = '#e0291f'; c.fill(); c.beginPath(); c.arc(x - w / 2 + 28, y1 - 31, 17, 0, 7); c.lineWidth = 3; c.stroke(); text(c, '!', x - w / 2 + 28, y1 - 22, 25, '#fff', 5);
-        const best = g.men.filter(m => m.hero && m.d.heal === undefined).sort((p, q) => p.sk[1] - q.sk[1])[0], who = best ? best.id : g.team[0], im = snap(block ? id : HAS(who) ? who : who + 'A', true); for (let i = 0; i < n; i++) { const X = x - w / 2 + 72 + i * 46, s = min(40 / im.height, 42 / im.width); c.globalAlpha = i < have ? 1 : 0.28; c.drawImage(im, X - im.width * s / 2, y1 - 31 - im.height * s / 2, im.width * s, im.height * s); c.globalAlpha = 1; if (i < have) { c.beginPath(); c.moveTo(X + 6, y1 - 20); c.lineTo(X + 12, y1 - 13); c.lineTo(X + 22, y1 - 27); c.lineWidth = 9; c.lineCap = c.lineJoin = 'round'; c.strokeStyle = INK; c.stroke(); c.lineWidth = 4.5; c.strokeStyle = '#5fdc6a'; c.stroke(); } } c.restore(); }
+      const { c } = this;
+      for (const b of g.bosses) if (!b.dead && !this.bfs.some(f => f.e === b) && !(b.pre > 0)) {
+        const [x, y] = this.at(b), y1 = max(y - TALL[b.id] * UP * TX - 14, 74);
+        c.fillStyle = INK; c.fillRect(x - 41, y1, 82, 12);
+        c.fillStyle = '#fff'; c.fillRect(x - 38, y1 + 3, 76, 6);
+        c.fillStyle = '#ff5a4d'; c.fillRect(x - 38, y1 + 3, 76 * cl(b.hp / b.max), 6);
+        if (b.sk >= 6.5) continue;
+        c.beginPath(); c.arc(x - 47, y1 + 6, 11, 0, 2 * PI); c.fillStyle = INK; c.fill();
+        c.beginPath(); c.arc(x - 47, y1 + 6, 6.5, -PI / 2, -PI / 2 + 2 * PI * cl(1 - b.sk / b.sk0));
+        c.lineWidth = 4.5; c.strokeStyle = b.sk < 2 ? '#ff6348' : GOLD; c.stroke();
+      }
     }
   }
   return { View, snap, model };

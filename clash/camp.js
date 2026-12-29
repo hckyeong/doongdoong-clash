@@ -1,4 +1,4 @@
-// 도감: 게임 속 모습과 진짜 자료 사진을 나란히 보여 주고, 진짜로는 어떤 사람과 물건이었는지 알려 준다. 장수의 사진과 글은 clash/people.js, 병사와 배와 성은 clash/things.js, 유물은 game/relics.js에 있다. UNIT과 TREE의 글은 싸움 화면의 강화 창에서도 쓴다.
+// 도감: 게임 속 모습과 진짜 자료 사진을 나란히 보여 주고, 진짜로는 어떤 사람과 물건이었는지 알려 준다. 장수의 사진과 글은 clash/people.js, 병사와 배와 성은 clash/things.js, 유물은 game/relics.js에 있다. UNIT과 TREE의 글은 병사와 장수 강화 안내에도 쓴다.
 const CAMP = (() => {
   const { snap } = STAGE3D, C = CLASH.C, W = 'concept/web/', calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const UNIT = { boat: ['불화살을 더 자주 쏴요', '맞은 배에 불이 붙어요'], panok: ['더 튼튼해지고 포탄이 넓게 터져요', '포탄이 가장 넓게 터져요'], gunboat: ['포탄이 배 한 척을 더 꿰뚫어요', '모두 다섯 척을 꿰뚫어요'], bombboat: ['비격진천뢰가 더 넓게 터져요', '한 번에 세 개를 던져요'], foot: ['방패가 커져서 더 오래 버텨요', '가장 단단한 방패를 들어요'], archer: ['불화살을 더 자주 쏴요', '맞은 적에게 불이 붙어요'], cannon: ['포탄이 한 명을 더 꿰뚫어요', '모두 다섯 명을 꿰뚫어요'], bomb: ['비격진천뢰가 더 넓게 터져요', '한 번에 세 개를 던져요'], rider: ['더 튼튼해지고 창이 세져요', '가장 세게 찌르며 달려요'], hwacha: ['한 번에 열한 곳에 쏟아져요', '한 번에 열네 곳에 쏟아져요'], pojak: ['그물이 커지고 더 오래 묶어요', '그물이 가장 크고 오래 묶어요'], joun: ['한 번에 두 척에 밥을 던져요', '한 번에 세 척에 밥을 던져요'], hwajeon: ['옆 배 한 척도 함께 태워요', '옆 배 두 척까지 함께 태워요'] };
@@ -38,63 +38,230 @@ const CAMP = (() => {
   const JSK = { waki: [['뱃길 돌격', '배들이 한꺼번에 돌진해요', '판옥선 둘'], ['불화살 비', '배가 많이 모인 세 곳에 불이 떨어져요']], todo: [['찰떡 세례', '떡이 붙은 배는 못 움직여요', '궁수 배 셋'], ['토끼 뜀', '폴짝 뛰어 우리 배 한가운데에 내려앉아요']], kuki: [['쇠배 변신', '쇠판 세 장을 둘러요', '화포 배 둘'], ['갈고리 낚시', '뒤쪽 배 세 척을 앞으로 끌어가요']], kuru: [['문어 먹물', '먹물을 뒤집어쓴 배는 느리게 쏴요', '진천뢰 배 둘'], ['소용돌이', '배를 가운데로 빨아들였다가 튕겨 내요']], shima: [['털실 공 굴리기', '털실에 감긴 배는 못 움직여요', '궁수 배 셋'], ['고양이 일곱 마리', '고양이들이 배 일곱 척을 덮쳐요']], kame: [['등딱지 뱅글뱅글', '등딱지에 숨어 빙글빙글 부딪혀요', '판옥선 둘'], ['물기둥 퐁퐁', '물기둥 네 개가 배를 띄워요']], kuroda: [['물소 뿔 돌진', '뿔로 밀고 들어와요', '보병 둘'], ['땅 가르기', '갈라진 땅 위의 병사가 다쳐요']], kato: [['호랑이 부르기', '호랑이가 성문까지 달려요', '궁수 셋'], ['가지창 찌르기', '한 줄로 길게 세 번 찔러요']], hide: [['황금 부채', '병사 다섯을 더 불러요', '화포 둘'], ['황금 나막신', '커다란 나막신이 세 곳을 쿵쿵 밟아요']], koni: [['졸음 가루', '모여 있는 병사가 쿨쿨 자요', '비격진천뢰 둘'], ['왕주판 쓸기', '병사를 튕겨 내고 군량도 조금 가져가요']], uki: [['대장 북 둥둥둥', '일본군이 힘을 얻어 빨리 때려요', '화포 둘'], ['왕팽이', '커다란 팽이가 다섯 곳을 통통 튀어요']], tachi: [['귤 굴리기', '귤을 밟은 병사가 넘어져요', '궁수 셋'], ['번개 여섯 갈래', '가까운 병사부터 여섯 명에게 옮겨 붙어요']] };
   // 여덟 전투에 나오는 것을 바다와 육지로 모은다. 진짜 자료가 있는 것만 보여 준다
   const of = side => { const L = ROAD.filter(i => i.startsWith(side)).map(i => C.stages[i]), all = f => [...new Set(L.flatMap(f))].filter(q => PEOPLE[q] || THINGS[q]); return { cards: all(S => S.cards).sort((a, b) => C.units[a].cost - C.units[b].cost), heroes: L[0].heroes, gens: all(S => S.gens), foes: all(S => [...S.waves.map(w => w[1]), ...S.loop[2].flat().map(w => w[0])]) }; }, S1 = of('sea'), S2 = of('land'), label = id => (C.heroes[id] || C.units[id] || C.foes[id])?.name || FORT[id][0], shorten = id => label(id).replace('비격진천뢰', '진천뢰').replace('일본 ', '');
-  const TABS = [['조선 장수', [['바다 장수', S1.heroes], ['육지 장수', S2.heroes]]], ['일본 장수', [['바다 장수', S1.gens], ['육지 장수', S2.gens], ['전쟁을 일으킨 사람', ['hide']]]], ['병사와 성', [['조선군', [...S1.cards, ...S2.cards]], ['일본군', [...S1.foes, ...S2.foes]], ['성과 진영', ['keep', 'fort', 'camp']]]], ['유물 카드', [['1592년', ROAD.slice(0, 4)], ['1593년', ROAD.slice(4, 6)], ['1597~1598년', ROAD.slice(6)]]]];
+  // 갈래 안에서 같은 줄에 놓일 두 무리를 차례로 묶는다.
+  const TABS = [
+    ['조선 장수', [['바다 장수', S1.heroes], ['육지 장수', S2.heroes]]],
+    ['일본 장수', [['바다 장수', S1.gens], ['육지 장수', S2.gens], ['전쟁을 일으킨 사람', ['hide']]]],
+    ['병사와 성', [['조선 바다', S1.cards], ['조선 육지', S2.cards], ['일본 바다', S1.foes], ['일본 육지', S2.foes], ['성과 진영', ['keep', 'fort', 'camp']]]],
+    ['유물 카드', [['1592년', ROAD.slice(0, 4)], ['1593년', ROAD.slice(4, 6)], ['1597~1598년', ROAD.slice(6)]]]
+  ];
   const last4 = ['yi', 'waki', 'panok', 'sea1'], tabOf = u => TABS.findIndex(t => t[1].some(g => g[1].includes(u))), $ = q => root.querySelector(q);
-  let id = 'yi', lv = 1, tab = -1, tale = true, cv, c, raf = 0, fx = null, now = 0, last = 0, img = null, built = false;
+  const book = `<svg viewBox="0 0 48 44" aria-hidden="true">
+    <g stroke="#171f40" stroke-width="3.4" stroke-linejoin="round">
+      <path d="M3 9Q14 5 24 11Q35 5 45 9V39Q31 35 24 41Q17 35 3 39Z" fill="#f4432a"/>
+      <path d="M6 4Q17 2 24 8Q31 2 42 4V33Q32 31 24 37Q16 31 6 33Z" fill="#fff4c4"/><path d="M24 8V36" stroke-width="2"/>
+      <path d="M11 12 19 14M11 18 19 20M11 24 16 25M29 14 37 12M29 20 37 18M29 26 35 24" stroke="#a55e33" stroke-width="2.3" stroke-linecap="round"/>
+    </g></svg>`;
+  const lens = '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="13" cy="13" r="9.5" fill="#bef4ff" stroke="#192141" stroke-width="3"/><path d="M21 21 29 29" stroke="#192141" stroke-width="5" stroke-linecap="round"/><path d="M8 13H18M13 8V18" stroke="#192141" stroke-width="2.7" stroke-linecap="round"/></svg>';
+  let id = 'yi', lv = 1, tab = -1, tale = true, c, raf = 0, fx = null, now = 0, last = 0, img = null;
 
+  // 갈래와 찾기 목록은 그대로 두고, 종이 안의 자료와 설명만 넘겨 읽는다.
   function build() {
-    built = true; root.innerHTML = `<div class="cp-tabs" role="group" aria-label="도감 갈래">${TABS.map((t, i) => `<button type="button" data-t="${i}">${t[0]}</button>`).join('')}</div><div class="cp-pick"></div>
-      <div class="cp-main"><div class="cp-head"></div><div class="cp-show"><canvas width="720" height="600" aria-hidden="true"></canvas><div class="cp-forms"></div></div><figure class="cp-real"></figure><div class="cp-info"></div></div><div class="cp-rel" hidden></div>`;
-    for (const b of root.querySelectorAll('[data-t]')) b.onclick = () => { SOUND.play('pick'); turn(+b.dataset.t); }; cv = $('canvas'); c = cv.getContext('2d');
+    root.innerHTML = `<div class="cp-bar kt-panel">
+      <h2 class="kt-out">${book}도감</h2>
+      <div class="cp-tabs" role="group" aria-label="도감 갈래">${TABS.map(([t], i) => `<button type="button" class="btn" data-t="${i}">${t}</button>`).join('')}</div>
+      <button type="button" class="btn cp-map" aria-label="전투 지도로 돌아가기">지도</button>
+    </div><div class="cp-pick"></div>
+    <div class="cp-main kt-in">
+      <div class="cp-top"><div class="cp-head"></div><div class="cp-view" role="group" aria-label="읽을 내용">
+        <button type="button" class="btn" data-view="story">진짜 이야기</button>
+        <button type="button" class="btn" data-view="skill">게임 속 기술</button>
+      </div></div>
+      <div class="cp-page" tabindex="0" aria-label="도감 내용">
+        <div class="cp-show"><div class="cp-stage"><h3 class="kt-out">게임 속 모습</h3>
+          <canvas width="720" height="600" aria-hidden="true"></canvas></div>
+          <div class="cp-forms" role="group" aria-label="모습 미리 보기"></div></div>
+        <figure class="cp-real"></figure><div class="cp-info"></div>
+      </div>
+    </div><div class="cp-rel kt-in" tabindex="0" hidden></div>`;
+    c = $('canvas').getContext('2d');
+    root.addEventListener('click', act);
   }
-  // 갈래를 바꾸면 왼쪽 목록을 다시 채우고, 그 갈래에서 마지막으로 보던 것을 연다
-  function turn(n, u) {
-    tab = n; for (const b of root.querySelectorAll('[data-t]')) b.setAttribute('aria-pressed', +b.dataset.t === n); const box = $('.cp-pick'); box.textContent = ''; box.scrollTop = 0;
-    for (const [t, l] of TABS[n][1]) {
-      const row = el('div', 'cp-row', '', el('div', '', `<h3>${t}</h3>`, box));
-      if (n === 3) for (const k of l) { const r = GROWTH.relic(k), d = RELICS[k], b = el('button', `cp-one rel mt${r.grade}${r.grade ? '' : ' shut'}`, `${r.grade ? `<img src="${W}${d.img}.webp" alt="">` : REWARD.CHEST}<span>${REWARD.place(k).split(' ')[0]}</span>`, row); b.dataset.u = k; b.onclick = () => { SOUND.play('pick'); relic(k); }; }
-      else for (const q of l) { const face = PEOPLE[q], b = el('button', `cp-one${our(q) ? '' : ' jp'}${face ? ' face' : ''}`, `<img src="${face ? `${W}face_${q}.webp` : shot(q, 1).toDataURL()}" alt=""><span>${shorten(q)}</span>`, row); b.dataset.u = q; b.onclick = () => { SOUND.play('pick'); pick(q); }; }
+  // 도감 안의 단추만 처리해 출처 링크는 원래 동작을 유지한다.
+  function act(e) {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const { t, u, view, form } = b.dataset;
+    if (form) return grade(+form);
+    if (b.matches('.cp-map')) return window.__clash.toMap();
+    SOUND.play('pick');
+    if (t != null) turn(+t);
+    else if (u) tab === 3 ? relic(u) : pick(u);
+    else if (view) {
+      tale = view === 'story';
+      info();
+      $('.cp-page').scrollTop = $('.cp-info').offsetTop;
+    } else if (b.matches('.cp-zoom')) {
+      const large = $('.cp-page').classList.toggle('big');
+      b.setAttribute('aria-label', large ? '사진 작게 보기' : '사진 크게 보기');
+      $('.cp-page').scrollTop = 0;
+    } else if (b.matches('.cp-train')) train();
+  }
+  // 실제 강화 창을 열 때만 싸움터 덮개를 보이고 돌아오면 보던 장수와 글 위치를 유지한다.
+  function train() {
+    const field = document.querySelector('#cl .cl-field'), box = field.querySelector('.cl-team');
+    const y = $('.cp-page').scrollTop;
+    close();
+    field.hidden = false;
+    box.hidden = false;
+    TRAIN.open(box, id, () => {
+      box.hidden = field.hidden = true;
+      root.hidden = false;
+      info();
+      $('.cp-page').scrollTop = y;
+      $('.cp-train').focus({ preventScroll: true });
+      last = 0;
+      raf = requestAnimationFrame(loop);
+    });
+  }
+  // 선택된 버튼에 공통 노란색과 읽기 도구용 상태를 함께 붙인다.
+  function select(q, key, value) {
+    for (const b of root.querySelectorAll(q)) {
+      const on = b.dataset[key] === String(value);
+      b.setAttribute('aria-pressed', on);
+      b.classList.toggle('on', on);
     }
-    n === 3 ? relic(last4[3]) : pick(u || last4[n]);
   }
-  const mark = u => { for (const b of root.querySelectorAll('.cp-one')) { const on = b.dataset.u === u; b.setAttribute('aria-pressed', on); if (on) { const p = $('.cp-pick'), y = b.offsetTop - p.offsetTop; if (p.scrollHeight > p.clientHeight + 4 && (y < p.scrollTop || y + b.offsetHeight > p.scrollTop + p.clientHeight)) p.scrollTop = y - 40; } } };
-  const only = rel => { $('.cp-main').hidden = rel; $('.cp-rel').hidden = !rel; };
+  // 모형을 그릴 수 없는 기기에서는 장수 얼굴이나 실제 자료 사진을 보여 준다.
+  function still(u) { return W + (PEOPLE[u] ? 'face_' : 'real_') + u + '.webp'; }
+  // 왼쪽 두 열에 초상과 이름 또는 획득한 유물의 테두리를 표시한다.
+  function turn(n, u = last4[n]) {
+    tab = n;
+    select('[data-t]', 't', n);
+    const box = $('.cp-pick');
+    box.replaceChildren();
+    box.scrollTop = 0;
+    for (const [t, list] of TABS[n][1]) {
+      const row = el('div', 'cp-row', `<h3>${t}</h3>`, box);
+      for (const q of list) {
+        const r = n === 3 && GROWTH.relic(q);
+        const src = r ? W + RELICS[q].img + '.webp' : PEOPLE[q] ? still(q) : shot(q, 1)?.toDataURL() || still(q);
+        const pic = r && !r.grade ? REWARD.CHEST : `<img src="${src}" alt="">`;
+        const name = r ? REWARD.place(q).split(' ')[0] : shorten(q);
+        const cls = r ? 'rel mt' + r.grade : PEOPLE[q] ? 'face' : 'unit';
+        el('button', 'cp-one ' + cls, `${pic}<span>${name}</span>`, row).dataset.u = q;
+      }
+    }
+    $('.cp-main').hidden = n === 3;
+    $('.cp-rel').hidden = n !== 3;
+    n === 3 ? relic(u) : pick(u);
+  }
+  // 선택된 항목이 가려진 경우에만 목록을 민다.
+  function mark(u) {
+    select('.cp-one', 'u', u);
+    const p = $('.cp-pick'), b = $('.cp-one.on');
+    if (b.offsetTop < p.scrollTop || b.offsetTop + b.offsetHeight > p.scrollTop + p.clientHeight)
+      p.scrollTop = b.offsetTop - p.clientHeight / 2;
+  }
   // 유물 카드: 받은 것은 사진과 이야기, 못 받은 것은 상자와 받는 방법
   function relic(k) {
-    last4[3] = k; const r = GROWTH.relic(k), d = RELICS[k], box = $('.cp-rel'), at = REWARD.place(k), n = GROWTH.stars3(k); only(true); mark(k); box.scrollTop = 0;
+    last4[3] = k; const r = GROWTH.relic(k), d = RELICS[k], box = $('.cp-rel'), at = REWARD.place(k), n = GROWTH.stars3(k); mark(k); box.scrollTop = 0;
     const st = `<p role="img" aria-label="별 ${n}개">${[1, 2, 3].map(i => REWARD.star(i <= n)).join('')}</p>`;
     box.innerHTML = r.grade ? `${REWARD.card(r)}<div><h2>${d.name}</h2>${st}<h3>진짜는 언제 만들었을까요?</h3><p>${d.when}</p><h3>지금은 어디에 있을까요?</h3><p>${d.where}</p>${r.grade < 3 ? `<h3>${REWARD.METAL[r.grade + 1]}테두리로 바꾸려면</h3><p>${at}에서 적의 힘을 ‘${REWARD.HARD[r.grade]}’으로 놓고 이겨요.</p>` : ''}</div>` : `<div class="cp-back">${REWARD.CHEST}</div><div><h2>${d.name}</h2>${st}<p>${at}에서 이기면 받아요. 적의 힘이 셀수록 테두리가 동, 은, 금으로 바뀌어요.</p></div>`;
   }
-  function pick(u) { id = last4[tab] = u; lv = 1; img = big(id, 1); fx = null; only(false); mark(u); draw(); $('.cp-main').scrollTop = 0; }
-  function grade(n) { if (n === lv) return; const up = n > lv; lv = n; SOUND.play(up ? 'evolve' : 'pick', { lv }); if (up) fx = { b: now, lv: n, img: big(id, n) }; else { fx = null; img = big(id, n); } draw(); }
-  const link = (u, t) => u ? `<a href="${u}" target="_blank" rel="noopener">${t}</a>` : t, steps = l => `<ol>${l.map((s, k) => `<li class="${k < lv ? 'on' : ''}"><i>${k + 1}</i><span>${s}</span></li>`).join('')}</ol>`;
+  // 고른 인물이나 물건의 소개와 사진을 채우고 첫 모습부터 보여 준다.
+  function pick(u) {
+    id = last4[tab] = u;
+    lv = 1;
+    fx = null;
+    img = big(id, 1);
+    mark(u);
+    const man = PEOPLE[id], P = man || THINGS[id], jo = our(id), full = man ? P.full : label(id);
+    const title = { yi: '난중일기', eo: '임진장초', na: '나대용 생가', jeongun: '정운공 순의비', gwonjun: '여수 선소 유적', jeonggeol: '행주산성', panok: '각선도본' }[id];
+    $('.cp-head').innerHTML = `<div class="cp-life"><h2>${full}</h2>${P.hanja ? `<b>${P.hanja}</b>` : ''}<span>${P.life}</span><strong class="${jo ? 'jo' : 'jp'}">${jo ? '조선' : '일본'}${man ? ' 사람' : FORT[id] ? '' : '군'}</strong></div>
+      <p>${!man && P.real !== full ? `<b>진짜 이름 ${P.real}</b> · ` : ''}${P.one}</p>`;
+    const page = $('.cp-page');
+    page.classList.remove('big');
+    page.scrollTop = 0;
+    $('.cp-real').innerHTML = `<h3>실제 자료${title ? ` <b>${title}</b>` : ''}</h3>
+      <button class="cp-zoom" type="button" aria-label="사진 크게 보기"><img src="${W}real_${id}.webp" alt="${P.pic.alt}">${lens}</button>
+      <figcaption><p>${P.pic.cap}</p><small>${credit(P.pic)}</small></figcaption>`;
+    $('.cp-forms').innerHTML = [1, 2, 3].map(i => `<button class="btn" type="button" data-form="${i}"><img src="${shot(id, i)?.toDataURL() || still(id)}" alt="">${i}단계</button>`).join('');
+    select('[data-form]', 'form', lv);
+    $('.cp-stage').classList.toggle('foe', !jo);
+    $('.cp-stage').classList.toggle('land', jo && !S1.cards.includes(id) && !S1.heroes.includes(id));
+    if (!img) {
+      img = new Image();
+      img.src = still(id);
+    }
+    info();
+    paint();
+  }
+  // 단계 단추로 미리 보는 모습은 저장된 장수 강화를 바꾸지 않는다.
+  function grade(n) {
+    if (n === lv) return;
+    const up = n > lv, next = big(id, n);
+    lv = n;
+    SOUND.play(up ? 'evolve' : 'pick', { lv });
+    if (up && next && !calm) fx = { b: now, lv: n, img: next };
+    else { fx = null; img = next || img; }
+    select('[data-form]', 'form', lv);
+    if (!tale) info();
+  }
+  const link = (u, t) => u ? `<a href="${u}" target="_blank" rel="noopener">${t}</a>` : t, steps = (l, level = lv) => `<ol>${l.map((s, k) => `<li class="${k < level ? 'on' : ''}"><i>${k + 1}</i><span>${s}</span></li>`).join('')}</ol>`;
   // 사진 밑에는 만든 사람, 소장처, 이용 조건을 늘 함께 적는다
   const credit = p => [link(p.page, p.title), !(p.holder || '').includes(p.author) && p.author, p.holder && `${p.holder.replace(/ 소장$/, '')} 소장`, link(p.licenseUrl, p.license), /commons\.wikimedia/.test(p.page) && '위키미디어 공용', /^CC BY/.test(p.license) && (p.crop ? '크기를 줄이고 일부를 잘랐음' : '크기를 줄였음')].filter(Boolean).join(', ');
   // 장수는 사람, 병사와 배와 성은 물건으로 묻는다. 틀은 똑같다
   const ASK = { man: ['어떤 사람이었을까요?', '임진왜란 때 무엇을 했을까요?', '게임에서는 왜 이렇게 생겼을까요?', '지금은 어디에서 볼 수 있을까요?'], thing: ['진짜로는 무엇일까요?', '임진왜란 때는 어떻게 썼을까요?', '게임에서는 왜 이렇게 생겼을까요?', '지금은 어디에서 볼 수 있을까요?'] };
   const grow = (n, l) => l.map(k => Math.round(n * k)).join(' → '), dl = l => `<dl>${l.map(([t, d]) => `<dt>${t}</dt><dd>${d}</dd>`).join('')}</dl>`;
-  function draw() {
-    const man = PEOPLE[id], P = man || THINGS[id], h = C.heroes[id], u = C.units[id], f = C.foes[id], jo = our(id), full = man ? P.full : label(id);
-    $('.cp-head').innerHTML = `<h2>${full}</h2><p class="cp-life">${!man && P.real !== full ? `<span>진짜 이름 <b>${P.real}</b></span>` : ''}${P.hanja ? `<b>${P.hanja}</b>` : ''}<span>${P.life}</span><span class="${jo ? 'jo' : 'jp'}">${jo ? '조선' : '일본'}${man ? ' 사람' : FORT[id] ? '' : '군'}</span></p><p>${P.one}</p>`;
-    const F = $('.cp-forms'); F.textContent = ''; [1, 2, 3].forEach(i => { const b = el('button', '', `<img src="${shot(id, i).toDataURL()}" alt=""><b>${i}단계</b>`, F); b.setAttribute('aria-pressed', i === lv); b.onclick = () => grade(i); });
-    const R = $('.cp-real'); if (R.dataset.u !== id) { R.dataset.u = id; R.classList.remove('big'); R.innerHTML = `<button type="button" aria-label="사진 크게 보기"><img src="${W}real_${id}.webp" alt="${P.pic.alt}"></button><figcaption><span>${P.pic.cap}</span><small>${credit(P.pic)}</small></figcaption>`; const b = R.querySelector('button'); b.onclick = () => { b.ariaLabel = R.classList.toggle('big') ? '사진 작게 보기' : '사진 크게 보기'; R.scrollIntoView({ block: 'nearest' }); }; }
-    const box = $('.cp-info'); box.innerHTML = ''; const v = el('div', 'cp-view', '', box); [['진짜 이야기', true], [man ? '게임 속 스킬' : '게임 속 능력', false]].forEach(([t, k]) => { const b = el('button', '', t, v); b.setAttribute('aria-pressed', tale === k); b.onclick = () => { if (tale === k) return; tale = k; SOUND.play('pick'); draw(); }; });
+  // 진짜 이야기와 게임 속 기술은 사진 아래 같은 자리에 번갈아 표시한다.
+  function info() {
+    const man = PEOPLE[id], P = man || THINGS[id], h = C.heroes[id], u = C.units[id], f = C.foes[id];
+    const box = $('.cp-info');
+    box.replaceChildren();
+    select('[data-view]', 'view', tale ? 'story' : 'skill');
     if (tale) { const T = el('div', 'cp-tale', ASK[man ? 'man' : 'thing'].map((q, i) => `<div><h3>${q}</h3><p>${[P.who, P.war, P.look, P.see][i]}</p></div>`).join(''), box); el('p', 'cp-src', `<b>더 읽어 보기</b> ${P.src.map(([t, a]) => link(a, t)).join(' · ')}`, T); return; }
     const S = el('div', 'cp-skill', '', box), part = (n, kind, name, more) => el('div', `cp-branch b${n}`, `<div class="cp-kind">${kind}</div>${name ? `<h3>${name}</h3>` : ''}${more}`, S), K = C.foe;
-    if (h) { TREE[id].forEach((n, i) => part(i, ['기본 공격', '스킬', '필살기'][i], n[0], steps(n.slice(1)))); const D = DUEL[id]; part(3, '맞대결 스킬', D ? h.duel.name : '', D ? `<p>${D[0]}. 가위바위보에서 이겼을 때만 나와요.</p><p>${D[1]}.</p>` : '<p>뒤에서 고치는 장수라 맞대결을 하지 않아요.</p>'); el('p', 'cp-src', '싸움 중에 군량으로 스킬과 필살기를 차례로 해방하고 3단계까지 강화해요. 해방과 강화를 두 번 하면 2단계, 다섯 번 하면 3단계 모습이 돼요.', box); return; }
+    if (h) {
+      const mine = GROWTH.roster(S1.heroes.includes(id) ? 'sea1' : 'land1').some(r => r.h === id && r.open);
+      const levels = mine && GROWTH.HERO.lv(id);
+      const guide = el('div', 'cp-guide', '<p>싸움이 끝나면 모은 별로 장수의 기술을 키워요. 두 번 키우면 2단계 모습, 다섯 번 키우면 3단계 모습이 돼요.</p>', S);
+      if (mine) el('button', 'btn on cp-train', '장수 강화', guide);
+      TREE[id].forEach((n, i) => {
+        const current = mine ? `<span class="cp-dots" role="img" aria-label="${levels[i] ? '지금 ' + levels[i] + '단계' : '아직 잠겨 있어요'}">${[1, 2, 3].map(k => `<i class="${k <= levels[i] ? 'on' : ''}"></i>`).join('')}</span>` : '';
+        part(i, ['기본 공격', '스킬', '필살기'][i] + current, n[0], steps(n.slice(1), mine ? levels[i] : lv));
+      });
+      const D = DUEL[id];
+      part(3, '맞대결 스킬', D ? h.duel.name : '', D ? `<p>${D[0]}. 가위바위보에서 이겼을 때만 나와요.</p><p>${D[1]}.</p>` : '<p>뒤에서 고치는 장수라 맞대결을 하지 않아요.</p>');
+      return;
+    }
     if (FORT[id]) { part(0, '단계마다 느는 무기', '', steps(FORT[id].slice(1))); part(1, '단계가 오르면', '', '<p>체력과 공격력이 오르고 무기가 하나씩 늘어요.</p>'); return; }
     if (u) { part(0, '하는 일', u.job, steps(['기본 모습이에요', ...UNIT[id]])); part(1, '단계마다 세지는 힘', '', dl([['체력', grow(u.hp, C.grow.unit)], ['공격', grow(u.dmg, C.grow.unit)]])); return; }
     if (man) JSK[id].forEach((n, i) => part(i + 1, i ? '두 번째 스킬' : '첫 번째 스킬', n[0], `<p>${n[1]}.</p>${n[2] ? `<p>막는 방법: <em>${n[2]}</em></p>` : ''}`)); else part(1, '싸우는 방법', '', `<p>${FOE[id]}.</p>${f.best ? `<p>잘 통하는 병사: <em>${C.units[f.best].name}</em></p>` : ''}`);
     part(0, '단계마다 세지는 힘', '', dl([['물리치면', `군량 ${grow(f.food, K.food)}`], ['체력', grow(f.hp, K.unit)], ['공격', grow(f.dmg, K.unit)]]));
   }
+  // 도감을 보는 동안만 모형을 움직인다.
   function loop(t) {
-    raf = requestAnimationFrame(loop); const dt = last ? Math.min(0.1, (t - last) / 1000) : 0; last = t; now += dt; paint();
+    raf = requestAnimationFrame(loop);
+    const dt = last ? Math.min(0.1, (t - last) / 1000) : 0;
+    last = t;
+    now += dt;
+    if (tab !== 3 && !$('.cp-page').classList.contains('big')) paint();
   }
+  // 무대 위 모형을 살짝 띄우고 단계가 오르면 변신 효과를 재생한다.
   function paint() {
-    const w = 720, h = 600, sea = [S1.cards, S1.heroes, S1.foes, [...S1.gens, 'fort']].some(l => l.includes(id)), foe = !our(id); c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = foe ? '#f28c78' : sea ? '#2cc0f2' : '#8fd4a0'; c.fillRect(0, 0, w, h); c.fillStyle = foe ? '#f8b4a6' : sea ? '#7ddcf8' : '#c2ecc0'; c.beginPath(); if (foe) { c.arc(360, 330, 270, 0, 7); c.fill(); c.fillStyle = '#fcd3ca'; c.beginPath(); c.arc(360, 330, 180, 0, 7); } else for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2 + (calm ? 0 : now * 0.12); c.moveTo(360, 330); c.lineTo(360 + Math.cos(a) * 720, 330 + Math.sin(a) * 720); c.lineTo(360 + Math.cos(a + 0.22) * 720, 330 + Math.sin(a + 0.22) * 720); } c.fill();
-    c.fillStyle = foe ? '#c9584a' : sea ? '#1f9fd6' : '#5fae6d'; c.strokeStyle = '#1a2140'; c.lineWidth = 7; c.beginPath(); c.ellipse(360, 520, 230, 46, 0, 0, 7); c.fill(); c.stroke();
-    const q = fx ? now - fx.b : 9; if (fx && q > 0.55 && img !== fx.img) img = fx.img; if (!img) return; const s = Math.min(430 / img.height, 560 / img.width), k = q > 0.55 && q < 0.8 ? 1 + 0.12 * Math.sin((q - 0.55) / 0.25 * Math.PI) : 1, bob = calm ? 0 : Math.sin(now * 2) * 4, iw = img.width * s * k, ih = img.height * s * k; c.imageSmoothingQuality = 'high'; c.drawImage(img, 360 - iw / 2, 528 - ih + bob, iw, ih);
+    if (!c) return;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, 720, 600);
+    const q = fx ? now - fx.b : 9; if (fx && q > 0.55 && img !== fx.img) img = fx.img; if (!img?.width) return; const s = Math.min(436 / img.height, 600 / img.width), k = q > 0.55 && q < 0.8 ? 1 + 0.12 * Math.sin((q - 0.55) / 0.25 * Math.PI) : 1, bob = calm ? 0 : Math.sin(now * 2) * 4, iw = img.width * s * k, ih = img.height * s * k; c.imageSmoothingQuality = 'high'; c.drawImage(img, 360 - iw / 2, 528 - ih + bob, iw, ih);
     if (fx) { if (q > FXH.evolve.dur) fx = null; else { c.save(); FXH.evolve.draw(c, q, { x: 360, y: 524, w: 210, h: Math.min(330, ih * 0.8), lv: fx.lv, calm }); c.restore(); } }
   }
-  return { UNIT, TREE, big, open(u) { root.hidden = false; if (!built) build(); u = u || id; turn(tab === 3 ? 3 : tabOf(u), u); last = 0; if (!raf) raf = requestAnimationFrame(loop); }, close() { root.hidden = true; cancelAnimationFrame(raf); raf = 0; }, step(d) { now += d; paint(); }, grade, get id() { return id; } };
+  // 열 때 지정한 항목이 없으면 갈래와 마지막으로 보던 항목을 복원한다.
+  function open(u) {
+    root.hidden = false;
+    if (!c) build();
+    const n = u ? tabOf(u) : tab;
+    turn(n < 0 ? 0 : n, n < 0 ? undefined : u);
+    last = 0;
+    if (!raf) raf = requestAnimationFrame(loop);
+  }
+  // 닫힌 도감은 다음 프레임을 그리지 않는다.
+  function close() {
+    root.hidden = true;
+    cancelAnimationFrame(raf);
+    raf = 0;
+  }
+  // 지정한 시간만큼 모형과 효과를 진행한다.
+  function step(d) { now += d; paint(); }
+  return { UNIT, TREE, big, open, close, step, grade, get id() { return id; } };
 })();

@@ -1,0 +1,55 @@
+/* 표지 안쪽 크기를 기준으로 삼아 세로로 든 폰에서도 회전한 게임 화면에 맞춘다. */
+.cl-cover{
+  position:absolute;z-index:7;left:0;top:0;width:100%;aspect-ratio:16/9;
+  border:4px solid var(--ink);border-radius:20px 20px 0 0;overflow:hidden;
+  background:#192447;container:cover / size;
+}
+.wide-play .cl-cover{inset:0;width:auto;height:auto;aspect-ratio:auto;border:0;border-radius:0}
+.cl-cover.off{opacity:0;transform:scale(1.04);pointer-events:none}
+.cl-cover .cv-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 53%}
+.cl-cover::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#06113670,transparent 30%);pointer-events:none}
+.cl-cover .cv-title{
+  position:absolute;left:50%;top:max(2%,var(--st,0px));transform:translateX(-50%);
+  width:min(39cqw,85cqh);height:auto;pointer-events:none;
+  font-size:min(1.831cqw,3.98cqh);filter:drop-shadow(0 .22em 0 #0811326e) drop-shadow(0 .38em .5em #060d276b);
+}
+/* 표지 어디를 눌러도 시작한다. 키보드 초점은 노란 단추에 표시한다. */
+.cl .cl-cover button.cv-go{
+  position:absolute;z-index:1;inset:0;width:100%;height:100%;min-height:0;
+  padding:0;border:0;border-radius:0;background:transparent;cursor:pointer;
+  font-size:max(11px,min(1.831cqw,3.98cqh));
+}
+.cv-start{
+  position:absolute;left:50%;bottom:max(7.2%,calc(var(--sb,0px) + .45em));transform:translateX(-50%);
+  display:flex;align-items:center;justify-content:center;gap:.6em;
+}
+.cv-start::before,.cv-start::after{
+  content:"";width:1.3em;height:1.6em;background:#fff5aa;
+  clip-path:polygon(50% 0,64% 39%,100% 50%,64% 60%,50% 100%,36% 60%,0 50%,36% 39%);
+}
+.cv-start .btn.gold{
+  position:relative;gap:.52em;min-width:7.55em;height:2.2em;min-height:44px;
+  padding:.12em .95em .36em;border:.115em solid var(--ink);border-radius:.76em;
+  font-size:1.9em;line-height:1.1;text-shadow:0 .055em #fff3a3;
+  background:linear-gradient(#fff7c0,#ffdc41 30%,#ffc626 52%,#ffb414);
+  box-shadow:inset 0 .11em #fffceb,inset 0 -.23em #de760b,inset 0 -.32em #ff9912,0 .14em var(--ink),0 .29em .32em #0007;
+}
+.cv-start .btn::before{content:"";position:absolute;top:9%;left:7%;width:16%;height:11%;background:#fffde2;transform:skew(-30deg);border-radius:80%}
+.cv-start .btn::after{content:"";width:.57em;height:.72em;background:var(--ink);clip-path:polygon(0 0,100% 50%,0 100%)}
+.cv-go:focus-visible{outline:0}
+.cv-go:focus-visible .btn{outline:4px solid white;outline-offset:5px}
+.cv-go:active .btn{transform:translateY(4px);box-shadow:inset 0 3px 0 #0003}
+@media (prefers-reduced-motion:no-preference){.cl-cover{transition:opacity .32s,transform .32s}}
+@media (prefers-reduced-motion:reduce){.cl-cover.off{transform:none;transition:none}}
+@container cover (max-aspect-ratio:19/10){
+  .cl-cover .cv-title{top:max(4%,var(--st,0px));width:43%}
+  .cv-start{bottom:max(10.5%,calc(var(--sb,0px) + .45em));gap:0}
+  .cv-start .btn.gold{font-size:2.08em}
+}
+/* 창이 좁아질 때 두 장수의 얼굴이 잘리지 않도록 배경 확대를 멈춘다. */
+@container cover (max-aspect-ratio:10/7){
+  .cv-scene::before{content:"";position:absolute;inset:-6%;background:url(../concept/web/cover.webp) center/cover;filter:blur(3cqw) brightness(.72)}
+  .cl-cover .cv-bg{height:70cqw;top:50%;transform:translateY(-50%);mask-image:linear-gradient(transparent,#000 10% 90%,transparent)}
+  .cl-cover .cv-title{width:min(82cqw,calc(85cqh - 22cqw));top:max(3%,calc(50% - 59cqw))}
+  .cv-start{bottom:max(7%,calc(50% - 44cqw));font-size:max(11px,2.8cqw)}
+}

@@ -66,7 +66,7 @@ const GACHA = (() => {
 
   // 새 장수의 그림: 도감에서 쓰는 3D 모습. 3D를 못 쓰는 기기에서는 얼굴 그림
   function figure(h) {
-    let im = null; try { im = CAMP.big(h, 1); } catch { } if (!im) { im = new Image(); im.src = `concept/web/face_${h}.webp`; return { im, dark: null }; }
+    let im = null; try { im = STAGE3D.dead ? null : STAGE3D.snap(CLASHVIEW.model({ hero: 1, id: h, lv: 1, d: CLASH.C.heroes[h] }), true, {}, '큰', 960); } catch { } if (!im) { im = new Image(); im.src = `concept/web/face_${h}.webp`; return { im, dark: null }; }
     const p = 14, d = document.createElement('canvas'), m = document.createElement('canvas'); d.width = m.width = im.width + p * 2; d.height = m.height = im.height + p * 2; const x = m.getContext('2d'), y = d.getContext('2d'), L = FXH.lookOf(h, 1);
     x.drawImage(im, p, p); x.globalCompositeOperation = 'source-in'; x.fillStyle = L.c[2]; x.fillRect(0, 0, m.width, m.height); for (let i = 0; i < 16; i++) y.drawImage(m, cos(i / 16 * TAU) * p * 0.8, sin(i / 16 * TAU) * p * 0.8); x.fillStyle = INK; x.fillRect(0, 0, m.width, m.height); y.drawImage(m, 0, 0); return { im, dark: d, p };
   }
@@ -77,10 +77,10 @@ const GACHA = (() => {
     const k = min(h / 540, w / 700), W = w / k, H = h / k, X = W / 2, Y = H - 74, z = min(0.86, (H - 130) / 482), T0 = calm ? 0 : T; Object.assign(S, { W, H }); c.setTransform(r * k, 0, 0, r * k, 0, 0); c.lineCap = 'round';
     const L = S.h && FXH.lookOf(S.h, 1).c;
     if (st === 'who' || st === 'new' || (st === 'open' && t > 0.14)) {
-      const cx = W * 0.3, fy = H - 66, q = st === 'open' ? 0 : t, on = st === 'new', im = S.fig.im, iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height; c.fillStyle = L[1]; c.fillRect(0, 0, W, H);
+      const cx = W * 0.275, fy = H - 46, q = st === 'open' ? 0 : t, on = st === 'new', im = S.fig.im, iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height; c.fillStyle = L[1]; c.fillRect(0, 0, W, H);
       const g = st === 'open' ? 0 : on ? 1 + 0.16 * (1 - out(cl(t / 0.5))) : 0.72 * back(cl(q / 0.35)); if (g > 0) { bloom(c, cx, H * 0.48, 262 * g, 12, L[0], T0 * 0.1); bloom(c, cx, H * 0.48, 205 * g, 12, on ? L[2] : L[1], -T0 * 0.14); if (on) bloom(c, cx, H * 0.48, 150, 8, '#fff6dc', T0 * 0.1); }
       c.fillStyle = INK; c.globalAlpha = 0.28; c.fillRect(0, fy - 4, W, H); c.globalAlpha = 1; c.beginPath(); c.ellipse(cx, fy, 176, 32, 0, 0, TAU); pen(c, L[0], 6); c.beginPath(); c.ellipse(cx, fy - 7, 160, 24, 0, 0, TAU); pen(c, on ? GOLD : L[1], 5);
-      if (iw && st !== 'open') { const s = min((H - 122) / ih, W * 0.5 / iw), up = on ? 1 + 0.13 * sin(cl(t / 0.28) * PI) : back(cl(q / 0.32)), bob = on ? sin(T0 * 2) * 4 : 0, jig = on ? 0 : sin(T0 * 30) * 2.4 * cl(q); c.save(); c.translate(cx + jig, fy + 2 + bob); c.scale(s * (2 - up) ** 0.5, s * up); c.imageSmoothingQuality = 'high';
+      if (iw && st !== 'open') { const s = min((H - 92) / ih, W * 0.53 / iw), up = on ? 1 + 0.13 * sin(cl(t / 0.28) * PI) : back(cl(q / 0.32)), bob = on ? sin(T0 * 2) * 4 : 0, jig = on ? 0 : sin(T0 * 30) * 2.4 * cl(q); c.save(); c.translate(cx + jig, fy + 2 + bob); c.scale(s * (2 - up) ** 0.5, s * up); c.imageSmoothingQuality = 'high';
         if (S.fig.dark && !on) c.drawImage(S.fig.dark, -iw / 2 - S.fig.p, -ih - S.fig.p); else { if (S.fig.dark && t < 0.3) c.drawImage(S.fig.dark, -iw / 2 - S.fig.p, -ih - S.fig.p); c.save(); c.beginPath(); c.rect(-iw / 2, -ih * out(cl(t / 0.26)), iw, ih); c.clip(); c.drawImage(im, -iw / 2, -ih, iw, ih); c.restore(); } c.restore(); }
       if (!on && st === 'who') for (let i = 0; i < 3; i++) { const a = back(cl((q - 0.12 - i * 0.16) / 0.25)); if (a > 0) say(c, '?', W * (0.6 + i * 0.12), H * (0.5 - (i % 2) * 0.1) + sin(T0 * 6 + i) * 8, 120 * a, L[2], 14); }
       if (!on && st === 'who') say(c, '누구지?', W * 0.72, H * 0.74, 54 * back(cl(q / 0.3)), '#fff', 11);
@@ -102,8 +102,8 @@ const GACHA = (() => {
   function go(st) {
     S.st = st; S.t = 0; S.n = -1; S.root.dataset.st = st; const { W = 960, H = 540 } = S;
     if (st === 'turn') SOUND.play('gacha_turn'); else if (st === 'drop') SOUND.play('gacha_drop'); else if (st === 'open') { SOUND.play('gacha_open'); }
-    else if (st === 'who') { SOUND.play('gacha_who'); const L = FXH.lookOf(S.h, 1).c; bits(34, W * 0.3, H * 0.5, 460, [L[0], L[2], '#fff', GOLD]); }
-    else if (st === 'new') { SOUND.play('gacha_new'); bits(46, W * 0.3, H * 0.42, 520, FIVE, 1, 260); result(); }
+    else if (st === 'who') { SOUND.play('gacha_who'); const L = FXH.lookOf(S.h, 1).c; bits(34, W * 0.275, H * 0.5, 460, [L[0], L[2], '#fff', GOLD]); }
+    else if (st === 'new') { SOUND.play('gacha_new'); bits(46, W * 0.275, H * 0.42, 520, FIVE, 1, 260); result(); }
   }
   function step(dt) {
     if (!S) return; S.T += dt; S.t += dt; for (const p of S.bits) { p.b += dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.kind) { p.vx *= 1 - dt * 1.6; p.vy = min(p.vy, 150); } } S.bits = S.bits.filter(p => p.b < p.life);
@@ -115,14 +115,14 @@ const GACHA = (() => {
   function begin() { if (!GROWTH.pulls(S.id)) return; const h = GROWTH.pull(S.id); S.h = h; S.fig = figure(h); S.fresh.push(h); S.bits = []; count(); $('.gc-card').hidden = true; $('.gc-go').hidden = true; go('turn'); }
   function result() {
     const d = CLASH.C.heroes[S.h], n = count(), b = $('.gc-card'), T = CAMP.TREE[S.h], left = GROWTH.roster(S.id).filter(r => !r.open).length;
-    b.innerHTML = `<small>새 장수가 왔어요!</small><h3>${d.name}</h3><p class="gc-role">${REWARD.ROLE[S.h]}</p><ul>${d.sk.map((k, i) => `<li><b>${k.name}</b>${T[i + 1][1]}</li>`).join('')}</ul><div>${n ? `<button type="button" class="btn on" data-g="more">한 번 더 뽑기</button>` : ''}<button type="button" class="btn${n ? '' : ' on'}" data-g="done">장수 고르기</button></div>${left ? '' : '<p>장수를 모두 모았어요!</p>'}`; b.hidden = false;
+    b.innerHTML = `<div class="rw-sash"><i></i><i></i><h2 class="kt-ribbon">새 장수가 왔어요!</h2></div><div class="kt-in"><h3>${d.name}</h3><p class="gc-role">${REWARD.ROLE[S.h]}</p><ul>${d.sk.map((k, i) => `<li><b>${k.name}</b>${T[i + 1][1]}</li>`).join('')}</ul><div class="gc-btns">${n ? `<button type="button" class="btn on" data-g="more">한 번 더 뽑기</button>` : ''}<button type="button" class="btn${n ? '' : ' on'}" data-g="done">장수 고르기</button></div>${left ? '' : '<p class="gc-all">장수를 모두 모았어요!</p>'}</div>`; b.hidden = false;
     b.querySelector('[data-g=done]').onclick = close; const m = b.querySelector('[data-g=more]'); if (m) m.onclick = begin; (m || b.querySelector('[data-g=done]')).focus({ preventScroll: true });
   }
   function press() { if (!S) return; if (S.st === 'wait') begin(); else if (S.st === 'tap' && S.t > 0.15) go('open'); }
   function close() { const s = S; if (!s) return; S = null; cancelAnimationFrame(raf); raf = 0; s.done(s.fresh); }
   // box: 창을 그릴 자리, id: 싸움터, done(새로 온 장수들): 뽑기를 마치면 부른다
   function open(box, id, done) {
-    const sea = id.startsWith('sea'); box.innerHTML = `<div class="gc" data-st="wait"><canvas aria-hidden="true"></canvas><div class="gc-top"><h3>${sea ? '바다' : '육지'} 장수 뽑기</h3><span class="gc-n">남은 뽑기 <b></b></span><button type="button" class="btn gc-x">돌아가기</button></div><p class="gc-note">꽝이 없어요.<br>아직 없는 장수가 나와요.</p><button type="button" class="btn on gc-go">손잡이 돌리기</button><div class="gc-card" role="status" hidden></div></div>`;
+    const sea = id.startsWith('sea'); box.innerHTML = `<div class="gc-box"><div class="gc" data-st="wait"><canvas aria-hidden="true"></canvas><div class="gc-top"><h3>${sea ? '바다' : '육지'} 장수 뽑기</h3><span class="gc-n">남은 뽑기 <b></b></span><button type="button" class="btn gc-x">돌아가기</button></div><p class="gc-note">꽝이 없어요.<br>아직 없는 장수가 나와요.</p><button type="button" class="btn on gc-go">손잡이 돌리기</button><div class="gc-card kt-panel" role="status" hidden></div></div></div>`;
     const root = box.querySelector('.gc'), cv = root.querySelector('canvas'); S = { box, id, done, root, cv, c: cv.getContext('2d'), st: 'wait', t: 0, T: 0, bits: [], fresh: [], h: null }; count();
     cv.onclick = press; root.querySelector('.gc-go').onclick = e => { e.stopPropagation(); press(); }; root.querySelector('.gc-x').onclick = () => { SOUND.play('pick'); close(); }; root.onkeydown = e => { if (S?.st === 'tap' && (e.key === ' ' || e.key === 'Enter') && e.target !== root.querySelector('.gc-x')) { e.preventDefault(); press(); } };
     root.querySelector('.gc-go').focus({ preventScroll: true }); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
