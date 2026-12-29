@@ -8,7 +8,9 @@
   const unitPic = (u, lv) => { const m = u + (lv > 1 ? lv : ''); return STAGE3D.dead ? `${W}m3_${u}.webp` : url(size1(m) ? m : u); }, keepPic = lv => STAGE3D.dead ? '' : url('@keep' + lv, false);
   // keep: 자동사냥을 켜 두었나. 지도에 갔다 와도 그대로 이어 간다. turn: 싸움을 끊지 않고 자동과 직접을 바꾼다
   let keep = false; const turn = v => { auto = keep = v; ui(); };
-  const pips = [], manual = () => { if (auto) turn(false); }, say = (n, o) => SOUND.play(n, o), pan = x => cl(x / 12, -1, 1), tell = (s, why) => { const h = $('.cl-hint'); put(h, s && `<span>${ic('spark')}<span class="cl-say">${s}</span>${ic('spark')}</span>${why ? `<small>${why}</small>` : ''}`); h.hidden = !s; }, act = (ok, ...a) => { ok ? a[0] && say(...a) : say('no'); ui(); };
+  // touch: 자동사냥 중에 내가 눌러도 자동은 켜진 채다. 누른 뒤 2.5초는 자동이 손을 멈춰 군량을 먼저 써 버리지 않게 한다. mine: 방금(s초 안에) 내가 눌렀나
+  let hit = {}; const touch = () => { hit = { g, t: g.t }; }, mine = s => hit.g === g && g.t - hit.t < s;
+  const pips = [], say = (n, o) => SOUND.play(n, o), pan = x => cl(x / 12, -1, 1), tell = (s, why) => { const h = $('.cl-hint'); put(h, s && `<span>${ic('spark')}<span class="cl-say">${s}</span>${ic('spark')}</span>${why ? `<small>${why}</small>` : ''}`); h.hidden = !s; }, act = (ok, ...a) => { ok ? a[0] && say(...a) : say('no'); ui(); };
   // 그림 표식. 카드, 군량, 북과 후퇴, 추천 글이 함께 쓴다
   const SVG = { lock: '<path fill="#f2fbff" d="M7 17V11a9 9 0 0 1 18 0v6h-5v-6a4 4 0 0 0-8 0v6Z"/><rect x="4" y="13" width="24" height="17" rx="4" fill="#ee991a"/><rect x="5.5" y="14.3" width="21" height="11.8" rx="3" stroke="none" fill="#ffd649"/><circle cx="16" cy="20" r="2" fill="#1a2140" stroke-width="1.5"/><path d="M16 21v3"/>', clock: '<circle cx="16" cy="16" r="14" fill="#43c7ff"/><circle cx="16" cy="16" r="10.6" fill="#fff" stroke-width="1.5"/><path d="M16 9v7l5 3" stroke-width="3"/>', up: '<path d="m16 2 14 14h-8v13H10V16H2Z" fill="#59d469"/><path d="m9 13 7-7 7 7" stroke="#e7ffbf" stroke-width="2.5"/>',
     rice: '<path d="m12 10-4-6 6 1 3-3 3 3 6-1-5 7C32 21 32 30 16 30S1 20 12 10Z" fill="#e58d30"/><path d="M12 12c-4 6-9 15 2 15 10 0 10-8 4-15Z" stroke="none" fill="#ffcc62"/><path d="M10 11h12" stroke-width="3.5"/><path d="M10 11h12" stroke="#ca3925" stroke-width="1.7"/><path d="M10 19c2-5 8-7 11-3l1 4q-8 5-12-1Z" fill="#fff" stroke-width="1.6"/><path d="M9 19h14q-2 7-7 7t-7-7Z" fill="#dd4b37" stroke-width="1.6"/>', drum: '<path d="m4 18 1 8q11 8 22 0l1-8Z" fill="#fa5030"/><ellipse cx="16" cy="17" rx="13.5" ry="8" fill="#fff2ae"/><path d="m5 3 7 12m15-12-7 12" stroke-width="5"/><path d="m5 3 7 12m15-12-7 12" stroke-width="2" stroke="#ffbd4b"/>', back: '<path d="m2 16 11-9v5h3v8h-3v5Zm12 0L25 7v5h5v8h-5v5Z" fill="#fff2ac" transform="translate(32 0) scale(-1 1)"/>',
@@ -26,21 +28,21 @@
     slots = [...mine, ...rest].sort((a, b) => C.units[a].cost - C.units[b].cost); slots.forEach((u, i) => {
       const d = C.units[u], n = SHORT[u] || d.name; if (rest.includes(u)) { const at = C.stages[side.find(s => C.stages[s].cards.includes(u))].name.replace(/ ?(해전|전투|대첩|탈환)$/, ''), b = el('button', 'cl-card shut', `${ic('lock', 'cl-lock')}<span class="cl-art"><img alt=""></span><b class="cl-nm">${n}</b><span class="cl-why">${at}부터</span><kbd>${i + 1}</kbd>`, row); b.title = `${n}: ${at}부터 쓸 수 있어요`; b.setAttribute('aria-disabled', 'true'); b.onclick = () => say('no'); shut[u] = b; return; }
       const b = el('button', 'cl-card', `<span class="cl-art"><img alt=""></span><span class="cl-cool"></span><i class="cl-cost">${d.cost}</i><em>추천</em>${ic('spark', 's1')}${ic('spark', 's2')}<b class="cl-nm">${n}</b><span class="cl-why"></span><kbd>${i + 1}</kbd>`, row); cards[u] = { b, lv: 0 };
-      b.title = `${d.name}: ${d.job} (${i + 1}번 키)`; b.onclick = () => { manual(); act(g.send(u), 'place', { x: 0.8 }); }; });
+      b.title = `${d.name}: ${d.job} (${i + 1}번 키)`; b.onclick = () => { touch(); act(g.send(u), 'place', { x: 0.8 }); }; });
     // 장수 카드: 군량으로 부른다. 나와 있거나 쉬는 동안에는 체력, 스킬 차오름, 남은 시간만 보인다. 강화는 싸움 밖에서 모은 별로 한다
     g.team.forEach((h, i) => { const d = C.heroes[h], b = el('button', 'cl-card cl-gen', `<span class="cl-face"><img src="${W}face_${h}.webp" alt=""></span>${TIER.frame(h, 'fight')}<i class="cl-cost">${d.cost}</i><span class="cl-pw"><i>${ic('lock')}</i><i>${ic('lock')}</i></span><b class="cl-nm">${d.name}</b><span class="cl-skn">${short(d.sk[0].name)}</span><span class="cl-why"></span><span class="cl-hp"></span><kbd>${slots.length + i + 1}</kbd>`, hr); gens[h] = { b };
-      b.title = `${d.name} (${slots.length + i + 1}번 키)`; b.onclick = () => { manual(); const s = g.hs[h]; if (!s.u) act(!(s.cool > 0) && g.call(h), 'cast', { x: 0.8 }); }; });
+      b.title = `${d.name} (${slots.length + i + 1}번 키)`; b.onclick = () => { touch(); const s = g.hs[h]; if (!s.u) act(!(s.cool > 0) && g.call(h), 'cast', { x: 0.8 }); }; });
     root.style.setProperty('--n', 2 + slots.length + g.team.length); root.style.setProperty('--g', g.team.length);
     for (const b of root.querySelectorAll('[data-s]')) b.setAttribute('aria-pressed', b.dataset.s === (camp ? 'camp' : map ? 'map' : '')); for (const b of root.querySelectorAll('[data-h]')) b.setAttribute('aria-pressed', +b.dataset.h === GROWTH.own.hard); fortLv = troopLv = 0; txt($('.cl-where'), C.stages[id].name);
   }
-  let fortLv = 0, troopLv = 0; $('.cl-fort').onclick = () => { manual(); act(g.growFort()); }; $('.cl-troop').onclick = () => { manual(); act(g.growArmy()); };
-  const beat = () => { manual(); if (g.fire()) { say('drum'); after.push([V.T + 0.12, () => say('gun', { x: 0.7 })]); ui(); } else act(false); }; $('.cl-drum').onclick = beat;
-  const gong = $('.cl-gong'); gong.onclick = () => { const back = !(g.fall > 0); manual(); act(g.retreat(), back ? 'retreat' : 'drum', { x: 0.7 }); };
+  let fortLv = 0, troopLv = 0; $('.cl-fort').onclick = () => { touch(); act(g.growFort()); }; $('.cl-troop').onclick = () => { touch(); act(g.growArmy()); };
+  const beat = () => { touch(); if (g.fire()) { say('drum'); after.push([V.T + 0.12, () => say('gun', { x: 0.7 })]); ui(); } else act(false); }; $('.cl-drum').onclick = beat;
+  const gong = $('.cl-gong'); gong.onclick = () => { const back = !(g.fall > 0); touch(); act(g.retreat(), back ? 'retreat' : 'drum', { x: 0.7 }); };
   for (const b of root.querySelectorAll('[data-s]')) b.onclick = () => b.dataset.s === 'camp' ? toCamp() : toMap();
   for (const b of root.querySelectorAll('[data-h]')) b.onclick = () => { GROWTH.hard(+b.dataset.h); if (cover) build(); else start(id, camp ? false : auto); };   // 첫 화면에서는 힘만 고른다. 자동사냥 중이면 그대로 이어 간다
   const busy = () => g.over || camp || cover || pick;   // 싸우는 중이 아니면 새로 시작한다
   $D('.cl-self').onclick = () => { if (busy()) { keep = false; start(id, false); } else turn(false); }; $D('.cl-auto').onclick = () => { if (busy()) start(id, true); else turn(true); };
-  $D('.wd-auto').onclick = () => { if (auto && !g.over) manual(); else $D('.cl-auto').click(); };   // 메뉴를 열지 않고 켜고 끈다. 컴퓨터에서는 A 키
+  $D('.wd-auto').onclick = () => { if (auto && !g.over) turn(false); else $D('.cl-auto').click(); };   // 메뉴를 열지 않고 켜고 끈다. 컴퓨터에서는 A 키
   // 첫 화면(표지). 싸움터, 도감, 단추 가운데 무엇이든 고르면 걷힌다
   // 표지를 걷어도 무대를 짓는 중에는 병사 단추를 잠가 둔다.
   const uncover = () => { if (!cover) return; const c = cover; cover = null; c.classList.add('off'); setTimeout(() => c.remove(), 360); root.classList.remove('cl-covered'); $('.cl-bar').inert = loading; run(seen && !document.hidden); };
@@ -68,7 +70,7 @@
     say('rps_show');
   }
   function duelStep() {
-    const q = V.T - rps.b; pads().hidden = !(rps.phase === 'pick' && q > 0.35); if (rps.phase === 'pick') { if (auto && q > 2) throwHand(Math.floor(Math.random() * 3)); return; }
+    const q = V.T - rps.b; pads().hidden = !(rps.phase === 'pick' && q > 0.35); if (rps.phase === 'pick') { if (auto && q > (mine(20) ? 8 : 2)) throwHand(Math.floor(Math.random() * 3)); return; }
     if (rps.phase === 'show' && q > FXR.show) { rps.phase = 'end'; rps.b = V.T; rps.a = { ...rps.a, phase: 'end' }; V.event = { F: FXR, d: 1e9, a: rps.a, b: V.T, hold: true }; say('rps_' + rps.a.result); }
     else if (rps.phase === 'end' && q > FXR.end) { if (rps.a.result === 'draw') { rps.phase = 'pick'; rps.b = V.T; rps.a = { ...rps.a, phase: 'pick' }; V.event = { F: FXR, d: 1e9, a: rps.a, b: V.T, hold: true }; return; } const win = rps.a.result === 'win'; rps = null; V.event = null; pads().hidden = true; g.judge(win); }
   }
@@ -213,7 +215,7 @@
   }
   function step(dt) {
     for (const a of after) if (a[0] <= V.T && !a[2]) { a[2] = 1; a[1](); } after = after.filter(a => !a[2]); if (rps) { duelStep(); return; } if (pick) return; const v = V.event; if (v) { if (V.T - v.b > v.d) V.event = null; else if (v.hold) return; }
-    if (auto) bot(g, dt); g.step(dt); for (const e of g.fx.slice()) { hear(e); show(e); } const b = g.boss; if (b && b.sk < 3 && !(b.pre > 0) && warned !== b.uid + '/' + b.turn) { warned = b.uid + '/' + b.turn; say('warn', { x: pan(b.x) }); } SOUND.mood(g.over ? 0 : b ? 3 : g.t > 20 ? 2 : 1);
+    if (auto && !mine(2.5)) bot(g, dt); g.step(dt); for (const e of g.fx.slice()) { hear(e); show(e); } const b = g.boss; if (b && b.sk < 3 && !(b.pre > 0) && warned !== b.uid + '/' + b.turn) { warned = b.uid + '/' + b.turn; say('warn', { x: pan(b.x) }); } SOUND.mood(g.over ? 0 : b ? 3 : g.t > 20 ? 2 : 1);
     V.tick(g, dt); if (g.over && (ended += dt) > 2.8 && $('.cl-end').hidden) finish();
   }
   // 그리는 크기: 컴퓨터는 세로 1080~1440줄, 폰은 720~1080줄(화면의 점 수보다 크게는 안 그린다). 느리면 pace.js가 scale을 낮추고, 넉넉해지면 다시 올린다
