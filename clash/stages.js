@@ -18,43 +18,43 @@ const STAGES = (() => {
   return {
     sea1: stage(true, 4, 'yi', 'todo', {
       name: '옥포 해전', goal: '포구의 적 진영을 무너뜨려요!', tip: '작은 배에는 궁수 배를, 싸움배에는 판옥선을 보내요.',
-      few: { 1: [1, 1.05, 1.8], 2: [1, 0.93, 1.08] },
-      gens: ['waki', 'todo', 'kuki'], genLv: [1, 1, 2], rise: [0.7, 1.8, 3.3], ease: [1.5, 3.1, 4.9], hand: [1, 2.4, 1.2],
+      few: { 1: [1, 1.38, 1.35], 2: [1, 0.87, 1.05] },
+      gens: ['waki', 'todo', 'kuki'], genLv: [1, 1, 2], rise: [0.7, 2.9, 3.7], ease: [1.5, 3.1, 4.4], hand: [1, 2.8, 1.5],
       waves: [[2, 'kobaya', 2], [10, 'seki', 1], [16, 'kobaya', 2], [23, 'atake', 1], [31, 'seki', 2], [38, 'kobaya', 2], [44, 'atake', 1]],
       loop: [51, [8, 12], [[['kobaya', 2], ['seki', 1]], [['atake', 1], ['kobaya', 1]], [['seki', 2]], [['atake', 1], ['seki', 1]]]]
     }),
     land1: stage(false, 3, 'gwak', 'kuroda', {
       name: '정암진 전투', trick: 'reeds', goal: '의병과 함께 적 진영을 무너뜨려요!', tip: '적이 늪에 빠지면 의병이 나와요. 뒤에서 활을 쏴요!',
-      few: { 1: [1, 1.7, 1.55], 2: [1, 1.35, 1.25] },
-      gens: ['kuroda', 'kato', 'tachi', 'uki'], genLv: [1, 1, 2], rise: [0.7, 3, 3.8], ease: [1.5, 3, 6], hand: [1, 3.1, 1],
+      few: { 1: [1, 1.85, 1.8], 2: [1, 1.45, 1.5] },
+      gens: ['kuroda', 'kato', 'tachi', 'uki'], genLv: [1, 1, 2], rise: [0.7, 3.5, 4.5], ease: [1.5, 3.8, 5.4], hand: [1, 2.8, 2.1],
       waves: [[2, 'spear', 2], [10, 'runner', 2], [15, 'spear', 2], [21, 'armor', 1], [27, 'runner', 3], [34, 'spear', 2], [40, 'armor', 1], [44, 'runner', 2]],
       loop: [50, [6, 12], [[['spear', 2], ['runner', 1]], [['armor', 1], ['runner', 2]], [['spear', 2], ['armor', 1]], [['runner', 3]]]]
     }),
     sea2: stage(true, 6, 'yi', 'waki', {
       name: '한산도 대첩', cards: SUPPLY, trick: 'wings', goal: '적을 감싸고 진영까지 밀고 가요!', tip: '적을 가운데까지 꾀어내면 양쪽에서 판옥선이 나와요.',
-      few: { 1: [1, 1.25, 0.97], 2: [1, 0.7, 1] },
-      genLv: [1, 1, 2], rise: [0.7, 2.7, 3.2], ease: [1.5, 2.6, 3.8], hand: [1, 1.4, 1.3], bossT: [38, 58, 78],
+      few: { 1: [1, 1.1, 1.15], 2: [1, 0.85, 1.15] },
+      genLv: [1, 1, 2], rise: [0.7, 2.6, 2.8], ease: [1.5, 2.8, 3.3], hand: [1, 1.2, 1.9], bossT: [38, 58, 78],
       waves: [[1, 'kobaya', 3], [8, 'seki', 1], [14, 'grapple', 1], [19, 'kobaya', 2], [24, 'teppo', 1], [30, 'atake', 1], [35, 'seki', 2], [41, 'seki', 1], [45, 'teppo', 1]],
       loop: [50, [6, 13], [[['kobaya', 2], ['grapple', 1]], [['atake', 1], ['seki', 1]], [['teppo', 1], ['kobaya', 2]], [['teppo', 1], ['seki', 1]]]]
     }),
     land2: stage(false, 4, 'simin', 'kato', {
       name: '진주성 대첩', trick: 'dawn', hold: 140, big: 1, rule: ['140초 버티기', '우리 성이 버티면 이겨요. 그 전에 적 진영을 부숴도 이겨요.'], goal: '해가 뜰 때까지 진주성을 지켜요!', tip: '군량을 모아 성을 키워요. 성에서 대포도 쏠 수 있어요.',
-      few: { 1: [1, 1.95, 1.22], 2: [1, 1.4, 1.05] },
-      genLv: [1, 2, 2], rise: [0.5, 2.6, 3.7], ease: [1.4, 3.6, 7], hand: [1, 2.8, 1.6], bossT: [34, 55, 77],
+      few: { 1: [1, 0.85, 1.2], 2: [1, 0.85, 1] },
+      genLv: [1, 2, 2], rise: [0.5, 3.1, 4.3], ease: [1.4, 3.4, 5.2], hand: [1, 2.6, 2.5], bossT: [34, 55, 77],
       waves: [[2, 'spear', 2], [8, 'runner', 2], [14, 'jochong', 1], [19, 'spear', 2], [24, 'armor', 1], [30, 'kikko', 1], [34, 'runner', 2], [40, 'jochong', 2], [46, 'spear', 2]],
       loop: [50, [7, 10], [[['kikko', 1], ['runner', 2]], [['spear', 2], ['jochong', 1]], [['armor', 1], ['runner', 2]], [['jochong', 1], ['kikko', 1]]]]
     }),
     land3: stage(false, 5, 'samyeong', 'koni', {
       name: '평양성 탈환', trick: 'siege', goal: '승병과 함께 평양성을 되찾아요!', tip: '적의 성은 벌써 2단계예요. 승병이 오면 함께 나아가요.',
-      few: { 1: [1, 0.95, 1], 2: [1, 1, 1.2] },
-      genLv: [1, 2, 2], rise: [0.4, 1.9, 2.7], ease: [1.3, 1.5, 2.6], hand: [1, 2, 1.3], base: 900, plan: 'unit unit unit fort unit unit unit unit unit'.split(' '),
+      few: { 1: [1, 1.5, 0.8], 2: [1, 1.4, 1] },
+      genLv: [1, 2, 2], rise: [0.4, 1.7, 2.3], ease: [1.3, 1.9, 2.8], hand: [1, 2, 1.6], base: 900, plan: 'unit unit unit fort unit unit unit unit unit'.split(' '),
       waves: [[2, 'spear', 2], [8, 'runner', 2], [14, 'ozutsu', 1], [19, 'jochong', 1], [24, 'armor', 1], [29, 'spear', 2], [35, 'runner', 2], [39, 'ozutsu', 1], [45, 'kikko', 1]],
       loop: [50, [8, 12], [[['spear', 2], ['ozutsu', 1]], [['runner', 2], ['jochong', 1]], [['armor', 1], ['jochong', 1]], [['runner', 2], ['kikko', 1]]]]
     }),
     land4: stage(false, 6, 'gwon', 'uki', {
       name: '행주대첩', trick: 'nine', big: 1, rule: ['아홉 번 막기', '적이 13초마다 몰려와요. 아홉 번째까지 온 적을 다 물리치면 이겨요. 적 진영은 부서지지 않아요.'], goal: '아홉 번의 공격을 모두 막아요!', tip: '나무 울타리 뒤에서 화차로 몰려오는 적을 막아요.',
-      few: { 1: [1, 2.2, 2.1], 2: [1, 1.7, 1.12] },
-      genLv: [1, 2, 3], rise: [0.5, 2.3, 2.8], ease: [1.4, 3.4, 3.4], hand: [1, 3.1, 1.3], bossT: [32, 57, 87],
+      few: { 1: [1, 3, 2.6], 2: [1, 1.3, 1.2] },
+      genLv: [1, 2, 3], rise: [0.5, 3.1, 3.6], ease: [1.4, 3.4, 4.3], hand: [1, 2.8, 1.3], bossT: [32, 57, 87],
       waves: [[2, 'spear', 3], [2, 'runner', 1], [15, 'runner', 2], [15, 'kiba', 1], [28, 'armor', 1], [28, 'spear', 2],
         [41, 'jochong', 2], [41, 'runner', 2], [54, 'ozutsu', 1], [54, 'spear', 3], [67, 'kikko', 1], [67, 'kiba', 2],
         [80, 'armor', 1], [80, 'runner', 3], [93, 'ozutsu', 2], [93, 'spear', 2], [106, 'kiba', 2], [106, 'runner', 3], [106, 'jochong', 1]],
@@ -62,15 +62,15 @@ const STAGES = (() => {
     }),
     sea3: stage(true, 6, 'yi', 'kuru', {
       name: '명량대첩', cards: SUPPLY, trick: 'tide', goal: '물살이 바뀌면 적 진영으로 나아가요!', tip: '처음엔 물살이 우리 쪽으로 흘러요. 판옥선으로 버텨요!',
-      few: { 1: [1, 1.9, 2], 2: [1, 1.4, 1.3] },
-      genLv: [1, 2, 3], rise: [0.7, 2.6, 3.1], ease: [1.5, 2.4, 3.9], hand: [1, 3, 1.3], bossT: [36, 56, 80],
+      few: { 1: [1, 2.6, 1.5], 2: [1, 1.7, 1.2] },
+      genLv: [1, 2, 3], rise: [0.7, 2, 2.7], ease: [1.5, 2.2, 3.3], hand: [1, 3, 2.7], bossT: [36, 56, 80],
       waves: [[2, 'kobaya', 3], [8, 'seki', 1], [13, 'grapple', 1], [18, 'kobaya', 2], [22, 'horoku', 1], [27, 'atake', 1], [32, 'teppo', 1], [37, 'seki', 2], [43, 'kobaya', 3]],
       loop: [49, [7, 12], [[['grapple', 1], ['kobaya', 2]], [['teppo', 1], ['seki', 1]], [['kobaya', 3], ['horoku', 1]], [['seki', 1], ['atake', 1]]]]
     }),
     sea4: stage(true, 6, 'yi', 'shima', {
       name: '노량해전', trick: 'sparks', goal: '마지막 바닷길에서 적을 물리쳐요!', tip: '적의 배가 모였을 때 불화살을 쏘면 옆 배에도 불이 옮아요!',
-      few: { 1: [1, 1.7, 1.45], 2: [1, 0.95, 0.95] },
-      genLv: [2, 2, 3], rise: [0.5, 2.6, 3], ease: [1.4, 2.5, 3.3], hand: [1, 2.5, 1.2], base: 840, bossT: [36, 55, 74],
+      few: { 1: [1, 2.1, 1.75], 2: [1, 0.82, 1.1] },
+      genLv: [2, 2, 3], rise: [0.5, 2.5, 2.3], ease: [1.4, 2.7, 2.8], hand: [1, 2.3, 2.3], base: 840, bossT: [36, 55, 74],
       waves: [[2, 'kobaya', 2], [8, 'seki', 1], [14, 'bamboat', 1], [17, 'kobaya', 2], [22, 'grapple', 1], [27, 'teppo', 1], [32, 'horoku', 1], [37, 'atake', 1], [41, 'bamboat', 1], [44, 'seki', 1]],
       loop: [49, [6, 11], [[['bamboat', 1], ['teppo', 1]], [['kobaya', 2], ['horoku', 1]], [['seki', 1], ['grapple', 1]], [['atake', 1], ['bamboat', 1]], [['grapple', 1], ['kobaya', 2]], [['seki', 1], ['teppo', 1]]]]
     })

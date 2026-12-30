@@ -12,7 +12,8 @@ const CLASH = (() => {
     boss: { first: 5.5, every: 11.8, mult: 2, fail: 3, prize: 4, guard: 0.35, back: 21, duel: 11, gap: 3.4, busy: [1, 1.3, 1.6], z: [2.5, -2.4, 7.4] },                    // duel: 가위바위보가 다시 벌어지기까지 걸리는 시간
     // 등급(tier): 1 하급, 2 중급, 3 상급. 체력과 공격이 한 등급마다 1.28배쯤 세진다. 강화도 한 단계에 그만큼 세지므로 하급 2단계는 중급 1단계와, 하급 3단계는 상급 1단계와 비슷하다.
     // 그래서 한 등급 위는 1대1로 늘 이기고, 둘이 덤비면 진다. 상성(res)은 0.6에서 1.2배까지만 있다. 값은 하급 4, 중급 5, 상급 7이고, 물리친 일본 병사는 등급에 강해진 단계를 더한 만큼 군량을 준다
-    // rest: 폭탄, 불단지, 그물에 한가운데 한 명을 뺀 나머지가 맞는 정도. 이것이 1이면 상급 여럿이 모였을 때 규칙보다 훨씬 세진다
+    // 넓은 공격은 폭탄과 불단지처럼 뒤에서 던지는 병사만 한다. 앞줄 배(포작선, 판옥선, 큰 배)도 육지의 앞줄처럼 한 척만 때린다
+    // rest: 폭탄과 불단지에 한가운데 한 명을 뺀 나머지가 맞는 정도. 이것이 1이면 상급 여럿이 모였을 때 규칙보다 훨씬 세진다
     // 싸우는 도중에 군량으로 강화한다. up: 병사 한 가지를 올리는 값(등급마다 2단계, 3단계), fortCost: 성. 일본군은 1초에 income씩(전투마다 rise배) 모은 군량으로 plan 차례대로 강화한다
     // hit, skill, cool: 싸움 밖에서 별로 키운 장수의 기본 공격과 스킬이 세지는 정도
     grow: { unit: [1, 1.275, 1.627], hit: [1, 1.25, 1.55], skill: [1, 1.28, 1.6], cool: [1, 0.9, 0.8], up: [[], [5, 8], [6, 10], [8, 12]], fortCost: [12, 18], fort: [1, 1.5, 2.2], shot: [1, 1.35, 1.8], soft: 0.07 },
@@ -32,8 +33,9 @@ const CLASH = (() => {
       '-1': { a: { id: 'arrow', name: '성벽 궁수', every: 3.2, range: 8.5, n: 1, r: 1.2, dmg: 26, hit: 0.45, type: 'fort' }, b: { id: 'cannon', name: '성 화포', every: 8, range: 15, n: 1, r: 2.4, dmg: 78, hit: 0.55, type: 'fort', push: 0.8 }, c: { id: 'rocket', name: '신기전', every: 13, range: 26, n: 7, r: 1.7, dmg: 44, hit: 0.8, gap: 0.09, need: 3, type: 'fort' } },
       1: { a: { id: 'gun', name: '조총 망루', every: 3.4, range: 8.5, n: 1, r: 1, dmg: 24, hit: 0.15, type: 'foe' }, b: { id: 'mortar', name: '큰 통 대포', every: 9, range: 15, n: 1, r: 2.4, dmg: 66, hit: 1.1, type: 'foe', push: 0.8 }, c: { id: 'fire', name: '불화살', every: 14, range: 26, n: 4, r: 1.9, dmg: 46, hit: 1.3, gap: 0.18, need: 3, type: 'foe', burn: 1 } }
     },
+    // guard: 보병의 방패. 뒤에 다른 우리 병사가 있으면 이만큼만 다친다. 혼자서는 그대로라 1대1 차례는 바뀌지 않는다. 이것이 없으면 보병은 다가가다 쓰러지기만 해서, 부를수록 지는 카드가 된다
     units: {
-      foot: { name: '보병', job: '앞에서 막기', tier: 1, cost: 4, cool: 2.6, hp: 580, dmg: 36, every: 0.94, range: 0.9, speed: 1.9, kb: 1, type: 'melee', wall: 1, fig: [[0, 0], [0.6, -1.05], [0.65, 1]] },
+      foot: { name: '보병', job: '앞에서 막기', tier: 1, cost: 4, cool: 2.6, hp: 580, dmg: 36, every: 0.94, range: 0.9, speed: 1.9, kb: 1, type: 'melee', wall: 1, guard: 0.6, fig: [[0, 0], [0.6, -1.05], [0.65, 1]] },
       archer: { name: '궁수', job: '멀리서 쏘기', tier: 2, cost: 5, cool: 3.4, hp: 637, dmg: 48, every: 1.4, range: 6.2, speed: 1.75, kb: 1, type: 'arrow', nth: 4, fig: [[0, -0.75], [0.5, 0.75]] },
       cannon: { name: '화포', job: '갑옷 꿰뚫기', tier: 3, cost: 7, cool: 8, hp: 700, dmg: 122, every: 2.45, range: 8.2, speed: 1.2, kb: 1, type: 'heavy', line: [1, 0.4, 0.25] },
       bomb: { name: '비격진천뢰', job: '뭉친 적 날리기', tier: 3, cost: 7, cool: 8, hp: 700, dmg: 158, every: 3.8, range: 7.4, speed: 1.3, kb: 1, type: 'blast', splash: 1.58, rest: 0.45, fuse: 0.65 },
@@ -42,10 +44,10 @@ const CLASH = (() => {
       // 화차의 dmg는 한 번에 쏘는 화살 n발을 모두 더한 값이다
       hwacha: { name: '화차', job: '넓게 연달아 쏘기', tier: 3, cost: 7, cool: 8, hp: 700, dmg: 224, every: 3.6, range: 6.8, speed: 1.15, kb: 1, type: 'fan', w: 0.7, n: [8, 11, 14], half: 3.4 },
       boat: { name: '궁수 배', job: '빠른 배 쏘기', tier: 2, cost: 5, cool: 2.6, hp: 637, dmg: 47, every: 1.4, range: 6, speed: 2.1, kb: 1, type: 'arrow', nth: 4, w: 0.6, room: 0.8 },
-      panok: { name: '판옥선', job: '앞에서 막기', tier: 2, cost: 5, cool: 3.6, hp: 663, dmg: 68, every: 1.3, range: 3.4, speed: 1.55, kb: 1, type: 'cannon', splash: 1.4, wall: 1, w: 0.64, room: 1.2 },
+      panok: { name: '판옥선', job: '앞에서 막기', tier: 2, cost: 5, cool: 3.6, hp: 663, dmg: 68, every: 1.3, range: 3.4, speed: 1.55, kb: 1, type: 'cannon', wall: 1, w: 0.64, room: 1.2 },
       gunboat: { name: '화포 배', job: '큰 배 꿰뚫기', tier: 3, cost: 7, cool: 8, hp: 700, dmg: 122, every: 2.45, range: 8.2, speed: 1.3, kb: 1, type: 'heavy', line: [1, 0.4, 0.25], w: 0.6, room: 0.9 },
       bombboat: { name: '진천뢰 배', job: '뭉친 적 날리기', tier: 3, cost: 7, cool: 8, hp: 700, dmg: 168, every: 3.8, range: 7.4, speed: 1.4, kb: 1, type: 'blast', splash: 1.58, rest: 0.45, fuse: 0.65, w: 0.6, room: 0.9 },
-      pojak: { name: '포작선', job: '그물로 묶기', tier: 1, cost: 4, cool: 2.4, hp: 510, dmg: 44, every: 1.4, range: 4, speed: 2.5, kb: 2, type: 'net', splash: 1.4, rest: 0.6, slow: 0.68, w: 0.6, room: 0.7 },
+      pojak: { name: '포작선', job: '그물로 묶기', tier: 1, cost: 4, cool: 2.4, hp: 510, dmg: 44, every: 1.4, range: 4, speed: 2.5, kb: 2, type: 'net', slow: 0.68, w: 0.6, room: 0.7 },
       hwajeon: { name: '불화살 배', job: '큰 배 태우기', tier: 3, cost: 7, cool: 8, hp: 700, dmg: 80, every: 2, range: 7, speed: 1.6, kb: 1, type: 'flame', burn: 8, w: 0.6, room: 0.8 },
       // heal: 다친 배에 밥을 나눠 채워 주는 체력. 단계만큼 여러 척에 던진다. full: 밥을 먹은 배가 다시 받을 때까지. stay: 맨 앞 배에서 떨어져 있는 거리
       joun: { name: '조운선', job: '다친 배 돕기', tier: 2, cost: 5, cool: 6.5, hp: 637, dmg: 0, every: 2.6, range: 8, speed: 1.9, kb: 1, type: 'mend', heal: 62, full: 3.2, stay: 4.4, w: 1 }
@@ -126,7 +128,7 @@ const CLASH = (() => {
     foes: {
       kobaya: { name: '작은 배', tier: 1, cool: 2.6, hp: 510, dmg: 36, every: 0.94, range: 0.9, speed: 2.3, kb: 1, w: 0.8, food: 1, best: 'boat', also: 'pojak', res: { arrow: 1.2, cannon: 1, heavy: 0.8, blast: 0.6, net: 1, flame: 1 } },
       seki: { name: '싸움배', tier: 2, cool: 3.6, hp: 650, dmg: 55, every: 1.3, range: 3, speed: 1.6, kb: 1, w: 1, food: 2, shot: 1, best: 'panok', res: { arrow: 0.6, cannon: 1.2, heavy: 0.8, blast: 1, net: 0.8, flame: 1 } },
-      atake: { name: '큰 배', tier: 3, cool: 8, hp: 847, dmg: 113, every: 2.1, range: 3.6, speed: 1.65, kb: 1, w: 1.6, food: 3, shot: 1, splash: 1.7, best: 'gunboat', also: 'hwajeon', res: { arrow: 0.6, heavy: 1.2, cannon: 1, blast: 0.8, net: 1, flame: 1 } },
+      atake: { name: '큰 배', tier: 3, cool: 8, hp: 847, dmg: 113, every: 2.1, range: 3.6, speed: 1.65, kb: 1, w: 1.6, food: 3, shot: 1, best: 'gunboat', also: 'hwajeon', res: { arrow: 0.6, heavy: 1.2, cannon: 1, blast: 0.8, net: 1, flame: 1 } },
       teppo: { name: '조총 배', tier: 2, cool: 3.4, hp: 637, dmg: 57, every: 2.5, range: 6.4, speed: 1.3, kb: 1, w: 1, food: 2, type: 'volley', aim: 0.6, best: 'bombboat', res: { arrow: 0.8, cannon: 0.8, heavy: 1, blast: 1, net: 1, flame: 1 } },
       horoku: { name: '불단지 배', tier: 2, cool: 5, hp: 637, dmg: 74, every: 3.6, range: 6.8, speed: 1.35, kb: 1, w: 0.9, food: 2, type: 'pot', fly: 0.9, splash: 1.58, rest: 0.6, best: 'boat', also: 'pojak', res: { arrow: 1.2, cannon: 0.8, heavy: 1, blast: 1, net: 1, flame: 1 } },
       grapple: { name: '갈고리 배', tier: 3, cool: 8, hp: 830, dmg: 186, every: 4.2, range: 5.75, speed: 1.7, kb: 1, w: 0.35, room: 0.9, food: 3, type: 'grip', hold: 0.35, best: 'pojak', also: 'boat', res: { arrow: 0.8, cannon: 1, heavy: 1, blast: 1, net: 1.2, flame: 1 } },
@@ -272,7 +274,7 @@ const CLASH = (() => {
 
     // ---------- 맞고 밀리기
     hurt(f, dmg, type) {
-      if (f.dead || f.safe > 0) return; const k = (f.d.res?.[type === 'pierce' && f.d.res.pierce === undefined ? 'arrow' : type] ?? 1) * (f.side > 0 && !f.d.cover && COVER[type] && this.en.some(c => c.d.cover && !c.dead && c.x > f.x && c.x - f.x < 4.5 && abs(c.z - f.z) < 3) ? CV : 1); f.hp -= dmg * this.edge[-f.side] * k * (f.fail > 0 ? C.boss.mult : 1) * (f.ice > 0 ? 1.4 : 1) * (f.shield > 0 ? 0.5 : 1) * (f.iron > 0 ? this.plate(f, type) : 1) * (f.flee ? C.fall.guard : 1); f.flash = 0.15; if (k < 0.5 && dmg > 3) this.fx.push({ k: 'ting', e: f });
+      if (f.dead || f.safe > 0) return; const held = f.d.guard && this.men.some(m => !m.dead && m.id !== f.id && m.x > f.x + 0.3 && m.x - f.x < 8), k = (f.d.res?.[type === 'pierce' && f.d.res.pierce === undefined ? 'arrow' : type] ?? 1) * (f.side > 0 && !f.d.cover && COVER[type] && this.en.some(c => c.d.cover && !c.dead && c.x > f.x && c.x - f.x < 4.5 && abs(c.z - f.z) < 3) ? CV : 1); f.hp -= dmg * this.edge[-f.side] * k * (f.fail > 0 ? C.boss.mult : 1) * (f.ice > 0 ? 1.4 : 1) * (f.shield > 0 ? 0.5 : 1) * (held ? f.d.guard : 1) * (f.iron > 0 ? this.plate(f, type) : 1) * (f.flee ? C.fall.guard : 1); f.flash = 0.15; if ((held || k < 0.5) && dmg > 3) this.fx.push({ k: 'ting', e: f });
       if (f.hp <= 0) { f.dead = true; if (f.d.type === 'grip') for (const m of this.men) if (m.hook === f.uid) m.stun = min(m.stun, 0.01); if (f.side > 0) { const n = f.d.food + (f.d.boss ? 0 : f.lv - 1); this.food = min(this.cap, this.food + n); this.log.got += n; this.fx.push({ k: 'grain', e: f, n }); } if (f.side < 0 && C.units[f.id]) { this.fallen.push(f.id); if (this.fallen.length > 6) this.fallen.shift(); } if (f.hero) { const s = this.hs[f.id]; s.u = null; s.cool = f.hero.back; } this.fx.push({ k: f.d.boss ? 'bossdown' : 'poof', e: f }); if (f.d.boss) { Object.assign(this.gens.find(q => q.e === f), { s: 2, cool: C.boss.back, beat: 1 }); this.log.beat = (this.log.beat || 0) + 1; for (const c of this.casts) if (c.e === f) c.off = 1; if (this.rout) this.fx.push({ k: 'rout' }); } return; }
       while (f.left > 1 && f.hp < f.max * (f.left - 1) / f.d.kb) { f.left--; if (!(f.pre > 0) && !(f.fail > 0) && !(f.horn > 0)) this.knock(f, 1.5, 0.42); }
     }
@@ -311,7 +313,7 @@ const CLASH = (() => {
         const n = d.n[u.lv - 1], l = foes.filter(e => !e.dead && (e.x - u.x) * s > -0.5 && (e.x - u.x) * s < d.range + 2 && abs(e.z - tz) <= d.half).sort((a, b) => (a.x - b.x) * s), q = []; for (let i = 0; i < n; i++) { const e = l[i % max(1, l.length)], j = i >= l.length ? 1.5 : 0.3; q.push({ x: (e ? e.x : tx) + (this.R() - 0.5) * j, z: (e ? e.z : tz + (i % 5 - 2) * 0.8) + (this.R() - 0.5) * j }); }
         this.fx.push({ k: 'fan', e: u, spots: q }); q.forEach((p, i) => this.later.push({ t: this.t + 0.14 + 0.03 * i, f: () => this.area(foes, p.x, p.z, 0.8, dmg / n, type) })); if (!f) this.hitBase(s, dmg * 0.5); return;
       }
-      if (type === 'net') { const x = f ? f.x + (f.stop ? 0 : f.side * f.d.speed * 0.3) : tx, r = d.splash * (1 + (u.lv - 1) * 0.3); this.fx.push({ k: 'net', e: u, x, z: tz, r }); if (!f) return this.hitBase(s, dmg); this.later.push({ t: this.t + 0.4, f: () => { for (const e of foes) if (!e.dead && hypot(e.x - x, (e.z - tz) * 0.85) <= r + (e.d.w || 0.45) * 0.5) { this.hurt(e, dmg * (e === f || !f ? 1 : d.rest ?? 1), type); const t = (d.slow + (u.lv - 1) * 0.5) * (e.d.boss ? 0.5 : 1); if (!e.dead && t > (e.net || 0)) { e.slow = max(e.slow, t); e.net = e.net0 = t; } } } }); return; }
+      if (type === 'net') { const x = f ? f.x + (f.stop ? 0 : f.side * f.d.speed * 0.3) : tx, r = 0.95 + (u.lv - 1) * 0.12; this.fx.push({ k: 'net', e: u, x, z: tz, r }); if (!f) return this.hitBase(s, dmg); this.later.push({ t: this.t + 0.4, f: () => { if (f.dead) return; this.hurt(f, dmg, type); const t = (d.slow + (u.lv - 1) * 0.5) * (f.d.boss ? 0.5 : 1); if (!f.dead && t > (f.net || 0)) { f.slow = max(f.slow, t); f.net = f.net0 = t; } } }); return; }
       if (type === 'breath') { this.fx.push({ k: 'breath', e: u }); this.breath(u, d.range, d.half, dmg, d.burn); if (!f) this.hitBase(s, dmg); return; }
       if (type === 'flame') { this.fx.push({ k: 'flame', e: u, x: tx, z: tz, f }); if (!f) return this.hitBase(s, dmg * 2); const l = [f, ...foes.filter(e => e !== f && !e.dead && hypot(e.x - f.x, e.z - f.z) < 2.8).slice(0, u.lv - 1)]; this.later.push({ t: this.t + 0.35, f: () => { for (const e of l) if (!e.dead) { this.hurt(e, dmg, type); const t = 3.4 + u.lv * 0.6; e.burn = { t, t0: t, dps: d.burn * u.k, type }; } } }); return; }
       if (type === 'grip') { // 갈고리: 아직 안 걸린 배부터 붙잡아 끌어당긴다
