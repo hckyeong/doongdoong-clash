@@ -34,8 +34,8 @@ const REWARD = (() => {
       const short = { gwon: '신기전 쏘기', gwonjun: '멀리서 맞히기', munbu: '의병 부르기' }[h];
       return short ? `<small><span>${ROLE[h]}</span><span>${short}</span></small>` : `<small>${ROLE[h]}</small>`;
     };
-    // 아직 안 뽑은 장수의 카드에는 자개 무늬를 넣지 않는다.
-    const one = ({ h, open, lead, lend }) => { const d = C.heroes[h], on = sel.includes(h); return open || lend ? `<button type="button" class="pk-one" data-g="${h}" aria-pressed="${on}"><span class="pk-face"><img src="${W}face_${h}.webp" alt="" draggable="false">${pips(h)}${lead ? `<em>${lend ? '이번에 함께해요' : '이 전투의 장수'}</em>` : ''}</span>${TIER.frame(h, 'pick')}<b>${d.name}</b>${role(h)}${on ? icon('check', 'pk-ok') : ''}${fresh.includes(h) ? '<span class="pk-new">새로 왔어요</span>' : ''}</button>` : `<div class="pk-one shut"><span class="pk-face"><u aria-hidden="true">?</u><em>뽑으면 와요</em></span><b>${icon('lock')}누구지?</b>${role(h)}</div>`; };
+    // 아직 안 뽑은 장수도 같은 카드로 보여 주고 어둡게만 한다. 누를 수는 없다
+    const one = ({ h, open, lead, lend }) => { const d = C.heroes[h], on = sel.includes(h); return open || lend ? `<button type="button" class="pk-one" data-g="${h}" aria-pressed="${on}"><span class="pk-face"><img src="${W}face_${h}.webp" alt="" draggable="false">${pips(h)}${lead ? `<em>${lend ? '이번에 함께해요' : '이 전투의 장수'}</em>` : ''}</span>${TIER.frame(h, 'pick')}<b>${d.name}</b>${role(h)}${on ? icon('check', 'pk-ok') : ''}${fresh.includes(h) ? '<span class="pk-new">새로 왔어요</span>' : ''}</button>` : `<div class="pk-one shut" role="img" aria-label="${d.name}, 아직 뽑지 않은 장수"><span class="pk-face"><img src="${W}face_${h}.webp" alt="" draggable="false"></span>${TIER.frame(h, 'pick')}<b>${d.name}</b>${role(h)}</div>`; };
     // 아래 얼굴 카드의 고르기와 빼기는 그대로 둔다.
     const draw = focus => {
       const hard = GROWTH.own.hard, n = GROWTH.pulls(id), more = L.some(r => !r.open), m = GROWTH.metal(id), d = relic(id), up = grow(L.filter(r => r.open || r.lend).map(r => r.h));
