@@ -20,7 +20,7 @@ const STAGE3D = (() => {
   function snap(id, left = false, st = {}, tag = '', N = 640) {
     const key = id + (left ? '<' : '') + tag; if (snaps[key]) return snaps[key]; if (!renderer()) return null;
     const sz = libOf(id).size[id], v = sz * 1.05, sc = new THREE.Scene(), g = make(id), lt = TK.lights(), oc = new THREE.OrthographicCamera(-v, v, v, -v, 0.1, 100), cy = sz * 0.42; lt.userData.sun.castShadow = false;
-    sc.add(lt, TK.stand(g)); g.rotation.y = left ? PI + 0.55 : -0.55; (g.userData.plates || []).forEach(p => p.visible = false); g.userData.anim?.(0.35, { ...REST, ...st });
+    sc.add(lt, TK.stand(g)); g.rotation.y = left ? PI + 0.55 : -0.55; (g.userData.plates || []).forEach(p => p.visible = false); g.userData.anim?.(0.35, { ...REST, ...st }); if (N >= 960) g.traverse(o => { if (o.isMesh && o.material === TK.mats.base) o.material = TK.mats.still; });
     oc.position.set(0, cy + sin(TK.PITCH) * 40, cos(TK.PITCH) * 40); oc.lookAt(0, cy, 0); oc.updateMatrixWorld(); R.setSize(N, N, false); R.setClearColor(0, 0); R.render(sc, oc);
     const a = document.createElement('canvas'); a.width = a.height = N; const x = a.getContext('2d', { willReadFrequently: true }); x.drawImage(R.domElement, 0, 0); const d = x.getImageData(0, 0, N, N).data; let x0 = N, x1 = 0, y0 = N, y1 = 0;
     for (let j = 0; j < N; j += 2) for (let i = 0; i < N; i += 2) if (d[(j * N + i) * 4 + 3] > 20) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (j < y0) y0 = j; if (j > y1) y1 = j; } x0 = max(0, x0 - 2); y0 = max(0, y0 - 2); x1 = min(N, x1 + 3); y1 = min(N, y1 + 3);

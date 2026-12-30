@@ -7,8 +7,10 @@ const TK = (() => {
   const mk = o => new THREE.MeshToonMaterial(Object.assign({ vertexColors: true, gradientMap: ramp }, o));
   // 외곽선만 다른 색으로 칠한다
   const edge = (mat, rgb) => { mat.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <encodings_fragment>', `if (abs(vColor.b - ${(0x40 / 255 + EDGE).toFixed(5)}) < .0012 && vColor.r < .11) gl_FragColor.rgb = vec3(${rgb});\n#include <encodings_fragment>`); }; return mat; };
+  // 크게 찍는 그림용. 외곽선 껍질을 화면 안쪽으로 d만큼 밀어, 붙어 있는 옆 조각을 뚫고 나온 끊긴 줄을 숨긴다
+  const sunk = (mat, d) => { mat.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>\nif (abs(color.b - ${(0x40 / 255 + EDGE).toFixed(5)}) < .0012 && color.r < .11) { vec4 q = projectionMatrix * (mvPosition - vec4(0., 0., ${d.toFixed(3)}, 0.)); gl_Position.z = q.z / q.w * gl_Position.w; }`); }; return mat; };
   // 상태마다 재질을 통째로 바꿔 끼운다. 모델 쪽에서는 base만 쓴다
-  const mats = { base: mk({}), flash: mk({ emissive: C(0x5c5c5c) }), ice: mk({ color: C(0x9fe4ff), emissive: C(0x1c5f86) }), gold: edge(mk({ emissive: C(0x1c1200) }), '1.,.80,.22'), dim: mk({ color: C(0x9a9fb4) }), ghost: mk({ transparent: true, opacity: 0.55, depthWrite: false }) };
+  const mats = { base: mk({}), still: sunk(mk({}), 0.16), flash: mk({ emissive: C(0x5c5c5c) }), ice: mk({ color: C(0x9fe4ff), emissive: C(0x1c5f86) }), gold: edge(mk({ emissive: C(0x1c1200) }), '1.,.80,.22'), dim: mk({ color: C(0x9a9fb4) }), ghost: mk({ transparent: true, opacity: 0.55, depthWrite: false }) };
 
   // ---------- 도형. 모두 가운데가 원점. seg는 낮게(멀리서 본다)
   // 둥근 모양을 몇 조각으로 나눌지: 진짜 곡선과의 차이가 FINE보다 작아지는 만큼만 나눈다. 적어 준 seg보다 늘리지는 않는다
