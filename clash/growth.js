@@ -1,17 +1,17 @@
 // 적의 힘, 모은 별, 별로 키운 장수, 별로 뽑은 장수, 고른 장수, 모은 유물, 열린 전투. 병사와 성 강화는 싸움 중에만 하고 판이 끝나면 사라지므로 여기에는 남기지 않는다. 저장이 막힌 곳에서는 그 자리에서만 기억한다.
 const GROWTH = (() => {
   // best: '전투+힘'마다 가장 좋은 별(sea12 = 옥포 해전 보통), out: 이 전투의 장수를 일부러 뺀 전투
-  const KEY = 'doongdoong-clash-3', base = () => ({ hard: 2, help: 0, best: {}, team: {}, out: {}, up: {}, got: { sea: [], land: [] }, gift: PULL * 2, paid: 0, again: 0 }), GO = location.hash, PULL = 3; let s = base();   // PULL: 장수 한 번 뽑는 데 드는 별. gift: 처음 온 사람에게 주는 선물 별(두 번 뽑을 만큼), paid: 뽑기에 쓴 별, again: 이미 이긴 전투를 다시 이겨서 받은 별
+  const KEY = 'doongdoong-clash-3', base = () => ({ hard: 2, help: 0, best: {}, team: {}, out: {}, up: {}, got: { sea: [], land: [] }, gift: PULL * 2, paid: 0, again: 0, kit: 2 }), GO = location.hash, PULL = 3; let s = base();   // PULL: 장수 한 번 뽑는 데 드는 별. gift: 처음 온 사람에게 주는 선물 별(두 번 뽑을 만큼), paid: 뽑기에 쓴 별, again: 이미 이긴 전투를 다시 이겨서 받은 별, kit: 처음 장수가 2층 누각으로 바뀐 뒤의 기록인가
   if (/\bnew\b/.test(GO)) try { localStorage.removeItem(KEY); } catch { }   // 시연용. 주소 끝에 #new를 붙이면 열 때마다 처음부터 시작한다
-  try { const v = JSON.parse(localStorage.getItem(KEY)); if (v?.best) { s = { ...base(), ...v }; if (v.gift === undefined) { if (!v.pull) s.team = {}; s.gift = PULL * (v.pull ? v.pull.sea + v.pull.land : 2 + Object.keys(v.best).length); delete s.pull; } } } catch { }   // 뽑기를 횟수로 세던 때의 기록은 남은 횟수를 별로 바꿔 준다
-  // 맨 앞 장수는 처음부터 있고 나머지는 모은 별로 뽑아야 온다. 아직 없는 장수만 똑같은 확률로 나오므로 꽝도 겹침도 없다
-  const ALL = { sea: ['yi', 'eo', 'na', 'jeongun', 'gwonjun', 'jeonggeol'], land: ['gwak', 'gwon', 'samyeong', 'simin', 'deok', 'munbu', 'heojun'] }, MAX = 3;
+  try { const v = JSON.parse(localStorage.getItem(KEY)); if (v?.best) { s = { ...base(), ...v }; if (v.gift === undefined) { if (!v.pull) s.team = {}; s.gift = PULL * (v.pull ? v.pull.sea + v.pull.land : 2 + Object.keys(v.best).length); delete s.pull; } if (!v.kit) { s.kit = 2; for (const [k, h] of [['sea', 'yi'], ['land', 'gwak']]) if (!s.got[k].includes(h)) s.got[k].push(h); } } } catch { }   // 뽑기를 횟수로 세던 때의 기록은 남은 횟수를 별로 바꿔 준다
+  // FIRST(바다와 육지에 2층 누각 한 명씩)는 처음부터 있고 나머지는 모은 별로 뽑아야 온다. 예전에 하던 사람은 그때 처음 장수였던 이순신과 곽재우를 그대로 갖는다. 아직 없는 장수만 똑같은 확률로 나오므로 꽝도 겹침도 없다
+  const ALL = { sea: ['yi', 'eo', 'na', 'jeongun', 'gwonjun', 'jeonggeol'], land: ['gwak', 'gwon', 'samyeong', 'simin', 'deok', 'munbu', 'heojun'] }, FIRST = { sea: 'jeongun', land: 'samyeong' }, MAX = 3;
   const every = /\ball\b/.test(GO);   // 시연용. 주소 끝에 #all을 붙이면 전투와 장수가 모두 열려 있다. 저장은 바꾸지 않는다
   const side = id => id.startsWith('sea') ? 'sea' : 'land', best = k => s.best[k] || 0, lead = id => STAGES[id].lead, save = () => { if (!every) try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { } }, all = ROAD.length * (3 + 4 + 5), extra = h => h - 1, prize = (n, h, again) => again ? Math.max(1, n + extra(h) - 2) : n + extra(h), worth = k => best(k) && best(k) + extra(+k.slice(-1));   // worth: 이긴 판이 주는 별. 받은 별 셋까지에 쉬움 +0, 보통 +1, 어려움 +2
   // 전투는 차례대로 열린다. metal: 이긴 가장 센 힘(0 아직, 1 쉬움, 2 보통, 3 어려움), stars3: 그 힘에서 받은 별
   const metal = id => [3, 2, 1].find(h => best(id + h)) || 0, stars3 = id => best(id + metal(id)), won = id => metal(id) > 0, open = id => { const i = ROAD.indexOf(id); return every || i === 0 || won(id) || (i > 0 && won(ROAD[i - 1])); }, next = () => ROAD.find(id => !won(id)) || ROAD[ROAD.length - 1];
   // open: 내 장수, lend: 아직 뽑지 않았지만 이 전투에서만 함께 싸우는 장수
-  const mine = (id, h, i) => every || !i || s.got[side(id)].includes(h), roster = id => ALL[side(id)].map((h, i) => { const o = mine(id, h, i); return { h, open: o, lead: h === lead(id), lend: !o && h === lead(id) }; }), shut = id => roster(id).filter(r => !r.open).map(r => r.h), pulls = id => Math.min(Math.floor(free() / PULL), shut(id).length);   // pulls: 남은 별로 지금 뽑을 수 있는 횟수
+  const mine = (id, h) => every || h === FIRST[side(id)] || s.got[side(id)].includes(h), roster = id => ALL[side(id)].map(h => { const o = mine(id, h); return { h, open: o, lead: h === lead(id), lend: !o && h === lead(id) }; }), shut = id => roster(id).filter(r => !r.open).map(r => r.h), pulls = id => Math.min(Math.floor(free() / PULL), shut(id).length);   // pulls: 남은 별로 지금 뽑을 수 있는 횟수
   // 고른 장수. 아직 고른 적이 없으면 열린 차례대로 셋까지. 이 전투의 장수는 일부러 빼지 않았으면 맨 앞에 넣는다
   function team(id, l) {
     const k = side(id), ok = roster(id).filter(r => r.open || r.lend).map(r => r.h), L = lead(id); if (l) { s.team[k] = l.slice(0, MAX); l.includes(L) ? delete s.out[id] : s.out[id] = 1; save(); }

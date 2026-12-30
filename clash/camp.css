@@ -36,7 +36,8 @@
 .cp-one .tr-mini i{height:.31em;border:none;background:#ffffff40}
 #camp .cp-one.face{position:relative;color:#fff;background:linear-gradient(135deg,#424970,#121028 64%);box-shadow:inset 0 2px #7383aa,0 2px #081233}
 #camp .cp-one.face.on{box-shadow:0 0 0 2px #ffda38,inset 0 2px #fff7ad}
-#camp .cp-one.face small{display:flex;align-items:center;gap:.12em;font-size:max(13px,.8em);color:#d1f4ff}
+#camp .cp-one.face small{display:flex;align-items:center;gap:.12em;white-space:nowrap;font-size:max(13px,.8em);color:#d1f4ff}
+#camp .cp-one.face small i{font-style:normal}
 #camp .cp-one.face .tr-mark{width:1.42em;height:1.2em}
 #camp .cp-pick.jp .cp-one.face{background:linear-gradient(135deg,#d94f46,#721020 66%)}
 .cp-stage h3:has(.tr-mark){display:flex;align-items:center;justify-content:center;gap:.2em;top:1%;font-size:clamp(14px,1.7cqw,28px)}
@@ -108,6 +109,7 @@
 .cp-back{width:100%;aspect-ratio:4/3;display:grid;place-items:center;border:3px solid var(--ink);border-radius:18px;background:#e3e8f0}
 .cp-back .chest{width:46%}
 @container camp (max-height:470px){
+  #camp .cp-one.face small i{display:none}
   .cp-main{padding-top:5px}
   .cp-top{padding-bottom:5px}
   .cp-life{margin-bottom:1px}
@@ -139,6 +141,7 @@
   .cp-pick{gap:5px}
   #camp .cp-one{gap:3px;padding-inline:2px}
   .cp-one img,.cp-one .chest{width:29%}
+  #camp .cp-one.face small i{display:none}
 }
 @container camp (max-width:700px){
   .cp-bar h2{font-size:18px}

@@ -167,7 +167,7 @@ const CAMP = (() => {
         const pic = r && !r.grade ? REWARD.CHEST : `<img src="${src}" alt="">`;
         const name = r ? REWARD.place(q).split(' ')[0] : shorten(q);
         const cls = r ? 'rel mt' + r.grade : PEOPLE[q] ? 'face' : 'unit';
-        const tier = C.tier[q] ? `<small>${TIER.mark(q)}${TIER.name(q)}</small>` : '';
+        const tier = C.tier[q] ? `<small>${TIER.mark(q)}${TIER.name(q).replace(' ', '<i>&nbsp;')}</i></small>` : '';
         el('button', 'cp-one ' + cls, `${pic}<span>${name}${tier}</span>${tier ? TIER.stats(q, true) : ''}`, row).dataset.u = q;
       }
     }

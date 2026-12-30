@@ -157,12 +157,12 @@ const CLASH = (() => {
       orange: { name: '귤 굴리기', stop: 1, pre: 1.5, dur: 3.2, hit: 1.6, run: 1, len: 13, rows: [0, -3.4, 3.4], half: 1.2, dmg: 48, stun: 1.3 }, bolt: { name: '번개 여섯 갈래', pre: 1.3, dur: 2.6, hit: 1.4, gap: 0.12, n: 6, reach: 9, jump: 6, dmg: 96, fade: 0.9, stun: 0.7 } },
     // 첫 번째 스킬에서 맞붙기에만 쓰는 값. land: 떡이 붙는 때, plate: 쇠판이 있을 때 다치는 정도, spots: 부채로 부른 병사의 자리
     boss1: { mochi: { n: 3, reach: 13, stun: 3, dmg: 26, land: [0.4, 0.5, 0.6] }, iron: { dur: 4.5, plate: 0.3, plates: 3 }, tiger: { pre: 0.32, dur: 1.75, run: 1.23, dmg: 46, stun: 1.1 }, fan: { shield: 5, at: [0, 0.5, 1, 1.5, 2], spots: [[2.5, 1.7], [-2.5, 1.9], [3.9, -1.8], [-3.9, -1.6], [5.3, 0.2]] } },
-    // 장수의 티어. 1 구름학, 2 연꽃, 3 별빛. 위로 갈수록 세다. 조선과 일본을 같은 눈금으로 나눈다
+    // 장수의 티어. 1 3층 누각, 2 2층 누각, 3 1층 누각. 위로 갈수록 세다. 조선과 일본을 같은 눈금으로 나눈다
     tier: {
       yi: 1, gwon: 1, gwak: 1, jeongun: 2, na: 2, simin: 2, samyeong: 2, heojun: 2, eo: 3, gwonjun: 3, jeonggeol: 3, deok: 3, munbu: 3,
       shima: 1, kato: 1, koni: 1, hide: 1, waki: 2, kuru: 2, uki: 2, tachi: 2, todo: 3, kuki: 3, kame: 3, kuroda: 3
     },
-    tierName: ['', '구름학', '연꽃', '별빛'],
+    tierName: ['', '3층 누각', '2층 누각', '1층 누각'],
     // 티어에 맞춰 능력치에 곱하는 값. 장수마다 스킬이 달라서, 셋을 함께 보냈을 때 이기는 비율이 티어 차례가 되도록 재서 정했다
     might: {
       yi: 1.25, gwon: 1.3, gwak: 1.25, jeongun: 1.18, na: 1.04, simin: 1.05, samyeong: 1.03, heojun: 0.75, eo: 1.04, gwonjun: 0.87, jeonggeol: 0.7, deok: 0.91, munbu: 0.87,

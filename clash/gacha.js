@@ -107,7 +107,7 @@ const GACHA = (() => {
     drawBits(c);
   }
 
-  // 복주머니가 열릴 때 구름학은 자개 조각을 더 뿌린다.
+  // 복주머니가 열릴 때 3층 누각은 자개 조각을 더 뿌린다.
   function go(st) {
     S.st = st; S.t = 0; S.n = -1; S.root.dataset.st = st; const { W = 960, H = 540 } = S;
     if (st === 'turn') SOUND.play('gacha_turn'); else if (st === 'drop') SOUND.play('gacha_drop'); else if (st === 'open') { SOUND.play('gacha_open'); if (CLASH.C.tier[S.h] === 1) bits(24, W / 2, H * .54, 570, ['#72fcea', '#ffc5e6', '#fff9c0', '#a9caff'], 2, 150); }
