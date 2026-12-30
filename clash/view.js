@@ -318,7 +318,7 @@ const CLASHVIEW = (() => {
         else if (e.k === 'fort') { const F = FXC[e.id], [x0, y0] = this.gunAt(e.side, e.w), a = { x0, y0, lv: e.lv, sea, calm, spots: e.spots.map(s => { const p = this.spot(s, e.w === 'a' ? 0.8 : 0); return { x: p[0], y: p[1], rx: s.r * this.WX, ry: s.r * TZ }; }) }; this.fs[e.side][e.w] = t; if (F.under) fx(F.dur, (c, q) => F.under(c, q, a), true); fx(F.dur, (c, q) => F.draw(c, q, a)); if (e.w !== 'a') jolt(2.5); }
         else if (e.k === 'evolve') { const u = e.e, h = tall(u), w = max(46, h * 0.62); fx(FXC.evolve.dur, (c, q) => { const [x, y] = this.at(u); FXC.evolve.draw(c, q, { x, y, w, h, lv: e.lv, jp: u.side > 0, calm }); }); }
         else if (e.k === 'fortup') { const h = e.side < 0 ? this.keep : this.home, [x, y] = raw(h.o.position.x, 0, h.o.position.z + 1.6); this.fs[e.side].up = t; fx(FXC.rise.dur, (c, q) => this.slid(c, this.keepIn(x, 90), x => FXC.rise.draw(c, q, { x, y, w: 200, h: 220, lv: e.lv, jp: e.side > 0, calm }))); say(e.side < 0 ? `우리 성 ${e.lv}단계!` : `적 진영 ${e.lv}단계!`, this.keepIn(x, 160), 150, e.side < 0 ? GOLD : '#ff9a8a', 34, 2); jolt(5); }
-        else if (e.k === 'foeup') this.note = [...this.note, { id: e.id, lv: e.lv, army: e.army, b: t }].slice(-2);
+        else if (e.k === 'foeup') this.note = [...this.note, { id: e.id, lv: e.lv, b: t }].slice(-2);
         else if (e.k === 'grain') { const [x, y] = this.at(e.e, 0.6); fx(FXC.grain.dur, (c, q) => this.slid(c, this.keepIn(x, 40), x => FXC.grain.draw(c, q, { x, y, n: e.n, big: !!e.e.d.boss, calm }))); }
         else if (e.k === 'lost') { const [x, y] = this.at(e.u); puff(x, y - 20, 12, '#fff', 130, 1.3); add('hit', 0.3, { x, y: y - 40 }); this.shout = { s: '가위바위보에서 졌다!', b: t, col: '#ff9a8a' }; jolt(7); }
         else if (e.k === 'burst') for (const s of e.l) { const b = this.spot(s); add('ring', 0.4, { x: b[0], y: b[1], r: 2.8 }); puff(b[0], b[1] - 12, 9, '#ff6a7c', 110, 1.2); jolt(6); }
@@ -518,14 +518,14 @@ const CLASHVIEW = (() => {
           c => portrait(c, q, size));
         if (!big) x += 31;
       }
-      const level = g.own.foeArmy, unit = g.S.waves[0][1];
-      if (level > 1) {
-        this.tile('army', unit + level, x, y - 2, 36, 34, c => {
+      // 강화된 일본 병사를 단계가 높은 차례로 넷까지 보여 준다.
+      for (const [unit, level] of Object.entries(g.own.foeLv).filter(q => q[1] > 1).sort((a, b) => b[1] - a[1]).slice(0, 4)) {
+        this.tile('army' + unit, unit + level, x, y - 2, 36, 34, c => {
           box(c, 1, 1, 30, 30, 15, INK); box(c, 3, 3, 26, 26, 13, '#ffe1db');
           miniature(c, HAS(unit + level) ? unit + level : unit, false, 22);
           label(c, level, 28, 25, 14, 12, GOLD, 'center', 3);
         });
-        x += 37;
+        x += 34;
       }
       if (b && guarded) this.tile('guard', 1, x, y, 124, 28, c => label(c, '장수부터 물리쳐요', 62, 14, 15, 118, GOLD, 'center', 4));
     }
@@ -537,7 +537,7 @@ const CLASHVIEW = (() => {
         const q = list[i], age = g.t - q.b;
         if (age < 0) continue;
         const id = mine ? q.id : HAS(q.id + q.lv) ? q.id + q.lv : q.id;
-        const name = mine ? q.s : (q.army ? '일본군' : CLASH.C.foes[q.id].name) + ' ' + q.lv + '단계!';
+        const name = mine ? q.s : CLASH.C.foes[q.id].name + ' ' + q.lv + '단계!';
         this.c.globalAlpha = this.calm ? 1 : min(1, age / 0.15, (duration - age) / 0.3);
         this.tile((mine ? 'mine' : 'note') + i, id + name, mine ? this.board.width - this.board.side - w - 9 : 9, (mine ? 107 : 142) + i * 36, w, 35, c => {
           panel(c, 0, 0, w, 32, 12, '#fffef6', mine ? '#badaff' : '#ffd4bc', '#fff');

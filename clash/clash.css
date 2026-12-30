@@ -49,9 +49,13 @@
 .cl .cl-card.best{z-index:1}.cl .cl-card.best:not(.short,.wait){background:linear-gradient(#fffaccf5,#ffd43ae8);box-shadow:inset 0 calc(3*var(--z)) 0 #fff,inset 0 calc(-5*var(--z)) 0 #ee9112,0 calc(2*var(--z)) 0 var(--ink),0 0 0 calc(2.5*var(--z)) #ffef70,0 0 calc(13*var(--z)) calc(5*var(--z)) #ffb400c7}
 .cl-card em{right:calc(-4*var(--z));top:calc(-10*var(--z));padding:0 calc(5*var(--z));border:calc(2*var(--z)) solid var(--ink);border-radius:calc(8*var(--z));background:linear-gradient(#ff6751,#d72520);color:#fff;font-size:max(13px,calc(12*var(--z)));line-height:calc(16*var(--z))}
 .cl-card>.spark{font-size:calc(12*var(--z));filter:drop-shadow(0 1px 1px #f48100)}.cl-card>.s1{left:0;bottom:calc(18*var(--z))}.cl-card>.s2{right:0;top:calc(14*var(--z))}
-/* 강화 둘: 다음 단계의 모습, 화살표와 단계 */
-.cl-grow>.cl-art{right:calc(9*var(--z));left:calc(7*var(--z))}.cl .cl-grow.can{background:linear-gradient(#f3ffe9e6,#aef3a0d6);box-shadow:inset 0 calc(2*var(--z)) 0 #fff,inset 0 calc(-5*var(--z)) 0 #46b85a,0 calc(3*var(--z)) 0 #1a2140c9}
+/* 강화 둘: 다음 단계의 모습, 화살표와 단계. 병사 강화를 누르면(cl-aim) 병사 카드도 잠깐 같은 모습이 되고, 누른 단추는 노란 취소가 된다 */
+.cl-grow>.cl-art,.cl-aim .cl-cards .cl-art{right:calc(9*var(--z));left:calc(7*var(--z))}.cl .cl-grow.can,.cl-aim .cl-cards .can{background:linear-gradient(#f3ffe9e6,#aef3a0d6);box-shadow:inset 0 calc(2*var(--z)) 0 #fff,inset 0 calc(-5*var(--z)) 0 #46b85a,0 calc(3*var(--z)) 0 #1a2140c9}
 .cl-next{position:absolute;z-index:2;right:calc(1*var(--z));top:calc(3*var(--z));display:grid;justify-items:center;font-size:max(13px,12.5*var(--z));line-height:1}.cl-next .ic{font-size:calc(16*var(--z))}.max>.cl-next,.max>.cl-cost{display:none}
+.cl-cards .cl-next{display:none}.cl-aim .cl-cards .cl-card:not(.max)>.cl-next{display:grid}.cl-aim .cl-cards .cl-cool{display:none}.cl-aim .cl-gens{opacity:.55}
+.cl .cl-troop.on{background:linear-gradient(#fffaccf5,#ffd43ae8);box-shadow:inset 0 calc(3*var(--z)) 0 #fff,inset 0 calc(-5*var(--z)) 0 #ee9112,0 calc(2*var(--z)) 0 var(--ink),0 0 0 calc(2.5*var(--z)) #ffef70,0 0 calc(13*var(--z)) calc(5*var(--z)) #ffb400c7}
+/* 강화한 병사의 단계 */
+.cl-lv{position:absolute;z-index:2;left:50%;bottom:calc(20*var(--z));transform:translateX(-50%);padding:0 calc(5*var(--z));border-radius:calc(7*var(--z));background:#14224a;color:#ffd84a;font-size:max(12px,calc(11.5*var(--z)));font-weight:400;line-height:calc(15*var(--z))}.cl-lv:empty,.cl-aim .cl-lv{display:none}:is(.short,.wait)>.cl-lv{bottom:calc(33*var(--z));filter:grayscale(1) brightness(.9)}
 /* 장수: 군량으로 부른다. 나와 있으면 아래에 체력, 오른쪽 위에 스킬과 필살기가 차오르는 점(자물쇠는 아직 해방하지 않은 것) */
 /* 자개 틀도 얼굴과 함께 어둡게 하고 체력과 기술 표시는 그대로 둔다. */
 .cl .cl-card.cl-gen{background:none;border:0;box-shadow:none}

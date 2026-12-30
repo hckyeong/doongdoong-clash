@@ -235,7 +235,7 @@ const CAMP = (() => {
   const credit = p => [link(p.page, p.title), !(p.holder || '').includes(p.author) && p.author, p.holder && `${p.holder.replace(/ 소장$/, '')} 소장`, link(p.licenseUrl, p.license), /commons\.wikimedia/.test(p.page) && '위키미디어 공용', /^CC BY/.test(p.license) && (p.crop ? '크기를 줄이고 일부를 잘랐음' : '크기를 줄였음')].filter(Boolean).join(', ');
   // 장수는 사람, 병사와 배와 성은 물건으로 묻는다. 틀은 똑같다
   const ASK = { man: ['어떤 사람이었을까요?', '임진왜란 때 무엇을 했을까요?', '게임에서는 왜 이렇게 생겼을까요?', '지금은 어디에서 볼 수 있을까요?'], thing: ['진짜로는 무엇일까요?', '임진왜란 때는 어떻게 썼을까요?', '게임에서는 왜 이렇게 생겼을까요?', '지금은 어디에서 볼 수 있을까요?'] };
-  const grow = (n, l) => l.map(k => Math.round(n * k)).join(' → '), dl = l => `<dl>${l.map(([t, d]) => `<dt>${t}</dt><dd>${d}</dd>`).join('')}</dl>`;
+  const GRADE = ['', '하급', '중급', '상급'], grow = (n, l) => l.map(k => Math.round(n * k)).join(' → '), dl = l => `<dl>${l.map(([t, d]) => `<dt>${t}</dt><dd>${d}</dd>`).join('')}</dl>`;
   // 진짜 이야기와 게임 속 기술은 사진 아래 같은 자리에 번갈아 표시한다.
   function info() {
     const man = PEOPLE[id], P = man || THINGS[id], h = C.heroes[id], u = C.units[id], f = C.foes[id];
@@ -260,9 +260,9 @@ const CAMP = (() => {
       return;
     }
     if (FORT[id]) { part(0, '단계마다 느는 무기', '', steps(FORT[id].slice(1))); part(1, '단계가 오르면', '', '<p>체력과 공격력이 오르고 무기가 하나씩 늘어요.</p>'); return; }
-    if (u) { part(0, '하는 일', u.job, steps(['기본 모습이에요', ...UNIT[id]])); part(1, '단계마다 세지는 힘', '', dl([['체력', grow(u.hp, C.grow.unit)], ['공격', grow(u.dmg, C.grow.unit)]])); return; }
+    if (u) { part(0, '하는 일', u.job, steps(['기본 모습이에요', ...UNIT[id]])); part(1, '단계마다 세지는 힘', '', dl([['등급', GRADE[u.tier]], ['부르는 군량', u.cost], ['강화하는 군량', C.grow.up[u.tier].join(' → ')], ['체력', grow(u.hp, C.grow.unit)], u.dmg ? ['공격', grow(u.dmg, C.grow.unit)] : ['나눠 주는 밥', grow(u.heal, C.grow.hit)]])); return; }
     if (man) JSK[id].forEach((n, i) => part(i + 1, i ? '두 번째 스킬' : '첫 번째 스킬', n[0], `<p>${n[1]}.</p>${n[2] ? `<p>막는 방법: <em>${n[2]}</em></p>` : ''}`)), part(3, '맞대결 스킬', C.foeDuels[id].name, `<p>${JDUEL[id][0]}. ${id === 'hide' ? '히데요시는 싸움에 나오지 않아서 영상으로만 볼 수 있어요' : '가위바위보에서 우리가 졌을 때만 나와요'}.</p><p>${JDUEL[id][1]}.</p>`); else part(1, '싸우는 방법', '', `<p>${FOE[id]}.</p>${f.best ? `<p>잘 통하는 병사: <em>${C.units[f.best].name}</em></p>` : ''}`);
-    part(0, '단계마다 세지는 힘', '', dl([['물리치면', `군량 ${grow(f.food, K.food)}`], ['체력', grow(f.hp, man ? [1, 1.35, 1.7] : K.unit)], ['공격', grow(f.dmg, K.unit)]]));
+    part(0, '단계마다 세지는 힘', '', dl([...man ? [] : [['등급', GRADE[f.tier]]], ['물리치면', `군량 ${man ? f.food : [0, 1, 2].map(n => f.food + n).join(' → ')}`], ['체력', grow(f.hp, man ? [1, 1.35, 1.7] : K.unit)], ['공격', grow(f.dmg, man ? K.boss : K.unit)]]));
   }
   // 도감을 보는 동안만 모형을 움직인다.
   const beat = SIXTY();

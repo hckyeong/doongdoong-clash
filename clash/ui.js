@@ -1,4 +1,4 @@
-// 맞붙기 조작: 전투 지도와 이야기에서 들어오기, 병사 카드, 병사 모두와 우리 성 강화, 장수 부르기와 강화, 큰북, 추천 병사, 장수끼리 만났을 때의 가위바위보
+// 맞붙기 조작: 전투 지도와 이야기에서 들어오기, 병사 카드, 병사 하나씩과 우리 성 강화, 장수 부르기와 강화, 큰북, 추천 병사, 장수끼리 만났을 때의 가위바위보
 {
   const root = document.querySelector('#cl'), $ = s => root.querySelector(s), $D = s => document.querySelector(s), cv = $('.cl-cv'), W = 'concept/web/', { snap } = STAGE3D, C = CLASH.C, SK = CLASH.SK, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let loading = true;   // 무대가 준비될 때까지 지도와 이야기만 조작하고 전투 시계는 멈춘다.
@@ -10,6 +10,8 @@
   let keep = false; const turn = v => { auto = keep = v; ui(); };
   // touch: 자동사냥 중에 내가 눌러도 자동은 켜진 채다. 누른 뒤 2.5초는 자동이 손을 멈춰 군량을 먼저 써 버리지 않게 한다. mine: 방금(s초 안에) 내가 눌렀나
   let hit = {}; const touch = () => { hit = { g, t: g.t }; }, mine = s => hit.g === g && g.t - hit.t < s;
+  // aim: 병사 강화를 누르면 AIM초 동안 병사 카드가 강화 카드로 바뀐다. 하나를 고르면 그 병사만 한 단계 올라가고 바로 돌아온다. 안 고르면 저절로 돌아온다
+  const AIM = 3; let aim = 0; const aiming = () => aim > g.t && !g.over && !rps;
   const pips = [], say = (n, o) => SOUND.play(n, o), pan = x => cl(x / 12, -1, 1), tell = (s, why) => { const h = $('.cl-hint'); put(h, s && `<span>${ic('spark')}<span class="cl-say">${s}</span>${ic('spark')}</span>${why ? `<small>${why}</small>` : ''}`); h.hidden = !s; }, act = (ok, ...a) => { ok ? a[0] && say(...a) : say('no'); ui(); };
   // 그림 표식. 카드, 군량, 북과 후퇴, 추천 글이 함께 쓴다
   const SVG = { lock: '<path fill="#f2fbff" d="M7 17V11a9 9 0 0 1 18 0v6h-5v-6a4 4 0 0 0-8 0v6Z"/><rect x="4" y="13" width="24" height="17" rx="4" fill="#ee991a"/><rect x="5.5" y="14.3" width="21" height="11.8" rx="3" stroke="none" fill="#ffd649"/><circle cx="16" cy="20" r="2" fill="#1a2140" stroke-width="1.5"/><path d="M16 21v3"/>', clock: '<circle cx="16" cy="16" r="14" fill="#43c7ff"/><circle cx="16" cy="16" r="10.6" fill="#fff" stroke-width="1.5"/><path d="M16 9v7l5 3" stroke-width="3"/>', up: '<path d="m16 2 14 14h-8v13H10V16H2Z" fill="#59d469"/><path d="m9 13 7-7 7 7" stroke="#e7ffbf" stroke-width="2.5"/>',
@@ -27,15 +29,15 @@
     const mine = C.stages[id].cards, side = ROAD.filter(s => s.startsWith(id.slice(0, -1))), rest = [...new Set(side.flatMap(s => C.stages[s].cards))].filter(u => !mine.includes(u)).slice(0, 6 - mine.length);
     slots = [...mine, ...rest].sort((a, b) => C.units[a].cost - C.units[b].cost); slots.forEach((u, i) => {
       const d = C.units[u], n = SHORT[u] || d.name; if (rest.includes(u)) { const at = C.stages[side.find(s => C.stages[s].cards.includes(u))].name.replace(/ ?(해전|전투|대첩|탈환)$/, ''), b = el('button', 'cl-card shut', `${ic('lock', 'cl-lock')}<span class="cl-art"><img alt=""></span><b class="cl-nm">${n}</b><span class="cl-why">${at}부터</span><kbd>${i + 1}</kbd>`, row); b.title = `${n}: ${at}부터 쓸 수 있어요`; b.setAttribute('aria-disabled', 'true'); b.onclick = () => say('no'); shut[u] = b; return; }
-      const b = el('button', 'cl-card', `<span class="cl-art"><img alt=""></span><span class="cl-cool"></span><i class="cl-cost">${d.cost}</i><em>추천</em>${ic('spark', 's1')}${ic('spark', 's2')}<b class="cl-nm">${n}</b><span class="cl-why"></span><kbd>${i + 1}</kbd>`, row); cards[u] = { b, lv: 0 };
-      b.title = `${d.name}: ${d.job} (${i + 1}번 키)`; b.onclick = () => { touch(); act(g.send(u), 'place', { x: 0.8 }); }; });
+      const b = el('button', 'cl-card', `<span class="cl-art"><img alt=""></span><span class="cl-cool"></span><i class="cl-cost">${d.cost}</i><em>추천</em>${ic('spark', 's1')}${ic('spark', 's2')}<span class="cl-next">${ic('up')}<b></b></span><b class="cl-lv"></b><b class="cl-nm">${n}</b><span class="cl-why"></span><kbd>${i + 1}</kbd>`, row); cards[u] = { b, lv: 0 };
+      b.title = `${d.name}: ${d.job} (${i + 1}번 키)`; b.onclick = () => { touch(); if (!aiming()) return act(g.send(u), 'place', { x: 0.8 }); const ok = g.growUnit(u); aim = ok ? 0 : g.t + AIM; act(ok); }; });
     // 장수 카드: 군량으로 부른다. 나와 있거나 쉬는 동안에는 체력, 스킬 차오름, 남은 시간만 보인다. 강화는 싸움 밖에서 모은 별로 한다
     g.team.forEach((h, i) => { const d = C.heroes[h], b = el('button', 'cl-card cl-gen', `<span class="cl-face"><img src="${W}face_${h}.webp" alt=""></span>${TIER.frame(h, 'fight')}<i class="cl-cost">${d.cost}</i><span class="cl-pw"><i>${ic('lock')}</i><i>${ic('lock')}</i></span><b class="cl-nm">${d.name}</b><span class="cl-skn">${short(d.sk[0].name)}</span><span class="cl-why"></span><span class="cl-hp"></span><kbd>${slots.length + i + 1}</kbd>`, hr); gens[h] = { b };
-      b.title = `${d.name} (${slots.length + i + 1}번 키)`; b.onclick = () => { touch(); const s = g.hs[h]; if (!s.u) act(!(s.cool > 0) && g.call(h), 'cast', { x: 0.8 }); }; });
+      b.title = `${d.name} (${slots.length + i + 1}번 키)`; b.onclick = () => { touch(); aim = 0; const s = g.hs[h]; if (!s.u) act(!(s.cool > 0) && g.call(h), 'cast', { x: 0.8 }); }; });
     root.style.setProperty('--n', 2 + slots.length + g.team.length); root.style.setProperty('--g', g.team.length);
     for (const b of root.querySelectorAll('[data-s]')) b.setAttribute('aria-pressed', b.dataset.s === (camp ? 'camp' : map ? 'map' : '')); for (const b of root.querySelectorAll('[data-h]')) b.setAttribute('aria-pressed', +b.dataset.h === GROWTH.own.hard); fortLv = troopLv = 0; txt($('.cl-where'), C.stages[id].name);
   }
-  let fortLv = 0, troopLv = 0; $('.cl-fort').onclick = () => { touch(); act(g.growFort()); }; $('.cl-troop').onclick = () => { touch(); act(g.growArmy()); };
+  let fortLv = 0, troopLv = 0; $('.cl-fort').onclick = () => { touch(); act(g.growFort()); }; $('.cl-troop').onclick = () => { const on = !aiming(), ok = !on || g.S.cards.some(u => g.upCost(u) <= g.food); touch(); aim = on && ok ? g.t + AIM : 0; act(ok, on ? 'open' : 'place', { x: 0.8 }); };
   const beat = () => { touch(); if (g.fire()) { say('drum'); after.push([V.T + 0.12, () => say('gun', { x: 0.7 })]); ui(); } else act(false); }; $('.cl-drum').onclick = beat;
   const gong = $('.cl-gong'); gong.onclick = () => { const back = !(g.fall > 0); touch(); act(g.retreat(), back ? 'retreat' : 'drum', { x: 0.7 }); };
   for (const b of root.querySelectorAll('[data-s]')) b.onclick = () => b.dataset.s === 'camp' ? toCamp() : toMap();
@@ -83,7 +85,7 @@
   function story(s) { map = pick = true; ahead(s); if (s === ROAD[ROAD.length - 1]) EPILOGUE.load().catch(() => { }); MARCH.brief($('.cl-team'), s, { go: b => { bonus = b || 0; start(s, false); }, back: toMap }); }
   // again: 장수를 다시 고르지 않고 바로 싸운다. 자동사냥은 골라 둔 장수로 싸운다
   function start(s, a, again, sync = false) {
-    if (s !== id) $('.cl-team').textContent = ''; id = s; auto = a; if (a && live) keep = true; map = false; leave(); g = new CLASH.Fight(id, seed++, { ...GROWTH.own, team: GROWTH.team(id), hero: GROWTH.HERO.team(GROWTH.team(id)) }); pick = false; $('.cl-team').hidden = true; g.hand = true; g.food += bonus; if (again) bonus = 0; bot = CLASH.late('think', C.stages[id].hand[GROWTH.own.hard - 1]); ended = 0; after = []; warned = 0; rps = tip = null; pads().hidden = $('.cl-end').hidden = true; build(); bgm(); SOUND.mood(seen ? 1 : 0); size();
+    if (s !== id) $('.cl-team').textContent = ''; id = s; auto = a; if (a && live) keep = true; map = false; leave(); g = new CLASH.Fight(id, seed++, { ...GROWTH.own, team: GROWTH.team(id), hero: GROWTH.HERO.team(GROWTH.team(id)) }); pick = false; $('.cl-team').hidden = true; g.hand = true; g.food += bonus; if (again) bonus = 0; bot = CLASH.late('think', C.stages[id].hand[GROWTH.own.hard - 1]); ended = aim = 0; after = []; warned = 0; rps = tip = null; pads().hidden = $('.cl-end').hidden = true; build(); bgm(); SOUND.mood(seen ? 1 : 0); size();
     if (V) prepare(sync || (!loading && V.id === id));
     if (live && !a && !again) { pick = true; REWARD.pick($('.cl-team'), id, () => start(id, keep, true), toMap); } else if (live && V && !loading) hint(); ui(); last = 0; if (live) uncover();
   }
@@ -109,10 +111,10 @@
     for (const h of gens) { snap(bossPic({ id: h, lv: g.genLv }), false, {}, '큰', 960); yield; }
     for (const f of foes) { snap(f, false); yield; }
     if (cold) {
-      for (const u of slots) { unitPic(u, g.own.army); yield; }
-      keepPic(Math.min(3, g.own.fort + 1)); yield; unitPic(S.cards[1], Math.min(3, g.own.army + 1));
+      for (const u of slots) { unitPic(u, g.lvOf(u)); yield; }
+      keepPic(Math.min(3, g.own.fort + 1)); yield; unitPic(S.cards[1], 2);
     }
-    queue = [...V.rehearse(id, g.own, g.team), ...more.flatMap(m => [stock(m), () => snap(m, S.cards.some(u => m.startsWith(u)) || g.team.some(h => m.startsWith(h)))])]; prep();
+    queue = [...S.cards.map(u => () => unitPic(u, 2)), ...V.rehearse(id, g.own, g.team), ...more.flatMap(m => [stock(m), () => snap(m, S.cards.some(u => m.startsWith(u)) || g.team.some(h => m.startsWith(h)))])]; prep();
   }
   // 앞서 보낸 그리기가 끝났는지 기다리는 동안에도 입력과 화면 갱신을 받는다.
   async function painted() {
@@ -156,20 +158,28 @@
 
   // 준비 중에도 글자와 비용은 갱신하고 카드 그림은 촬영 뒤에 붙인다.
   function ui() {
-    if (!g || camp) return; mark(root, { 'cl-duel': rps, 'cl-scene': !rps && V?.event }); $('.cl-bar').inert = !!(loading || cover || rps); const cap = g.cap; if (pips.length !== cap) { $('.cl-pips').textContent = ''; pips.length = 0; for (let i = 0; i < cap; i++) pips.push(el('i', '', '', $('.cl-pips'))); } pips.forEach((p, i) => p.style.setProperty('--f', cl(g.food - i))); put($('.cl-num'), `${Math.floor(g.food)}<small> / ${cap}</small>`); put($('.cl-men b'), `${g.army}<small> / ${C.crowd}</small>`); $('.cl-men').classList.toggle('full', g.full);
+    if (!g || camp) return; const up = aiming(); mark(root, { 'cl-duel': rps, 'cl-scene': !rps && V?.event, 'cl-aim': up }); $('.cl-bar').inert = !!(loading || cover || rps); const cap = g.cap; if (pips.length !== cap) { $('.cl-pips').textContent = ''; pips.length = 0; for (let i = 0; i < cap; i++) pips.push(el('i', '', '', $('.cl-pips'))); } pips.forEach((p, i) => p.style.setProperty('--f', cl(g.food - i))); put($('.cl-num'), `${Math.floor(g.food)}<small> / ${cap}</small>`); put($('.cl-men b'), `${g.army}<small> / ${C.crowd}</small>`); $('.cl-men').classList.toggle('full', g.full);
     const best = g.over ? null : advice(), upBtn = (b, cost, lv) => { txt(b.querySelector('.cl-cost'), `${cost || ''}`); txt(b.querySelector('.cl-next b'), `${lv}`); band(b, !cost ? '최고 단계' : cost > g.food ? lack(cost) : ''); mark(b, { can: cost && cost <= g.food, short: cost > g.food, max: !cost }); };
     const art = !loading && (V || STAGE3D.dead);
     if (art) for (const u in shut) { shut[u].querySelector('img').src = unitPic(u, 1); delete shut[u]; }
-    for (const u in cards) { const d = C.units[u], c = cards[u], b = c.b, lv = g.own.army, t = Math.max(0, g.cool[u] || 0), w = t / d.cool, less = !t && g.food < d.cost; if (c.lv !== lv) { if (art) b.querySelector('img').src = unitPic(u, lv); c.lv = art ? lv : 0; } b.style.setProperty('--w', w.toFixed(3)); mark(b, { wait: t, short: less || g.full, best: best && !g.full && u === best.id }); band(b, t ? soon(t) : g.full ? '꽉 찼어요' : less ? lack(d.cost) : ''); }
+    for (const u in cards) {
+      const d = C.units[u], c = cards[u], b = c.b, lv = g.lvOf(u), see = up ? Math.min(3, lv + 1) : lv, t = Math.max(0, g.cool[u] || 0), less = !t && g.food < d.cost;
+      if (c.lv !== see) { if (art) b.querySelector('img').src = unitPic(u, see); c.lv = art ? see : 0; } txt(b.querySelector('.cl-lv'), lv > 1 ? `${lv}단계` : '');
+      if (up) { mark(b, { wait: 0, best: 0 }); upBtn(b, g.upCost(u), lv + 1); continue; }   // 강화할 병사를 고르는 중: 다음 단계의 모습과 값
+      txt(b.querySelector('.cl-cost'), `${d.cost}`); b.style.setProperty('--w', (t / d.cool).toFixed(3)); mark(b, { wait: t, short: less || g.full, best: best && !g.full && u === best.id, can: 0, max: 0 }); band(b, t ? soon(t) : g.full ? '꽉 찼어요' : less ? lack(d.cost) : '');
+    }
     for (const h in gens) { const s = g.hs[h], { b } = gens[h], u = s.u, d = C.heroes[h], t = u ? 0 : Math.max(0, s.cool || 0), less = !u && !t && g.food < d.cost; mark(b, { here: u, wait: t, short: less, hot: g.canHero(h) }); band(b, u ? '' : t ? soon(t) : less ? lack(d.cost) : '부르기'); b.style.setProperty('--hp', u ? cl(u.hp / u.max).toFixed(3) : 0);
       b.querySelectorAll('.cl-pw>i').forEach((e, i) => { const shut = !g.heroLv(h)[i + 1], k = u && !shut ? cl(1 - u.sk[i] / u.hero.sk[i].cool) : 0; e.style.setProperty('--k', k.toFixed(3)); mark(e, { full: k >= 1, shut }); }); }
-    // 병사 모두와 우리 성: 단추에는 다음 단계의 모습과 값이 보인다
-    const fb = $('.cl-fort'), f = g.own.fort, tb = $('.cl-troop'), a = g.own.army; if (fortLv !== f && V && !loading) { fortLv = f; fb.querySelector('img').src = keepPic(Math.min(3, f + 1)); } if (troopLv !== a && V && !loading) { troopLv = a; tb.querySelector('img').src = unitPic(C.stages[id].cards[1], Math.min(3, a + 1)); } upBtn(fb, g.fortCost, f + 1); upBtn(tb, g.armyCost, a + 1);
+    // 우리 성: 단추에 다음 단계의 모습과 값이 보인다. 병사 강화: 하나라도 강화할 수 있으면 켜지고, 고르는 동안에는 취소 단추가 된다
+    const fb = $('.cl-fort'), f = g.own.fort, tb = $('.cl-troop'), costs = g.S.cards.map(u => g.upCost(u)).filter(Boolean), low = Math.min(...costs), ready = low <= g.food; if (fortLv !== f && V && !loading) { fortLv = f; fb.querySelector('img').src = keepPic(Math.min(3, f + 1)); } if (!troopLv && V && !loading) { troopLv = 1; tb.querySelector('img').src = unitPic(C.stages[id].cards[1], 2); } upBtn(fb, g.fortCost, f + 1);
+    txt(tb.querySelector('.cl-nm'), up ? '취소' : '병사 강화'); band(tb, up || ready ? '' : costs.length ? lack(low) : '최고 단계'); mark(tb, { on: up, can: !up && ready, short: !up && costs.length && !ready, max: !up && !costs.length });
     const dr = $('.cl-drum'); dr.style.setProperty('--k', g.gun); dr.classList.toggle('full', g.gun >= 1); txt(dr.querySelector('span'), g.gun >= 1 ? '둥둥 쾅!' : '북'); { const on = g.fall > 0; gong.style.setProperty('--k', on ? cl(g.fall / C.fall.time).toFixed(3) : cl(1 - g.fallCd / C.fall.cool).toFixed(3)); gong.classList.toggle('full', g.canFall); gong.classList.toggle('on', on); txt(gong.querySelector('span'), on ? '전진!' : '후퇴'); } $D('.cl-auto').classList.toggle('on', auto); $D('.cl-self').classList.toggle('on', !auto); $D('.wd-auto').setAttribute('aria-pressed', auto);
     { const R = g.S.big && g.S.rule, e = $('.cl-rule'); if (R) put(e, `<small>이기는 방법</small><b>${R[0]}</b><span>${R[1]}</span>`); e.hidden = !R || g.t > RULE || g.over || !!rps || pick || camp || !!cover || loading; }
     const b = g.boss, near = b && !(b.pre > 0) && !(b.fail > 0) && b.sk < 5, wide = near && !!C.boss2[b.skill] && !C.boss2[b.skill].stop, name = best && (SHORT[best.id] || C.units[best.id].name);
     const many = best?.why === 'boss' ? ['', ' 두 번', ' 세 번'][Math.max(1, ...g.bosses.filter(q => q.d.need[0] === best.id).map(q => q.d.need[1])) - 1] || '' : '';
-    tell(...g.over || rps || pick || V?.event || V?.shout?.tip ? [''] : wide && !g.men.some(m => m.hero) ? ['<b>장수를</b> 불러요!', '일본 장수가 넓게 공격하려고 해요'] : g.rally[-1] > C.tide.rally.time - 4 ? ['<b>병사를</b> 몰아 보내요!', '기세가 올랐어요'] : g.rally[1] > C.tide.rally.time - 4 ? ['<b>막을 병사를</b> 보내요!', '적이 몰려와요'] : g.rout && g.t % 9 < 4 ? [g.S.trick === 'nine' ? '<b>남은 적을</b> 막아요!' : '<b>총공격</b>이에요!', g.S.trick === 'nine' ? '일본 장수를 모두 물리쳤어요' : '일본 장수가 모두 쉬고 있어요'] : g.remain && g.t % 9 < 6 ? ['<b>남은 적을</b> 모두 물리쳐요!', '더는 오지 않아요. 다 물리치면 이겨요'] : g.armyCost <= g.food && g.t % 9 < 5 ? ['<b>병사를</b> 강화해요!', '군량이 모였어요. 모두 함께 강해져요'] : g.full ? ['병사가 <b>꽉 찼어요!</b>', '군량을 모아 강화하거나 장수를 불러요'] : best ? [`<b>${name}${eul(name)}</b>${many} 보내요!`, WHY[best.why]] : ['']);
+    // 강화할 때가 되면 지금 가장 많이 나와 싸우는 병사를 강화하라고 알려 준다
+    const crowd = u => g.men.reduce((n, m) => n + (m.id === u), 0), fav = g.t > C.ai.up[0] && (g.t - C.ai.up[0]) / C.ai.up[1] > g.log.up && g.S.cards.filter(u => g.upCost(u) <= g.food && crowd(u) > 1).sort((a, b) => crowd(b) - crowd(a))[0], nm = fav && (SHORT[fav] || C.units[fav].name);
+    tell(...g.over || rps || pick || V?.event || V?.shout?.tip ? [''] : up ? ['강화할 <b>병사를</b> 골라요!', '고른 병사만 한 단계 올라가요'] : wide && !g.men.some(m => m.hero) ? ['<b>장수를</b> 불러요!', '일본 장수가 넓게 공격하려고 해요'] : g.rally[-1] > C.tide.rally.time - 4 ? ['<b>병사를</b> 몰아 보내요!', '기세가 올랐어요'] : g.rally[1] > C.tide.rally.time - 4 ? ['<b>막을 병사를</b> 보내요!', '적이 몰려와요'] : g.rout && g.t % 9 < 4 ? [g.S.trick === 'nine' ? '<b>남은 적을</b> 막아요!' : '<b>총공격</b>이에요!', g.S.trick === 'nine' ? '일본 장수를 모두 물리쳤어요' : '일본 장수가 모두 쉬고 있어요'] : g.remain && g.t % 9 < 6 ? ['<b>남은 적을</b> 모두 물리쳐요!', '더는 오지 않아요. 다 물리치면 이겨요'] : fav && g.t % 9 < 5 ? [`<b>${nm}${eul(nm)}</b> 강화해요!`, '지금 가장 많이 싸우는 병사예요'] : g.full ? ['병사가 <b>꽉 찼어요!</b>', '군량을 모아 강화하거나 장수를 불러요'] : best ? [`<b>${name}${eul(name)}</b>${many} 보내요!`, WHY[best.why]] : ['']);
   }
   // 자동사냥이면 결과를 잠깐 보여 준 뒤 이어서 싸운다. 이기면 다음 전투로(마지막이면 처음에는 엔딩, 그다음에는 다시), 지면 같은 전투를 다시. 곧 누를 단추에 남은 시간을 붙인다. 화면을 누르거나 자판을 쓰면 멈추고 기다린다
   let going = 0;
@@ -203,7 +213,7 @@
   // ---------- 스킬은 싸움을 멈추지 않는다. 이름만 장수 머리 위에 짧게 뜬다(view.js). 가위바위보에서 이겼을 때만 시간을 멈추고 맞대결 스킬을 크게 보여 준다
   const scene = (F, d, a) => { V.event = { F, d, a: { ...a, calm }, b: V.T, hold: true }; };
   function show(e) {
-    if (auto && e.k === 'unitup') V.told({ id: CLASHVIEW.model({ id: C.stages[id].cards[1], lv: e.lv, d: C.units[C.stages[id].cards[1]] }), s: `병사 모두 ${e.lv}단계!`, t: g.t });
+    if (auto && e.k === 'unitup') V.told({ id: CLASHVIEW.model({ id: e.id, lv: e.lv, d: C.units[e.id] }), s: `${SHORT[e.id] || C.units[e.id].name} ${e.lv}단계!`, t: g.t });
     else if (e.k === 'duel') duel(e);
     else if (e.k === 'echo') say(e.h === 'na1' || e.h === 'heojun' ? 'rank_mend' : 'rank_echo', { x: pan(e.x), v: 0.8 });
     else if (e.k === 'finish') say(e.h + '_end', { x: pan(e.x) });
@@ -216,7 +226,7 @@
   }
   function step(dt) {
     for (const a of after) if (a[0] <= V.T && !a[2]) { a[2] = 1; a[1](); } after = after.filter(a => !a[2]); if (rps) { duelStep(); return; } if (pick) return; const v = V.event; if (v) { if (V.T - v.b > v.d) V.event = null; else if (v.hold) return; }
-    if (auto && !mine(2.5)) bot(g, dt); g.step(dt); for (const e of g.fx.slice()) { hear(e); show(e); } const b = g.boss; if (b && b.sk < 3 && !(b.pre > 0) && warned !== b.uid + '/' + b.turn) { warned = b.uid + '/' + b.turn; say('warn', { x: pan(b.x) }); } SOUND.mood(g.over ? 0 : b ? 3 : g.t > 20 ? 2 : 1);
+    if (auto && !mine(2.5) && !aiming()) bot(g, dt); g.step(dt); for (const e of g.fx.slice()) { hear(e); show(e); } const b = g.boss; if (b && b.sk < 3 && !(b.pre > 0) && warned !== b.uid + '/' + b.turn) { warned = b.uid + '/' + b.turn; say('warn', { x: pan(b.x) }); } SOUND.mood(g.over ? 0 : b ? 3 : g.t > 20 ? 2 : 1);
     V.tick(g, dt); if (g.over && (ended += dt) > 2.8 && $('.cl-end').hidden) finish();
   }
   // 그리는 크기: 컴퓨터는 세로 1080~1440줄, 폰은 720~1080줄(화면의 점 수보다 크게는 안 그린다). 느리면 pace.js가 scale을 낮추고, 넉넉해지면 다시 올린다
