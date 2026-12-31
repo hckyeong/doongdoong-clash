@@ -239,10 +239,12 @@
   }
   // 싸움은 1초에 60번 움직이고, 움직였을 때만 그린다. 빠른 모니터에서도 초당 60장을 넘지 않는다. 화면 신호가 조금씩 어긋나니 4ms까지는 일찍 움직여도 된다
   const BEAT = 1 / 60 - 0.004; let gap = 0;
+  // 시험용(폰 발열): 주소 끝에 #30을 붙이면 싸움 계산은 그대로 두고 그리기만 1초에 30번 한다
+  const HALF = /\b30\b/.test(location.hash); let late = 0;
   // 자동 전투가 끝나 다음 전장을 짓기 시작하면 현재 장면 그리기도 끝낸다.
   // 폰 발열: 지도, 전투 이야기, 장수 고르기, 결과 화면이 싸움터를 덮고 있으면(veiled) 싸움터를 그리지 않는다. 카드와 단추는 세 장에 한 번만 고친다. 직접 누른 것은 그 자리에서 바로 고친다
   let fresh = true, tock = 0; const veiled = () => pick || g.over && !$('.cl-end').hidden;
-  function loop(now) { raf = requestAnimationFrame(loop); if (GACHA.on) { last = 0; return; } const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now; acc = Math.min(0.1, acc + dt); gap += dt; if (acc < BEAT) return; const gone = gap, off = veiled(); gap = 0; if (off) sum = cnt = 0; else sum += gone; if (!off && ++cnt === 50) { if (!queue.length) { const s = pace(sum / cnt, document.documentElement.classList.contains('desk') ? 0.55 : 0.37); if (s !== scale) { scale = s; size(); } } sum = cnt = 0; } while (acc >= BEAT) { acc -= 1 / 60; V.T += 1 / 60; step(1 / 60); if (loading) return; } if (!off || fresh) { V.draw(g); fresh = false; } if (++tock % (off ? 15 : 3) === 0) ui(); idle(gone); }
+  function loop(now) { raf = requestAnimationFrame(loop); if (GACHA.on) { last = 0; return; } const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now; acc = Math.min(0.1, acc + dt); gap += dt; if (acc < BEAT) return; const gone = gap, off = veiled(); gap = 0; if (off) sum = cnt = 0; else sum += gone; if (!off && ++cnt === 50) { if (!queue.length) { const s = pace(sum / cnt, document.documentElement.classList.contains('desk') ? 0.55 : 0.37); if (s !== scale) { scale = s; size(); } } sum = cnt = 0; } while (acc >= BEAT) { acc -= 1 / 60; V.T += 1 / 60; step(1 / 60); if (loading) return; } late += gone; if (fresh || !off && (!HALF || late > 1 / 30 - 0.004)) { if (HALF) { V.turn = 0; V.ease = 0.48; } V.draw(g); fresh = false; late = 0; } if (++tock % (off ? 15 : 3) === 0) ui(); idle(gone); }
   let hold = 0; // 폰 가로 화면(wide.js)이 멈춘다. 1은 메뉴, 2는 게임에서 나감
   // 전장을 바꾸는 중에는 이전 장면의 반복 그리기를 멈춘다.
   const run = v => { v = v && !loading && !camp && !hold && !cover && !film; if (v && !raf) { last = 0; raf = requestAnimationFrame(loop); } else if (!v && raf) { cancelAnimationFrame(raf); raf = 0; } };
