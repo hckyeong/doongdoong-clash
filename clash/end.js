@@ -4,7 +4,7 @@ const ENDING = (() => {
   const W = 'concept/web/', END = 62, cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), sm = (t, a, b) => { const x = cl((t - a) / (b - a)); return x * x * (3 - 2 * x); }, rest = (ms = 0) => new Promise(r => setTimeout(r, ms)), wave = (t, s, p = 0) => Math.sin(t * s + p);
   // 자막: 시작, 끝, 글, 자리. side: 북을 가리지 않게 오른쪽 아래, top: 하늘 쪽, ink: 두루마리 위라 먹빛 글자
   const CAP = [
-    [.8, 5.6, '1598년 겨울, 노량 앞바다에서\n조선과 명나라가 함께 싸웠어요.', 'side'], [6.2, 8.9, '이순신 장군이 총에 맞았어요.', 'side'], [9.1, 13.9, '"싸움이 급하니,\n내가 죽었다는 말을 하지 말라."', 'side'], [15.5, 19.7, '장군님은 세상을 떠났어요.\n하지만 북소리는 계속 울렸어요.', 'side'],
+    [.8, 5.6, '1598년 겨울, 노량 앞바다에서\n조선과 명나라가 함께 싸웠어요.', 'side'], [6.2, 8.9, '이순신 장군님이 총에 맞았어요.', 'side'], [9.1, 13.9, '"싸움이 급하니,\n내가 죽었다는 말을 하지 말라."', 'side'], [15.5, 19.7, '장군님은 세상을 떠났어요.\n하지만 북소리는 계속 울렸어요.', 'side'],
     [21.6, 26.6, '일본군이 물러가고\n일곱 해의 전쟁이 끝났어요.', 'ink'], [27.7, 33.5, '집과 논밭이 많이 망가졌어요.\n사람들은 다시 힘을 모았어요.'], [34.3, 36, '그로부터 일곱 해 뒤', 'top'], [36.2, 41.5, '1605년, 일본에 끌려간 사람들이\n사명대사와 함께 돌아왔어요.'],
     [45.2, 48.8, '오래 기다리던 사람이\n집으로 돌아왔어요.'], [49.8, 54.6, '아이는 밥상에\n숟가락을 하나 더 놓았어요.'], [55.9, 61.4, '함께 지켜 낸 이 평화를\n오래오래 기억해 주세요.']];
   // 북채가 닿는 시각과 문을 두드리는 시각. 소리와 꼭 같아야 한다
@@ -32,18 +32,36 @@ const ENDING = (() => {
       <g class="gs" fill="#7a3414" stroke="#7a3414" stroke-linejoin="round" stroke-linecap="round"><path d="M560 640C470 660 430 760 420 900H900C905 770 880 670 800 640Z"/><ellipse cx="452" cy="640" rx="176" ry="150"/><path d="M400 520l-46-66 78 26 34-60 34 66 74-22-44 72z" stroke-width="16"/><ellipse cx="690" cy="400" rx="188" ry="176"/><path d="M850 430q44 14 34 44t-46 20z"/><circle cx="676" cy="196" r="52"/><path d="M640 222h74l10 40h-92z"/><path d="M516 372l-86 74 30 16 84-56z" stroke-width="10"/><g class="ga"><path d="M640 730L940 560" stroke-width="92"/><circle cx="960" cy="540" r="58"/></g></g>
       <g class="gl">${leaf(0)}</g><g class="gr">${leaf(800)}</g></svg>
     <svg class="ed-back" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g stroke="#120b0a" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"><path d="M-190 420C-190 210-120 130 0 130S190 210 190 420Z" fill="#a9771a"/><ellipse cy="0" rx="196" ry="184" fill="#2c1e1d"/><path d="M0-182C-14-90-14 60 0 150" fill="none" stroke-width="7"/><ellipse cy="196" rx="50" ry="46" fill="#2c1e1d"/><ellipse cy="262" rx="44" ry="42" fill="#2c1e1d"/><ellipse cy="322" rx="36" ry="38" fill="#2c1e1d"/><path d="M0 356l-74 88 52-8 22 40 22-40 52 8z" fill="#a62a1f"/></g></svg>`;
-  const MARK = [['gwak', '곽재우', '정암진', 'left:69.6cqw;top:22cqh', 23], ['simin', '김시민', '진주성', 'left:3.6cqw;top:35.5cqh', 23.6], ['gwon', '권율', '행주', 'left:3.6cqw;top:3cqh', 24.4]];
-  // 전투 지도의 그림을 그대로 빌려 와 우리나라가 크게 보이게 자르고, 싸움터마다 등불을 얹는다. 두 지도가 함께 있어도 무늬가 엉키지 않게 이름을 바꾼다
-  const chart = () => MARCH.chart().replace(/mr-(waves|green|shore)/g, 'ed-$1').replace(/<text class="mr-site".*?<\/text>/, '').replace(/<g class="mr-pin".*?<\/g>/s, '').replace('class="mr-map" viewBox="0 0 232 232"', 'class="ed-chart" viewBox="46 74 168 128" preserveAspectRatio="xMidYMid slice"').replace('</svg>', ROAD.map(id => `<g class="ed-pin" transform="translate(${MARCH.point(BATTLES[id].at)})"><circle class="r" r="3"/><circle r="2.6" fill="#ffcf34" stroke="#1a2140"/></g>`).join('') + '</svg>');
-  const ROLLS = () => `<div class="ed-paper"><div>${chart()}${MARK.map(([h, n, p, at]) => `<p class="ed-who" style="${at}"><img src="${W}face_${h}.webp" alt="">${n}<small>${p}</small></p>`).join('')}</div></div><i class="ed-rod"></i><i class="ed-rod"></i>`;
-  const layer = d => `<div class="ed-l ed-${d.id}">${d.id === 'map' ? ROLLS() : `<canvas class="ed-cv"></canvas><div class="ed-im">${d.pics.map(p => `<img src="${W}${p}.webp" alt="" draggable="false">`).join('')}${(d.lit || []).map(([x, y]) => `<i class="ed-lit" style="left:${x}%;top:${y}%">${STAR4}</i>`).join('')}${(d.gull || []).map(g => `<i class="ed-gull" style="width:${g[2]}%">${GULL}</i>`).join('')}${(d.fire || []).map(([x, y, w]) => `<b class="ed-lamp fire" style="left:${x}%;top:${y}%;width:${w}%"></b>`).join('')}${(d.arrow || []).map(() => '<i class="ed-arrow"></i>').join('')}${(d.shot || []).map(([, x, y, w, h]) => `<i class="ed-boom" style="left:${x - w / 2}%;top:${y - h / 2}%;width:${w}%;height:${h}%"><img src="${W}${d.fx}.webp" alt="" style="width:${1e4 / w}%;height:${1e4 / h}%;left:${-(x - w / 2) * 100 / w}%;top:${-(y - h / 2) * 100 / h}%"></i>`).join('')}${d.more || ''}</div>`}${d.id === 'door' ? GATE : ''}</div>`;
+  // 두루마리 지도: 누가 어디서 싸웠는지 적은 이름표를 양옆에 세우고 싸움터까지 선으로 잇는다. 의주의 허준은 싸우지 않고 피란 간 임금 곁을 지켰다
+  // [켜지는 차례(가야금 여덟 음에 맞춘 역사 순서), 쪽(-1 왼쪽, 1 오른쪽), 줄, 곳, 해, 바다 싸움인가, 전투 이름이나 위도와 경도, 장수]
+  const MARK = [
+    [0, 1, 5, '옥포', 1592, 1, 'sea1', 'yi eo na jeongun'], [1, -1, 3, '정암진', 1592, 0, 'land1', 'gwak'], [1, -1, 0, '의주', '임금 곁', 0, [40.2, 124.53], 'heojun'], [2, 1, 6, '한산도', 1592, 1, 'sea2', 'yi gwonjun na jeongun'],
+    [3, 1, 3, '부산포', 1592, 1, [35.1, 129.04], 'jeongun gwonjun'], [3, 1, 0, '길주', 1592, 0, [40.96, 129.33], 'munbu'], [4, -1, 4, '진주성', 1592, 0, 'land2', 'simin'], [5, -1, 1, '평양성', 1593, 0, 'land3', 'samyeong'],
+    [5, -1, 2, '행주', 1593, 0, 'land4', 'gwon jeonggeol'], [6, 1, 4, '거제', 1594, 0, [35.01, 128.68], 'deok'], [7, -1, 6, '명량', 1597, 1, 'sea3', 'yi na'], [7, -1, 5, '노량', 1598, 1, 'sea4', 'yi na']];
+  // 전투 지도의 그림을 그대로 빌려 온다. 두 지도가 함께 있어도 무늬가 엉키지 않게 이름을 바꾸고, 섬 이름은 선 위에 다시 쓴다
+  const chart = (x, w) => MARCH.chart().replace(/mr-(waves|green|shore)/g, 'ed-$1').replace(/<text .*?<\/text>/g, '').replace(/<g class="mr-pin".*?<\/g>/s, '').replace(/<circle transform[^>]*>/g, '').replace('class="mr-map" viewBox="0 0 232 232"', `viewBox="${x} 30 ${w} 172"`).replace('<rect width="232" height="232"', '<rect x="-200" y="-50" width="700" height="330"');
+  // 화면 크기에 맞춰 지도, 선, 이름표의 자리를 잡는다. 선은 이름표에서 싸움터로 그어진다
+  function scroll(box, w, h) {
+    const X = w / 100, Y = h / 100, mh = 64.5 * Y, mw = Math.min(40 * X, 90 * Y), mx = (w - mw) / 2, my = 9.6 * Y, k = mh / 172, vx = 119 - mw / k / 2, side = mw / 2 + 1.5 * X, row = mh / 7, q = Math.min(row * .96, (42 * X - side) / 4.9), tall = Math.min(row * .92, q * 1.2), line = Math.max(1.6, .62 * Y), ink = '#1a2140';
+    const spot = p => { const [x, y] = MARCH.point(p); return [mx + (x - vx) * k, my + (y - 30) * k]; };
+    // low: 울릉도와 독도를 가리지 않게 바깥으로 돌아 내려가는 선
+    const ways = MARK.map(([, s, n, , , sea, p]) => { const [a, b] = spot(BATTLES[p]?.at || p), x = w / 2 + s * side, y = my + row * (n + .5), d = a - x, low = s > 0 && n > 2; return { a, b, sea, d: `M${x} ${y}C${x + d * (low ? .16 : .5)} ${y} ${a - d * (low ? .86 : .32)} ${b} ${a} ${b}` }; });
+    const path = (o, c, z) => `<path pathLength="1" d="${o.d}" stroke="${c}" stroke-width="${z}"/>`, isle = (p, n, dx, dy) => { const [x, y] = spot(p); return `<circle cx="${x}" cy="${y}" r="${1.05 * Y}" fill="#9fdf80" stroke="${ink}" stroke-width="${.6 * Y}"/><text x="${x + dx * Y}" y="${y + dy * Y}" font-size="${3.2 * Y}" stroke-width="${Y}">${n}</text>`; };
+    box.innerHTML = `<div class="ed-chart" style="left:${mx}px;top:${my}px;width:${mw}px;height:${mh}px">${chart(vx, mw / k)}</div>
+      <svg class="ed-ways" width="${w}" height="${h}">${ways.map(o => path(o, '#fffbe9', line * 2.3)).join('')}${ways.map(o => path(o, o.sea ? '#1f6fe0' : '#e0452c', line)).join('')}${isle([37.5, 130.87], '울릉도', -1.5, -2.4)}${isle([37.242, 131.866], '독도', -.4, 4.8)}
+      ${ways.map(({ a, b }, i) => `<g class="ed-pin"><circle class="r" cx="${a}" cy="${b}" stroke-width="${.8 * Y}"/><circle cx="${a}" cy="${b}" r="${1.15 * Y}" fill="${BATTLES[MARK[i][6]] ? '#ffcf34' : '#fff'}" stroke="${ink}" stroke-width="${.5 * Y}"/></g>`).join('')}</svg>
+      ${MARK.map(([, s, n, name, year, sea, , who]) => `<div class="ed-card${sea ? ' sea' : ''}" style="${s < 0 ? 'right' : 'left'}:${w / 2 + side}px;top:${my + row * (n + .5) - tall / 2}px;height:${tall}px;font-size:${q}px"><p>${name}<small>${year}</small></p>${who.split(' ').map(g => `<span><img src="${W}face_${g}.webp" alt="">${CLASH.C.heroes[g].name}</span>`).join('')}</div>`).join('')}`;
+    const all = s => [...box.querySelectorAll(s)], paths = all('.ed-ways>path'), pins = all('.ed-pin'), cards = all('.ed-card'); return MARK.map(([beat], i) => ({ at: 21.8 + beat * .33, way: [paths[i], paths[i + MARK.length]], pin: pins[i], card: cards[i], r: Y }));
+  }
+  const ROLLS = '<div class="ed-paper"><div></div></div><i class="ed-rod"></i><i class="ed-rod"></i>';
+  const layer = d => `<div class="ed-l ed-${d.id}">${d.id === 'map' ? ROLLS : `<canvas class="ed-cv"></canvas><div class="ed-im">${d.pics.map(p => `<img src="${W}${p}.webp" alt="" draggable="false">`).join('')}${(d.lit || []).map(([x, y]) => `<i class="ed-lit" style="left:${x}%;top:${y}%">${STAR4}</i>`).join('')}${(d.gull || []).map(g => `<i class="ed-gull" style="width:${g[2]}%">${GULL}</i>`).join('')}${(d.fire || []).map(([x, y, w]) => `<b class="ed-lamp fire" style="left:${x}%;top:${y}%;width:${w}%"></b>`).join('')}${(d.arrow || []).map(() => '<i class="ed-arrow"></i>').join('')}${(d.shot || []).map(([, x, y, w, h]) => `<i class="ed-boom" style="left:${x - w / 2}%;top:${y - h / 2}%;width:${w}%;height:${h}%"><img src="${W}${d.fx}.webp" alt="" style="width:${1e4 / w}%;height:${1e4 / h}%;left:${-(x - w / 2) * 100 / w}%;top:${-(y - h / 2) * 100 / h}%"></i>`).join('')}${d.more || ''}</div>`}${d.id === 'door' ? GATE : ''}</div>`;
 
   // ---------- 그리기: box 안의 장면을 시각 t의 모습으로
   function stage(view) {
     view.innerHTML = SCENE.map(layer).join('') + SAIL + '<i class="ed-flash"></i>'; view.querySelectorAll('.ed-spark').forEach(e => { e.innerHTML = STAR4; });
     const $ = s => view.querySelector(s), $$ = s => [...view.querySelectorAll(s)], L = Object.fromEntries(SCENE.map(d => { const e = $('.ed-' + d.id); return [d.id, { d, e, im: e.querySelector('.ed-im'), cv: e.querySelector('.ed-cv'), pics: [...e.querySelectorAll('.ed-im>img')], lit: [...e.querySelectorAll('.ed-lit')], gull: [...e.querySelectorAll('.ed-gull')], arrow: [...e.querySelectorAll('.ed-arrow')], shot: [...e.querySelectorAll('.ed-boom')] }]; }));
     const op = (e, v) => { if (!e) return; if (e.tagName === 'IMG') { e.v = v; return; } e.style.opacity = v; e.style.visibility = v > .003 ? 'visible' : 'hidden'; };
-    let w = 0, h = 0, bw = 0, bh = 0; const fit = () => { w = view.clientWidth || 960; h = view.clientHeight || 540; bw = Math.max(w, h * 16 / 9); bh = bw * 9 / 16; for (const k in L) if (L[k].im) { L[k].im.style.width = bw + 'px'; L[k].im.style.height = bh + 'px'; } };
+    let w = 0, h = 0, bw = 0, bh = 0, marks = []; const fit = () => { w = view.clientWidth || 960; h = view.clientHeight || 540; marks = scroll(roll.firstChild, w, h); bw = Math.max(w, h * 16 / 9); bh = bw * 9 / 16; for (const k in L) if (L[k].im) { L[k].im.style.width = bw + 'px'; L[k].im.style.height = bh + 'px'; } };
     // 그림의 (u, v) 자리를 화면 가운데에 두고 z배로 키운다. 넓은 화면에서는 위아래가 이미 잘리므로 그만큼 덜 키워서, 보이는 높이가 어디서나 비슷하다
     // 바탕 그림은 원본에서 화면 크기로 한 번에 그린다. 층을 만들어 두고 늘이거나 줄이면 선에 계단이 생긴다. 위에 얹는 불꽃, 물결은 같은 자리로 옮긴다
     const look = (k, u, v, z, turn = 0) => {
@@ -54,7 +72,7 @@ const ENDING = (() => {
     };
     // 곧 나올 장면의 그림은 미리 풀어 두고, 지나간 장면의 것은 놓아준다
     const warm = t => { for (const k in L) { const { d, cv, pics, on } = L[k], near = t > d.a - 3 && t < d.b + 1; pics.forEach(p => { if (near && !p.b && !p.w && p.complete && p.naturalWidth && self.createImageBitmap) { p.w = 1; createImageBitmap(p).then(b => { if (p.w) p.b = b; else b.close(); }, () => { }); } else if (!near && p.w) { p.w = 0; p.b?.close(); p.b = null; } }); if (cv && !on && cv.width > 1) cv.width = cv.height = 1; } };
-    const sail = $('.ed-sail'), flash = $('.ed-flash'), ring = $('.ed-ring'), hush = $('.ed-hush'), rods = $$('.ed-rod'), roll = $('.ed-paper'), pins = $$('.ed-pin'), who = $$('.ed-who'), gl = $$('.gl'), gr = $$('.gr'), gate = $('.ed-gate'), back = $('.ed-back'), girl = back.firstElementChild, steam = $$('.ed-steam i'), spark = $('.ed-spark'), lamp = $$('.ed-lamp');
+    const sail = $('.ed-sail'), flash = $('.ed-flash'), ring = $('.ed-ring'), hush = $('.ed-hush'), rods = $$('.ed-rod'), roll = $('.ed-paper'), gl = $$('.gl'), gr = $$('.gr'), gate = $('.ed-gate'), back = $('.ed-back'), girl = back.firstElementChild, steam = $$('.ed-steam i'), spark = $('.ed-spark'), lamp = $$('.ed-lamp');
     function draw(t) {
       for (const k in L) { const { d, e } = L[k], v = Math.min(d.a ? sm(t, d.a - .3, d.a + .3) : 1, d.b < 1e8 ? 1 - sm(t, d.b + .3, d.b + .32) : 1); op(e, v); L[k].on = v > .003; } warm(t);   // 뒤 장면이 앞 장면 위로 떠오른다
       const now = k => L[k].on, flick = .8 + .12 * wave(t, 7.3) + .08 * wave(t, 17.1, 1); lamp.forEach(e => { e.style.opacity = flick; });
@@ -70,11 +88,14 @@ const ENDING = (() => {
         else { look(k, .3 + .25 * sm(t, 15.6, 20) + x, .46 + .04 * sm(t, 15.6, 20) + y, 1.34 - .28 * sm(t, 15.4, 19.5), .3 * wave(t, 1.1)); const q = since(DRUM, t), v = cl(q / .5); ring.style.opacity = q < .5 ? 1 - v : 0; ring.style.transform = `translate(-50%,-50%) scale(${.3 + v * 1.1})`; }
       }
       const b = (t - 6.7) / 2.2; sail.style.display = b > 0 && b < 1 ? 'block' : 'none'; if (b > 0 && b < 1) sail.style.transform = `translate3d(${56 - b * 165}%,0,0) skewX(${wave(t, 3) * 1.5}deg)`;
-      // 두루마리: 가운데서 양쪽으로 펼쳐지고 여덟 싸움터에 차례로 불이 켜진다
+      // 두루마리: 가운데서 양쪽으로 펼쳐지고 열두 곳의 장수들이 역사 순서대로 나타난다
       if (now('map')) {
         const o = sm(t, 20.2, 21.8), wd = Math.max(.5, o * 88); roll.style.clipPath = `inset(0 ${50 - wd / 88 * 50}%)`; rods[0].style.left = 50 - wd / 2 - 1.7 + 'cqw'; rods[1].style.left = 50 + wd / 2 - 1.7 + 'cqw';
-        pins.forEach((p, i) => { const u = t - 21.8 - i * .33, r = p.firstChild; p.style.opacity = cl(u * 6); r.setAttribute('r', 3 + cl(u * 1.6) * 9); r.style.opacity = 1 - cl(u * 1.6); });
-        who.forEach((e, i) => { const u = cl((t - MARK[i][4] + .22) / .5), y = u < .44 ? -1 + (u / .44) ** 2 : -Math.abs(Math.sin((u - .44) / .56 * Math.PI)) * .12; e.style.opacity = cl(u * 5); e.style.transform = `translate3d(0,${(y * 60).toFixed(1)}%,0)`; });
+        for (const { at, way, pin, card, r } of marks) {   // 이름표가 내려앉고, 선이 그어지고, 싸움터에 불이 켜진다
+          const u = t - at, c = cl((u + .22) / .5), y = c < .44 ? -1 + (c / .44) ** 2 : -Math.abs(Math.sin((c - .44) / .56 * Math.PI)) * .12, o = sm(u, 0, .42), f = u - .36, g = pin.firstChild;
+          card.style.opacity = cl(c * 5); card.style.transform = `translate3d(0,${(y * 60).toFixed(1)}%,0)`; for (const e of way) { e.style.visibility = o > 0 ? 'visible' : 'hidden'; e.style.strokeDashoffset = 1 - o; }
+          pin.style.opacity = cl(f * 9); g.setAttribute('r', r * (1.2 + cl(f * 1.6) * 4)); g.style.opacity = 1 - cl(f * 1.6);
+        }
       }
       // 마을: 돌이 손에서 손으로 넘어간다
       if (now('village')) { op(L.village.pics[1], sm(t, 31.1, 31.5)); look('village', .40 + .06 * sm(t, 27, 33.8), .37, 1.34 - .09 * sm(t, 27, 34) + .012 * Math.exp(-cl(t - 31.5, 0, 9) * 6) * (t > 31.5 ? 1 : 0)); }

@@ -19,18 +19,21 @@
 /* 닫힌 문과 달려온 아이의 뒷모습 */
 .ed-gate,.ed-back{position:absolute;inset:0;width:100%;height:100%}.ed-door::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 48% 42%,#0000 45%,#1b0f0a80);pointer-events:none}
 /* 두루마리 지도 */
-.ed-chart{position:absolute;left:50%;top:3.5%;height:73%;width:min(47cqw,83cqh);transform:translateX(-50%);background:linear-gradient(#9beff3,#5eccf6);border:.6cqh solid #1a2140;border-radius:2.4cqh}
-.ed-chart text{font:400 8px Jua,sans-serif;fill:#193350;paint-order:stroke fill;stroke:#f5ffff;stroke-width:2;stroke-linejoin:round;text-anchor:middle}.ed-pin .r{fill:none;stroke:#ffcf34;stroke-width:1.5}
+.ed-chart{position:absolute;box-sizing:border-box;overflow:hidden;background:linear-gradient(#9beff3,#5eccf6);border:.6cqh solid #1a2140;border-radius:2.4cqh}.ed-chart svg{display:block;width:100%;height:100%}
+.ed-ways{position:absolute;left:0;top:0;fill:none;stroke-linecap:round}.ed-ways path{stroke-dasharray:1 2;visibility:hidden}.ed-ways text{font-family:Jua,sans-serif;fill:#193350;paint-order:stroke fill;stroke:#f5ffff;stroke-linejoin:round;text-anchor:middle}.ed-pin{opacity:0}.ed-pin .r{stroke:#ffcf34}
+/* 싸움터 이름표. 1em은 이름표 한 칸의 크기(end.js가 넣는다). 왼쪽 띠가 빨강이면 육지, 파랑이면 바다 */
+.ed-card{position:absolute;box-sizing:border-box;display:flex;align-items:center;gap:.04em;padding:0 .1em 0 .12em;background:#fffdf3;border:max(2px,.5cqh) solid #1a2140;border-left:max(4px,1.1cqh) solid #e0452c;border-radius:1.4cqh;color:#1a2140;white-space:nowrap;opacity:0}.ed-card.sea{border-left-color:#1f6fe0}
+.ed-card p{margin:0 .06em 0 0;min-width:2.9em;font-size:.33em;line-height:1.15}.ed-card small{display:block;font-size:.8em;color:#7a4a22}
+.ed-card span{font-size:.25em;line-height:1.1;min-width:3.2em;text-align:center}.ed-card img{display:block;box-sizing:border-box;width:2.45em;height:2.45em;margin:0 auto .08em;border:max(1.5px,.4cqh) solid #1a2140;border-radius:50%;background:#2a63d8}
 .ed-map{background:#e9d2a0}
 .ed-paper{position:absolute;left:6cqw;width:88cqw;top:7%;height:86%;background:#fff3d2;border-block:.7cqh solid #1a2140;box-shadow:inset 0 0 9cqh #d9b36c88}
-.ed-paper>div{position:absolute;inset:0}
+.ed-paper>div{position:absolute;left:-6cqw;top:-7.7cqh;width:100cqw;height:100cqh}
 .ed-rod{position:absolute;top:2.5%;height:95%;width:3.4cqw;border-radius:2cqw;background:linear-gradient(90deg,#8d4422,#d27c3b 45%,#a35528);border:.7cqh solid #1a2140}
-.ed-who{position:absolute;margin:0;width:15cqw;text-align:center;color:#1a2140;font-size:min(4.4cqh,2.5cqw);line-height:1.2;opacity:0}.ed-who img{width:min(11.6cqw,21cqh);aspect-ratio:1;border-radius:50%;border:.7cqh solid #1a2140;display:block;margin:0 auto .8cqh;background:#b9eeff}.ed-who small{display:block;font-size:.78em;color:#7a4a22}
 /* 자막 */
 .ed-cap{position:absolute;inset:auto var(--r) max(6cqh,var(--sb,0px)) var(--l);margin:0;text-align:center;font-size:min(6.6cqh,4.4cqw);line-height:1.32;white-space:pre-line;word-break:keep-all;color:#fff;-webkit-text-stroke:.95cqh #141b38;paint-order:stroke fill;opacity:0;pointer-events:none}
 .ed-cap.side{left:54%;font-size:min(6cqh,3.9cqw)}
 .ed-cap.top{bottom:auto;top:max(7cqh,var(--st,0px));color:#fff6dc}
-.ed-cap.ink{color:#1a2140;-webkit-text-stroke-color:#fff3d2;bottom:7.5cqh;font-size:min(5.8cqh,3.9cqw);line-height:1.22}
+.ed-cap.ink{color:#1a2140;-webkit-text-stroke-color:#fff3d2;bottom:9.6cqh;font-size:min(5.8cqh,3.9cqw);line-height:1.22}
 .ed .btn{min-height:max(44px,8cqh);font-size:max(15px,min(4.2cqh,2.6cqw));padding:.25em 1.1em .5em;border-radius:.9em;cursor:pointer}
 .ed .btn:focus-visible{outline:3px solid #00baff;outline-offset:2px}
 .ed .ed-skip{position:absolute;top:max(3.4cqh,var(--st,0px));right:var(--r);min-height:44px;padding-block:.2em .35em;border:2px solid #ffffff80;background:#141b3899;box-shadow:none;color:#fff;font-size:max(14px,min(3.8cqh,2.3cqw));opacity:.86}
